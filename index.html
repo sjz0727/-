@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>小施中医工作台</title>
+
+  <!-- 手机端：添加到主屏幕后像 App 一样全屏运行 -->
+  <meta name="theme-color" content="#2f6f4f" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="小施病历夹" />
+  <meta name="format-detection" content="telephone=no" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
+  <link rel="apple-touch-icon" href="icons/icon-180.png" />
+
+  <link rel="stylesheet" href="css/styles.css?v94" />
+  </head>
+  <body>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <span class="logo">施</span>
+        <div class="brand-text">
+          <h1>小施中医工作台</h1>
+          <p>病历 · 五行 · 子午流注 · 灵龟八法 · 知识库</p>
+        </div>
+      </div>
+      <nav class="side-nav">
+        <button class="side-item active" data-module="record">📁 病历夹</button>
+        <button class="side-item" data-module="wuxing">👕 五行穿衣</button>
+        <button class="side-item" data-module="zwwl">🕐 子午流注</button>
+        <button class="side-item" data-module="lghf">🐢 灵龟八法</button>
+        <button class="side-item" data-module="knowledge">📚 中医知识库</button>
+      </nav>
+      <button class="side-help" id="help-btn" title="使用帮助">？帮助</button>
+    </aside>
+
+    <div class="main">
+      <button type="button" class="menu-toggle" id="menu-toggle" aria-label="菜单">☰</button>
+      <div class="sub-nav" id="record-subnav">
+        <button class="nav-btn active" data-page="list">📋 患者总览</button>
+        <button class="nav-btn" data-page="stats">📊 统计报表</button>
+        <button class="nav-btn" data-page="backup">💾 数据备份</button>
+        <button class="nav-btn" data-page="add">＋ 新增病历</button>
+      </div>
+
+  <main class="content">
+      <div id="mod-record">
+    <!-- 录入页 -->
+    <section id="page-add" class="page">
+      <form id="patient-form" class="card">
+        <p id="followup-hint" class="followup-hint" hidden>
+          🩺 复诊病历：已带入患者基本信息，<strong>姓名 / 性别 / 年龄 / 职业已锁定（不可修改）</strong>，<strong>主诉 / 住址 / 过敏史 / 既往史已省略</strong>（辨证、治法、诊断、辅助检查、体格检查及治疗方案已自动沿用初诊，可改）。请填写本次复诊的现病史、舌脉等，并按需调整上方已带入内容。
+        </p>
+        <div class="page-head">
+          <button type="button" class="btn-back" id="back-to-list">← 返回总览</button>
+          <h2 class="section-title" id="add-title">新增患者病历</h2>
+        </div>
+
+        <fieldset class="group ocr-group">
+          <legend>📝 智能识别（可选）</legend>
+          <p class="hint">拍照或选择病历图片，自动识别文字并填入下方表单。识别由<strong>本机浏览器内置的端侧 AI 引擎（PP-OCR，纯本地推理）</strong>完成，病历图片<strong>不上传任何服务器</strong>；识别失败时自动回退到本地 Tesseract 引擎。识别后请务必<strong>核对并补充</strong>其余内容。</p>
+          <div class="upload-actions">
+            <label class="btn-upload primary-upload">
+              <span class="ua-icon">📷</span> 拍照识别
+              <input type="file" id="ocr-camera" accept="image/*" capture="environment" hidden />
+            </label>
+            <label class="btn-upload">
+              <span class="ua-icon">🖼️</span> 从相册选择
+              <input type="file" id="ocr-image" accept="image/*" multiple hidden />
+            </label>
+          </div>
+
+          <label class="ocr-quality">识别精度 / 速度
+            <select id="ocr-quality">
+              <option value="1200">快速（可能漏小字）</option>
+              <option value="1600">均衡偏快</option>
+              <option value="2000">标准</option>
+              <option value="2400">偏高精度</option>
+              <option value="3000" selected>最高精度（默认·翻拍屏推荐）</option>
+            </select>
+          </label>
+
+          <label class="ocr-clahe">
+            <input type="checkbox" id="ocr-clahe" checked />
+            屏摄病历增强（翻拍屏幕的摩尔纹/反光图自动强化对比，提升小字召回）
+          </label>
+
+          <details class="ocr-tips">
+            <summary>📷 识别小技巧</summary>
+            <ul>
+              <li><strong>最佳</strong>：直接用电脑/手机「截图」保存病历，再上传。截图无摩尔纹，识别率最高。</li>
+              <li>必须拍照时：手机<strong>正对屏幕</strong>、<strong>关闭闪光灯</strong>、让屏幕亮度适中、避免反光和斜拍。</li>
+              <li>识别失败时，下方会显示"引擎看到的预处理图"，可据此判断是图片质量还是字段格式问题。</li>
+            </ul>
+          </details>
+
+          <div id="app-version" class="app-version"></div>
+
+          <p id="ocr-status" class="img-status"></p>
+          <div id="ocr-source" class="ocr-source" hidden></div>
+          <img id="ocr-debug" class="ocr-debug" alt="引擎预处理预览" hidden />
+          <div id="ocr-correct" class="ocr-correct" hidden>
+            <p class="hint">识别结果如有错别字（如「部→音」「酸→障」），可直接在下方修改原文，再点「重新解析填入」让表单按修正后的文字重新提取。默认仅填充空白字段；勾选「覆盖已填字段」则会用修正文本替换对应栏。</p>
+            <textarea id="ocr-correct-text" rows="7" placeholder="识别原文（可编辑）"></textarea>
+            <div class="ocr-correct-actions">
+              <label class="ocr-overwrite"><input type="checkbox" id="ocr-correct-overwrite" /> 覆盖已填字段</label>
+              <button type="button" id="ocr-correct-btn" class="btn-ghost">↻ 重新解析填入</button>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="group">
+          <legend>🩺 快捷模板（可选）</legend>
+          <p class="hint">选常见病模板，自动填入主诉 / 现病史 / 辨证 / 诊断骨架并预选治疗；OCR 或手填后仅需微调。不会覆盖姓名 / 性别 / 年龄。</p>
+          <div class="tpl-row">
+            <select id="tpl-select">
+              <option value="">— 选择模板 —</option>
+            </select>
+            <button type="button" id="tpl-apply" class="btn-ghost">套用</button>
+          </div>
+        </fieldset>
+
+        <details class="phrase-details" id="phrase-details">
+          <summary class="phrase-summary">⚡ 快捷短语<span class="phrase-sub">（点开插入常用语）</span><span class="phrase-caret">▶</span></summary>
+          <p class="hint">按字段分组，点一下直接填入对应栏（「脉弦细」→脉象、「舌淡红」→舌象、「纳可」→现病史…），无需移动光标；同类自动用「、」拼接，重复点不叠加。</p>
+          <div id="phrase-bar" class="phrase-bar"></div>
+        </details>
+
+        <fieldset class="group">
+          <legend>基本信息</legend>
+          <div class="grid-3">
+            <label>姓名 *<input type="text" name="name" required placeholder="患者姓名" /></label>
+            <label>性别 *
+              <select name="gender" required>
+                <option value="">请选择</option>
+                <option value="男">男</option>
+                <option value="女">女</option>
+              </select>
+            </label>
+            <label>年龄 *<input type="number" name="age" required min="0" max="150" placeholder="岁" /></label>
+            <label>就诊日期<input type="date" name="visitDate" /></label>
+            <label>联系电话<input type="tel" name="phone" placeholder="选填" /></label>
+            <label>职业<input type="text" name="occupation" placeholder="选填" /></label>
+            <label id="field-address">工作单位/住址<input type="text" name="address" placeholder="选填" /></label>
+            <label id="field-allergy">过敏史<input type="text" name="allergy" placeholder="选填，如无填「未发现」" /></label>
+            <label id="field-tags">标签（用逗号分隔，便于分类筛选）<input type="text" name="tags" placeholder="选填，如：腰椎间盘突出, 医保, 复诊重点" /></label>
+          </div>
+        </fieldset>
+
+        <fieldset class="group">
+          <legend>主诉与现病史</legend>
+          <label id="field-chiefcomplaint">主诉<textarea name="chiefComplaint" rows="2" placeholder="例如：反复腰痛3月，加重1周"></textarea></label>
+          <label id="field-presentillness">现病史<button type="button" class="ref-btn" data-ref="presentIllness">📋 引用</button><textarea name="presentIllness" rows="3" placeholder="起病、演变、诊疗经过等"></textarea></label>
+          <label id="field-pasthistory">既往史<textarea name="pastHistory" rows="2" placeholder="既往疾病、手术、用药史、慢性病、传染病史等（选填）"></textarea></label>
+        </fieldset>
+
+        <fieldset class="group">
+          <legend>体格检查</legend>
+          <label id="field-physicalexam">体格检查<button type="button" class="ref-btn" data-ref="physicalExam">📋 引用</button><textarea name="physicalExam" rows="2" placeholder="血压、心率、专科查体阳性体征等（选填）"></textarea></label>
+        </fieldset>
+
+        <fieldset class="group">
+          <legend>舌象 · 脉象</legend>
+          <div class="grid-2">
+            <label id="field-tongue">舌象（舌质/舌苔）<button type="button" class="ref-btn" data-ref="tongue">📋 引用</button><textarea name="tongue" rows="2" placeholder="如：舌淡红、苔薄白"></textarea></label>
+            <label id="field-pulse">脉象<button type="button" class="ref-btn" data-ref="pulse">📋 引用</button><textarea name="pulse" rows="2" placeholder="如：脉弦细"></textarea></label>
+          </div>
+        </fieldset>
+
+        <fieldset class="group">
+          <legend>辨证 · 治法</legend>
+          <div class="grid-2">
+            <label id="field-syndrome">辨证分型<button type="button" class="ref-btn" data-ref="syndrome">📋 引用</button><input type="text" name="syndrome" placeholder="如：肝郁脾虚、风寒湿痹" /></label>
+            <label id="field-therapy">治法<button type="button" class="ref-btn" data-ref="therapy">📋 引用</button><input type="text" name="therapy" placeholder="如：疏肝健脾、祛风散寒除湿" /></label>
+          </div>
+        </fieldset>
+
+        <fieldset class="group">
+          <legend>诊断 · 辅助检查</legend>
+          <label id="field-diagnosis">诊断（西医/中医诊断）<button type="button" class="ref-btn" data-ref="diagnosis">📋 引用</button><input type="text" name="diagnosis" placeholder="如：腰椎间盘突出症；腰腿痛（气滞血瘀）" /></label>
+          <label id="field-auxexam">辅助检查<button type="button" class="ref-btn" data-ref="auxExam">📋 引用</button><textarea name="auxExam" rows="2" placeholder="化验、影像、舌象照片说明等"></textarea></label>
+        </fieldset>
+
+        <fieldset class="group">
+          <legend>治疗</legend>
+          <p class="hint">勾选本次采用的治疗项目，勾选后在下方填写对应内容（可多选）。</p>
+          <div id="treatment-grid" class="tx-grid"></div>
+          <div id="treatment-panels" class="tx-panels"></div>
+          <label class="tx-course">疗程安排<input type="text" name="course" placeholder="如：每周3次，10次一疗程" /></label>
+        </fieldset>
+
+        <fieldset class="group">
+          <legend>📈 疗效随访（可选）</legend>
+          <p class="hint">每次就诊记录核心症状评分，便于复诊对比与疗效趋势分析。勾选「本次记录」后才保存，避免默认值被当成真实评分。</p>
+          <label class="eff-record"><input type="checkbox" id="eff-record" /> 本次记录疗效评分</label>
+          <div id="eff-grid" class="effect-grid" hidden>
+            <div class="eff-item">
+              <div class="eff-head"><span>VAS 疼痛评分</span><span class="eff-val" id="vas-val">—</span></div>
+              <input type="range" name="vas" min="0" max="10" step="1" value="0" />
+              <div class="eff-scale">0 无痛 · 10 最痛</div>
+            </div>
+            <div class="eff-item">
+              <div class="eff-head"><span>睡眠</span><span class="eff-val" id="sleepScore-val">—</span></div>
+              <input type="range" name="sleepScore" min="1" max="5" step="1" value="3" />
+              <div class="eff-scale">1 差 · 5 优</div>
+            </div>
+            <div class="eff-item">
+              <div class="eff-head"><span>二便 / 消化</span><span class="eff-val" id="digestionScore-val">—</span></div>
+              <input type="range" name="digestionScore" min="1" max="5" step="1" value="3" />
+              <div class="eff-scale">1 差 · 5 正常</div>
+            </div>
+            <div class="eff-item">
+              <div class="eff-head"><span>情志</span><span class="eff-val" id="moodScore-val">—</span></div>
+              <input type="range" name="moodScore" min="1" max="5" step="1" value="3" />
+              <div class="eff-scale">1 焦虑/抑郁 · 5 舒畅</div>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="group">
+          <legend>图片 / 附件上传</legend>
+          <p class="hint">支持舌象、皮损/穴位反应、影像/化验单等。可多选，上传后请选择类型并填写说明。<br />
+            手机拍摄的大图会<strong>自动压缩</strong>后再保存，不占存储空间。</p>
+          <div class="upload-actions">
+            <label class="btn-upload primary-upload">
+              <span class="ua-icon">📷</span> 拍照上传
+              <input type="file" id="camera-input" accept="image/*" capture="environment" hidden />
+            </label>
+            <label class="btn-upload">
+              <span class="ua-icon">🖼️</span> 从相册 / 文件选择
+              <input type="file" id="image-input" accept="image/*" multiple hidden />
+            </label>
+          </div>
+          <p id="image-status" class="img-status"></p>
+          <div id="image-preview" class="image-preview"></div>
+        </fieldset>
+
+        <div class="form-actions">
+          <button type="submit" class="btn-primary">保存病历</button>
+          <button type="reset" class="btn-ghost" id="reset-btn">清空</button>
+        </div>
+        <p id="form-msg" class="form-msg"></p>
+      </form>
+    </section>
+
+    <!-- 患者总览（默认首页） -->
+    <section id="page-list" class="page active">
+      <div class="card">
+        <div class="overview-head">
+          <div>
+            <h2 class="section-title">患者总览</h2>
+            <p class="overview-sub" id="overview-sub">正在载入…</p>
+          </div>
+        </div>
+
+        <div class="overview-stats" id="overview-stats"></div>
+
+        <div class="filters">
+          <input type="text" id="search-name" placeholder="搜索姓名 / 诊断 / 辨证 / 标签" />
+          <select id="filter-gender">
+            <option value="">全部性别</option>
+            <option value="男">男</option>
+            <option value="女">女</option>
+          </select>
+          <select id="filter-tag">
+            <option value="">全部标签</option>
+          </select>
+          <input type="date" id="filter-from" title="起始日期" />
+          <span>至</span>
+          <input type="date" id="filter-to" title="结束日期" />
+          <button id="clear-filter" class="btn-ghost">清除筛选</button>
+        </div>
+        <div id="patient-list" class="patient-list"></div>
+      </div>
+    </section>
+
+    <!-- 统计页 -->
+    <section id="page-stats" class="page">
+      <div class="card">
+        <h2 class="section-title">统计报表</h2>
+        <div id="stats-summary" class="stats-summary"></div>
+        <div class="charts">
+          <div class="chart-box"><h3>病种（诊断）分布</h3><canvas id="chart-diagnosis" width="360" height="360"></canvas><div id="stats-legend-diag" class="legend"></div></div>
+          <div class="chart-box"><h3>就诊趋势（按月）</h3><canvas id="chart-trend" width="360" height="360"></canvas><div id="stats-legend-trend" class="legend"></div></div>
+          <div class="chart-box"><h3>性别分布</h3><canvas id="chart-gender" width="360" height="360"></canvas><div id="stats-legend-gender" class="legend"></div></div>
+          <div class="chart-box"><h3>年龄分布</h3><canvas id="chart-age" width="360" height="360"></canvas><div id="stats-legend-age" class="legend"></div></div>
+        </div>
+
+        <h3 class="section-subtitle">疗效趋势</h3>
+        <p class="hint">选择一位有多条就诊记录的患者，查看其 VAS 疼痛与睡眠评分的逐次变化（评分需在各次就诊的「疗效随访」中填写）。</p>
+        <div class="effect-trend-bar">
+          <label>患者：
+            <select id="trend-patient"><option value="">— 请选择 —</option></select>
+          </label>
+        </div>
+        <div class="chart-box wide">
+          <canvas id="chart-effect" width="720" height="320"></canvas>
+        </div>
+        <div id="stats-extra" class="stats-extra"></div>
+      </div>
+    </section>
+
+    <!-- 备份页 -->
+    <section id="page-backup" class="page">
+      <div class="card">
+        <h2 class="section-title">数据备份与恢复</h2>
+        <p class="hint">所有数据均保存在<strong>本机浏览器</strong>（IndexedDB）。建议定期导出备份。导出文件包含全部病历与图片。</p>
+        <div class="backup-actions">
+          <button id="export-btn" class="btn-primary">⬇ 导出全部数据 (JSON)</button>
+          <label class="btn-ghost file-label">⬆ 导入恢复 / 合并
+            <input type="file" id="import-input" accept="application/json" hidden />
+          </label>
+        </div>
+        <p id="backup-msg" class="form-msg"></p>
+        <h3 class="sub-title">自托管到公网（长期稳定访问）</h3>
+        <ol class="host-steps">
+          <li>小施病历夹的完整源码已交付在你电脑的工作目录，可直接双击 <code>index.html</code> 离线使用。</li>
+          <li>如需长期公网访问，可将整个目录上传至 <strong>GitHub Pages</strong>、任意静态服务器或你的自有域名。</li>
+          <li>GitHub Pages：将目录推送到仓库，开启 Pages（根目录 /docs 或 main 分支），即可获得永久稳定的 https 链接。</li>
+          <li>注意：数据保存在访问者各自的浏览器中；若要在多设备共享同一份数据，需自行接入后端存储。</li>
+        </ol>
+      </div>
+    </section>
+      </div><!-- /mod-record -->
+
+      <!-- 五行穿衣 -->
+      <section id="page-wuxing" class="mpage">
+        <div class="card">
+          <h2 class="section-title">👕 五行穿衣</h2>
+          <div class="wx-controls">
+            <div class="wx-stepper">
+              <button type="button" id="wx-prev" class="wx-arrow" title="前一天" aria-label="前一天">‹</button>
+              <input type="date" id="wx-date" aria-label="选择日期" />
+              <button type="button" id="wx-next" class="wx-arrow" title="后一天" aria-label="后一天">›</button>
+            </div>
+            <button type="button" id="wx-today" class="wx-today-btn">📍 回到今天</button>
+          </div>
+          <div id="wx-result" class="wx-result"></div>
+          <p class="wx-footnote">以每日<strong>日干五行</strong>为「我」，按五行生克给出宜忌色系（财星为尊·我克最吉）：<b>我克（财）大吉 · 我生（食伤）次吉 · 生我（印）平 · 同我（比肩）平 · 克我（官杀）忌</b>。色系对应源自《内经》「五色入五脏」（青肝木/赤心火/黄脾土/白肺金/黑肾水），属民俗养生参考，非医疗诊疗建议。</p>
+        </div>
+      </section>
+
+      <!-- 子午流注针灸 -->
+      <section id="page-zwwl" class="mpage">
+        <div class="card">
+          <h2 class="section-title">🕐 子午流注针灸</h2>
+          <p class="hint">按<strong>日干支 + 时辰</strong>推算纳甲法所开五输穴，并给出纳子法当令经络与补母泻子取穴，辅助按时针灸。</p>
+          <div class="zw-controls">
+            <div class="zw-group">
+              <span class="zw-cap">日期</span>
+              <div class="zw-stepper">
+                <button type="button" class="zw-arrow" id="zw-prev" title="前一天">‹</button>
+                <input type="date" id="zw-date" aria-label="选择日期" />
+                <button type="button" class="zw-arrow" id="zw-next" title="后一天">›</button>
+              </div>
+            </div>
+            <div class="zw-group">
+              <span class="zw-cap">时辰</span>
+              <input type="time" id="zw-time" aria-label="选择时间" />
+            </div>
+            <button type="button" id="zw-now" class="zw-now">🕐 回到现在</button>
+          </div>
+          <div id="zw-result" class="zw-result"></div>
+          <p class="zw-footnote">纳甲法依明·徐凤《针灸大全》「子午流注逐日按时定穴歌」，十日一周有 24 个「闭时」无穴可开，此时按纳子法取当令经络穴；纳子补母泻子法源自《难经》。子午流注为择时选穴之法，仅供临床参考，具体取穴与补泻手法请遵专业医师辨证，非诊疗依据。</p>
+        </div>
+      </section>
+
+      <!-- 灵龟八法 -->
+      <section id="page-lghf" class="mpage">
+        <div class="card">
+          <h2 class="section-title">🐢 灵龟八法取穴</h2>
+          <p class="hint">按<strong>日干支 + 时辰</strong>，依《针灸大全》「八法歌」以干支代数纳于九宫八卦，推算当下所开八脉交会穴，辅助奇经纳卦取穴。</p>
+          <div class="zw-controls">
+            <div class="zw-group">
+              <span class="zw-cap">日期</span>
+              <div class="zw-stepper">
+                <button type="button" class="zw-arrow" id="lg-prev" title="前一天">‹</button>
+                <input type="date" id="lg-date" aria-label="选择日期" />
+                <button type="button" class="zw-arrow" id="lg-next" title="后一天">›</button>
+              </div>
+            </div>
+            <div class="zw-group">
+              <span class="zw-cap">时辰</span>
+              <input type="time" id="lg-time" aria-label="选择时间" />
+            </div>
+            <button type="button" id="lg-now" class="zw-now">🕐 回到现在</button>
+          </div>
+          <div id="lg-result" class="zw-result"></div>
+          <p class="zw-footnote">灵龟八法（又称奇经纳卦法）源自窦汉卿《针经指南》、徐凤《针灸大全》，以「日干支 + 时干支」四数相加，<b>阳日÷9、阴日÷6</b>取余数对应九宫开穴（整除时阳日取9、阴日取6；日支与时支各用不同代数表）。八脉交会穴分四对（公孙—内关、后溪—申脉、足临泣—外关、列缺—照海）上下相应。灵龟八法为择时选穴之法，仅供临床参考，具体取穴与补泻手法请遵专业医师辨证，非诊疗依据。</p>
+        </div>
+      </section>
+
+      <!-- 中医知识库 -->
+      <section id="page-knowledge" class="mpage">
+        <div class="card">
+          <h2 class="section-title">📚 中医知识库</h2>
+          <p class="hint">经络、穴位、中药、方剂速查。数据存于本机，离线可用，不上传任何服务器。</p>
+          <div class="kb-tabs" id="kb-tabs">
+            <button type="button" class="kb-tab active" data-cat="meridian">经络</button>
+            <button type="button" class="kb-tab" data-cat="acupoint">穴位</button>
+            <button type="button" class="kb-tab" data-cat="herb">中药</button>
+            <button type="button" class="kb-tab" data-cat="formula">方剂</button>
+          </div>
+          <div class="kb-search">
+            <input type="text" id="kb-search" placeholder="搜索名称 / 拼音 / 关键词" />
+            <select id="kb-filter"></select>
+          </div>
+          <div id="kb-list" class="kb-list"></div>
+          <p id="kb-count" class="kb-count"></p>
+        </div>
+      </section>
+    </main>
+    </div><!-- /layout -->
+
+    <!-- 移动端抽屉遮罩 -->
+    <div class="drawer-overlay" id="drawer-overlay"></div>
+
+  <!-- 详情弹窗 -->
+  <div id="detail-modal" class="modal hidden">
+    <div class="modal-box">
+      <button class="modal-close" id="modal-close">✕</button>
+      <div id="detail-content"></div>
+    </div>
+  </div>
+
+  <!-- 帮助弹窗 -->
+  <div id="help-modal" class="modal hidden">
+    <div class="modal-box">
+      <button class="modal-close" id="help-close">✕</button>
+      <h2>使用帮助</h2>
+      <ul class="help-list">
+        <li><strong>数据存哪里？</strong>所有病历与图片保存在你当前浏览器的 IndexedDB 中，不上传任何服务器，隐私不外泄。</li>
+        <li><strong>怎么打开？</strong>双击 <code>index.html</code> 即可使用（推荐 Chrome / Edge）。若个别浏览器在 file:// 下限制存储，可在该目录运行 <code>python -m http.server</code> 后访问 <code>http://localhost:8000</code>。</li>
+        <li><strong>默认首页</strong>是「患者总览」，可滚动浏览全部患者卡片；点击右下角绿色「＋」按钮即可新增患者，保存后自动返回总览并高亮新记录。</li>
+        <li><strong>状态标签</strong>：今日就诊（当天来过）、复诊（同名多条记录）、初诊（首次记录）。</li>
+        <li><strong>新增患者</strong>请点击右下角绿色「＋」悬浮按钮（仅在总览页显示）；左侧「病历夹」模块内用顶部子导航切换 总览 / 统计 / 备份 / 新增，手机端点左上角「☰」展开侧边栏。</li>
+        <li><strong>图片</strong>在录入页上传，可多选并标注类型（舌象 / 皮损穴位 / 影像化验单 / 其他）。</li>
+        <li><strong>备份</strong>在"数据备份"页导出 JSON；换设备或重装浏览器前务必导出，导入可恢复或合并。</li>
+        <li><strong>统计</strong>按诊断、就诊月份、性别、年龄自动聚合，并估算复诊率（同一姓名出现多次计为复诊）。</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 浮动新增按钮（仅在患者总览页显示） -->
+  <button type="button" id="fab-add" class="fab" title="新增患者" aria-label="新增患者">＋</button>
+
+  <!-- 轻提示 -->
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- 端侧 PP-OCR 引擎：onnxruntime-web（纯本地推理，病历图片不出设备），优先级最高 -->
+  <script src="vendor/ort/ort.min.js?v94"></script>
+  <script src="js/ppocr.js?v94"></script>
+
+  <!-- 内置 Tesseract OCR 引擎（本地资源，作为 PP-OCR 不可用时的回退） -->
+  <script src="vendor/tesseract/tesseract.min.js?v94"></script>
+  <script src="js/db.js?v94"></script>
+  <script src="js/images.js?v94"></script>
+  <script src="js/acupoints.js?v94"></script>
+  <script src="js/herbs.js?v94"></script>
+  <script src="js/formulas.js?v94"></script>
+  <script src="js/treatment.js?v94"></script>
+      <script src="js/templates.js?v94"></script>
+      <script src="js/phrases.js?v94"></script>
+      <script src="js/forms.js?v94"></script>
+  <script src="js/ocr.js?v94"></script>
+  <script src="js/list.js?v94"></script>
+  <script src="js/stats.js?v94"></script>
+  <script src="js/wuxing.js?v94"></script>
+  <script src="js/zwwl.js?v94"></script>
+  <script src="js/lingui.js?v94"></script>
+  <script src="js/meridians.js?v94"></script>
+  <script src="js/bodymap.js?v94"></script>
+  <script src="js/knowledge.js?v94"></script>
+  <script src="js/app.js?v94"></script>
+  <script>
+    /* 离线缓存：仅在 http(s) 下注册（file:// 双击打开时跳过，不影响使用） */
+    if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+      var APP_VER = 'v94';
+      function postSkip(reg) { if (reg && reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' }); }
+      window.addEventListener('load', function () {
+        // 关键：注册 URL 带版本号，每次发版都让浏览器把它当作“新的 SW 脚本”重新下载安装，
+        // 避免手机 PWA（尤其是 iOS 加到主屏幕后）永远不检查、卡在旧版本。
+        navigator.serviceWorker.register('sw.js?v' + APP_VER).then(function (reg) {
+          // 主动触发一次更新检查（默认浏览器对“已安装的 PWA”几乎不会自动检查）
+          function check() { try { if (reg.update) reg.update(); } catch (e) {} }
+          check();
+          setInterval(check, 60000); // 每 60 秒再查一次，卡住的老版本也能被拉起来
+          if (reg.waiting) postSkip(reg);
+          reg.addEventListener('updatefound', function () {
+            var installing = reg.installing;
+            if (!installing) return;
+            installing.addEventListener('statechange', function () {
+              if (installing.state === 'installed') {
+                if (navigator.serviceWorker.controller) showSwUpdate(); // 已有旧版在控，提示用户刷新
+                else installing.postMessage({ type: 'SKIP_WAITING' });   // 首次安装，直接激活
+              }
+            });
+          });
+        }).catch(function () { /* 静默失败 */ });
+
+        // 新 SW 接管后自动刷新一次，确保页面与最新 SW 版本同步
+        navigator.serviceWorker.addEventListener('controllerchange', function () {
+          if (window.__swReloading) return;
+          window.__swReloading = true;
+          location.reload();
+        });
+        // 用户切回应用时，若已有等待中的新版本则自动激活（无需手动点提示条）
+        document.addEventListener('visibilitychange', function () {
+          if (document.hidden) return;
+          navigator.serviceWorker.getRegistration().then(function (r) {
+            if (r && r.waiting) r.waiting.postMessage({ type: 'SKIP_WAITING' });
+          }).catch(function () {});
+        });
+      });
+    }
+    /* 新版本提示条：用户点击后让等待中的新 SW 立即激活并刷新 */
+    function showSwUpdate() {
+      var bar = document.getElementById('sw-update');
+      if (!bar) {
+        bar = document.createElement('div');
+        bar.id = 'sw-update';
+        bar.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#2563eb;color:#fff;text-align:center;padding:11px;font-size:14px;box-shadow:0 -2px 8px rgba(0,0,0,.15);';
+        bar.innerHTML = '<span>已发布新版本，<a id="sw-update-btn" href="javascript:void(0)" style="color:#fff;text-decoration:underline;font-weight:700;">点击刷新</a>以使用最新识别。</span>';
+        document.body.appendChild(bar);
+        document.getElementById('sw-update-btn').addEventListener('click', function () {
+          navigator.serviceWorker.getRegistration().then(function (reg) {
+            if (reg && reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+          }).catch(function () {});
+        });
+      }
+      bar.hidden = false;
+    }
+  </script>
+</body>
+</html>
