@@ -387,6 +387,12 @@
   function inMonth(d,y,m){ if(!d) return false; const p=String(d).split("-"); return Number(p[0])===y && Number(p[1])===m; }
   function groupOf(p){ return (p.group||"").trim() || "未分类"; }
 
+  function prettyGitErr(m){
+    if(m === "CONFLICT") return "分支「" + ((GIT && GIT.branch) || "main") + "」不存在，或这个令牌没有写入权限";
+    if(/Failed to fetch|NetworkError|Load failed/i.test(String(m||""))) return "这台设备访问不了 api.github.com（网络或 hosts 拦截）";
+    return m;
+  }
+
   /* ---------- 联网同步：GitHub 仓库 / 共享服务 / 本机 ---------- */
   let MODE = "local";
   const APP_HOME = "https://sjz0727.github.io/-/workload/";
@@ -544,14 +550,17 @@
     },
     apply(d){ state.projects = d.projects; state.people = d.people; state.records = d.records; normalize(); serverRev = d.rev||0; },
     async gitInit(){
-      const cur = await ghGet();
-      if(!cur.doc){
-        const doc = { v:1, projects:state.projects, people:state.people, records:state.records, dels:state.dels||{}, updated:Date.now() };
-        const sha = await ghPut(doc, null, "初始化门诊工作量数据");
-        if(sha) gitSha = sha;
-      }else{
-        applyDoc(cur.doc); gitSha = cur.sha;
-      }
+      let cur;
+      try{ cur = await ghGet(); }catch(e){ throw new Error(prettyGitErr(e.message)); }
+      try{
+        if(!cur.doc){
+          const doc = { v:1, projects:state.projects, people:state.people, records:state.records, dels:state.dels||{}, updated:Date.now() };
+          const sha = await ghPut(doc, null, "初始化门诊工作量数据");
+          if(sha) gitSha = sha;
+        }else{
+          applyDoc(cur.doc); gitSha = cur.sha;
+        }
+      }catch(e){ throw new Error(prettyGitErr(e.message)); }
       setMode("git");
       sync.startPoll();
       renderCurrent();
