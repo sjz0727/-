@@ -98,6 +98,13 @@
   .badge{display:inline-block;background:var(--brand-l);color:var(--brand-d);border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:600}
   footer{text-align:center;color:var(--muted);font-size:12px;margin-top:22px;line-height:1.7}
 
+  .netbar{margin-top:12px;border-radius:12px;padding:11px 14px;font-size:13px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;line-height:1.55}
+  .netbar.warn{background:#fff8e6;border:1px solid #f0d79a;color:#7a5200}
+  .netbar.bad{background:#fdf1ef;border:1px solid #f3c6c1;color:#8f2f22}
+  .netbar.info{background:#eaf3fb;border:1px solid #c5dcf0;color:#1c4e78}
+  .netbar .grow{flex:1}
+  .netbar .muted{color:inherit;opacity:.8}
+
   @media print{
     @page{size:A4 landscape;margin:10mm}
     body{background:#fff}
@@ -135,6 +142,8 @@
       <button data-tab="setting">设置</button>
     </nav>
   </div>
+
+  <div class="netbar" id="netBar" hidden></div>
 
   <!-- ===== 视图：每日录入 ===== -->
   <section id="view-entry">
@@ -265,6 +274,7 @@
       <div class="card-h"><h2>联网同步（GitHub 仓库）</h2><div class="grow"></div><span class="muted" id="cloudState">未连接</span></div>
       <div class="rowbtns">
         <div class="field"><label>仓库（用户名/仓库名）</label><input type="text" id="gitRepo" placeholder="yourname/workload-data" style="width:220px"></div>
+        <div class="field"><label>分支</label><input type="text" id="gitBranch" value="data" style="width:96px"></div>
         <div class="field"><label>令牌（仅该仓库 Contents 读写）</label><input type="password" id="gitToken" placeholder="github_pat_..." style="width:240px"></div>
         <div class="field"><label>数据文件</label><input type="text" id="gitPath" value="data.json" style="width:120px"></div>
         <button class="btn primary" id="gitConnect">连接并同步</button>
@@ -379,8 +389,11 @@
 
   /* ---------- 联网同步：GitHub 仓库 / 共享服务 / 本机 ---------- */
   let MODE = "local";
+  const APP_HOME = "https://sjz0727.github.io/-/workload/";
   const GIT_BAKED = { owner:"", repo:"", path:"data.json", branch:"main", token:"" };
   let GIT = null, gitSha = "", gitEtag = "", gitSaving = false, gitTimer = null, cfgDirty = false;
+  let SYNC_ERR = "", FOUND = null;
+  const ON_PREVIEW_HOST = /(^|\.)(doubao\.link|feishu\.link)$/i.test(location.hostname);
 
   function b64enc(str){ return btoa(unescape(encodeURIComponent(str))); }
   function b64dec(b64){ return decodeURIComponent(escape(atob(String(b64||"").replace(/\s/g,"")))); }
@@ -393,7 +406,9 @@
       if(m){
         const o = JSON.parse(b64dec(m[1].replace(/-/g,"+").replace(/_/g,"/")));
         if(o && o.owner && o.repo && o.token){
+          if(!o.branch) o.branch = "main";
           try{ localStorage.setItem("zjk_git", JSON.stringify(o)); }catch(e){}
+          try{ history.replaceState(null, "", location.pathname + location.search); }catch(e){}
           return o;
         }
       }
@@ -544,10 +559,20 @@
     async init(){
       const local = loadLocal();
       if(local){ state = local; normalize(); }
-      try{
-        GIT = gitCfg();
-        if(GIT){ await sync.gitInit(); return; }
-      }catch(e){ syncErr(e.message); }
+      GIT = gitCfg();
+      if(GIT){
+        try{ await sync.gitInit(); return; }
+        catch(e){ SYNC_ERR = (e && e.message) || String(e); syncErr(SYNC_ERR); }
+      }else{
+        /* 同目录下若放了 config.json（只有仓库名，不含令牌），自动认出共享仓库 */
+        try{
+          const r = await fetch("config.json", {cache:"no-store"});
+          if(r.ok){
+            const c = await r.json();
+            if(c && c.owner && c.repo) FOUND = c;
+          }
+        }catch(e){}
+      }
       try{
         const d = await sync.get("api/data");
         const ui = state.ui;
@@ -596,6 +621,52 @@
     const hint = $("#dataHint");
     if(hint) hint.textContent = "同步出错：" + msg;
   }
+  function prefillGit(c){
+    try{
+      const rp = $("#gitRepo"), br = $("#gitBranch"), pt = $("#gitPath");
+      if(rp && !rp.value) rp.value = c.owner + "/" + c.repo;
+      if(br && c.branch) br.value = c.branch;
+      if(pt && c.path) pt.value = c.path;
+    }catch(e){}
+  }
+  function showBanner(){
+    const bar = $("#netBar");
+    if(!bar) return;
+    if(MODE === "git"){ bar.hidden = true; return; }
+    let cls = "", html = "";
+    if(SYNC_ERR){
+      cls = "bad";
+      html = '<b>没能连上共享仓库</b>：' + esc(SYNC_ERR) +
+        '<span class="muted">　现在这页只把数据存在本机浏览器，别人看不到你的改动。</span>';
+    }else if(FOUND){
+      cls = "warn";
+      html = '<b>已找到共享仓库 ' + esc(FOUND.owner + "/" + FOUND.repo) + '（分支 ' + esc(FOUND.branch||"main") + '）</b>' +
+        '<span class="muted">　这台设备还没填令牌，所以现在是本机模式：填一次令牌就能同步。</span>';
+    }else if(ON_PREVIEW_HOST){
+      cls = "info";
+      html = '<b>这是豆包预览地址，数据只存在这台浏览器</b>' +
+        '<span class="muted">　要多人共享请用 GitHub 正式入口（建议收藏）。</span>';
+    }else{
+      bar.hidden = true;
+      return;
+    }
+    bar.className = "netbar " + cls;
+    bar.innerHTML = '<span class="grow">' + html + '</span>' +
+      '<button class="btn mini" id="netBarGo">' + (ON_PREVIEW_HOST && !FOUND && !SYNC_ERR ? "打开正式入口" : "去填令牌") + '</button>' +
+      (SYNC_ERR ? '<button class="btn mini" id="netBarRetry">重试连接</button>' : '');
+    bar.hidden = false;
+    const go = $("#netBarGo");
+    if(go) go.onclick = function(){
+      if(ON_PREVIEW_HOST && !FOUND && !SYNC_ERR){ location.href = APP_HOME; return; }
+      switchTab("setting");
+      if(FOUND) prefillGit(FOUND);
+      const t = $("#gitToken");
+      if(t){ const old = GIT && GIT.token; if(old) t.value = old; t.focus(); try{ t.select(); }catch(e){} }
+      window.scrollTo({top: 0, behavior: "smooth"});
+    };
+    const rt = $("#netBarRetry");
+    if(rt) rt.onclick = function(){ location.reload(); };
+  }
   function setMode(kind){
     MODE = kind;
     ONLINE = (kind !== "local");
@@ -616,9 +687,10 @@
       dot.classList.remove("on");
       txt.textContent = "本机模式：数据只存在这台设备的浏览器里";
       foot.textContent = "本机模式：数据存在本机浏览器，建议每周导出备份";
-      hint.textContent = "数据保存在本机浏览器，建议每周导出备份";
+      hint.textContent = SYNC_ERR ? ("同步未连接：" + SYNC_ERR) : "数据保存在本机浏览器，建议每周导出备份";
       if(cs) cs.textContent = "未连接";
     }
+    showBanner();
   }
   document.addEventListener("blur", ()=>{ if(pendingRefresh){ pendingRefresh=false; refreshFromServer(); } }, true);
   async function refreshFromServer(){
@@ -969,7 +1041,10 @@
     if(GIT){
       $("#gitRepo").value = GIT.owner + "/" + GIT.repo;
       $("#gitPath").value = GIT.path || "data.json";
+      $("#gitBranch").value = GIT.branch || "data";
       $("#gitToken").value = GIT.token;
+    }else if(FOUND){
+      prefillGit(FOUND);
     }
   }
   let projTimer = null;
@@ -1057,17 +1132,38 @@
     try{ document.execCommand("copy"); alert("已复制到剪贴板"); }catch(e){ alert("复制失败，请手动复制：\n"+t.slice(0,300)); }
     ta.remove();
   }
-  $("#gitConnect").addEventListener("click", function(){
+  $("#gitConnect").addEventListener("click", async function(){
+    const btn = this;
     const repo = ($("#gitRepo").value||"").trim().replace(/^https?:\/\/github\.com\//i,"").replace(/\.git$/,"").replace(/\/+$/,"");
     const parts = repo.split("/");
     const token = ($("#gitToken").value||"").trim();
     const path = (($("#gitPath").value||"data.json").trim()) || "data.json";
-    if(parts.length !== 2 || !parts[0] || !parts[1]){ alert("仓库请按 用户名/仓库名 填写，例如 zhangsan/workload-data"); return; }
+    const branch = (($("#gitBranch").value||"").trim()) || "main";
+    if(parts.length !== 2 || !parts[0] || !parts[1]){ alert("仓库请按 用户名/仓库名 填写，例如 sjz0727/-"); return; }
     if(!token){ alert("请填写 GitHub 令牌。"); return; }
-    const cfg = {owner:parts[0], repo:parts[1], path:path, branch:"main", token:token};
-    try{ localStorage.setItem("zjk_git", JSON.stringify(cfg)); }catch(e){}
-    location.hash = "";
-    location.reload();
+    const cfg = {owner:parts[0], repo:parts[1], path:path, branch:branch, token:token};
+    const old = btn.textContent;
+    btn.disabled = true; btn.textContent = "连接中…";
+    const hd = {"Authorization":"Bearer "+token, "Accept":"application/vnd.github+json"};
+    const api = "https://api.github.com/repos/"+encodeURIComponent(cfg.owner)+"/"+encodeURIComponent(cfg.repo);
+    try{
+      const r = await fetch(api+"/contents/"+cfg.path.split("/").map(encodeURIComponent).join("/")+"?ref="+encodeURIComponent(branch), {headers:hd, cache:"no-store"});
+      if(r.status === 401 || r.status === 403) throw new Error("令牌无效，或这个令牌没有该仓库的权限（HTTP "+r.status+"）");
+      if(r.status === 404){
+        const rb = await fetch(api+"/branches/"+encodeURIComponent(branch), {headers:hd, cache:"no-store"});
+        if(rb.status === 404) throw new Error("仓库里没有分支「"+branch+"」，分支名要写对（本工具用的是 data）");
+        if(!rb.ok) throw new Error("读取分支失败 HTTP "+rb.status);
+      }else if(!r.ok){
+        throw new Error("连接失败 HTTP "+r.status);
+      }
+      try{ localStorage.setItem("zjk_git", JSON.stringify(cfg)); }catch(e){}
+      location.hash = "";
+      location.reload();
+    }catch(e){
+      const msg = (e && e.message) || "网络不通";
+      alert("连不上仓库：" + msg + "\n\n按顺序自查：\n① 仓库写成 用户名/仓库名（本例 sjz0727/-）\n② 分支写 data\n③ 这台电脑的浏览器能不能打开 api.github.com（被 hosts 或网络拦截时，换豆包浏览器打开本页）");
+      btn.disabled = false; btn.textContent = old;
+    }
   });
   $("#cloudLink").addEventListener("click", function(){
     if(!GIT){ alert("还没有连接仓库：先在上面填好仓库和令牌，点「连接并同步」。"); return; }
