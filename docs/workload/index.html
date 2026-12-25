@@ -388,9 +388,14 @@
   function groupOf(p){ return (p.group||"").trim() || "未分类"; }
 
   function prettyGitErr(m){
-    if(m === "CONFLICT") return "分支「" + ((GIT && GIT.branch) || "main") + "」不存在，或这个令牌没有写入权限";
-    if(/Failed to fetch|NetworkError|Load failed/i.test(String(m||""))) return "这台设备访问不了 api.github.com（网络或 hosts 拦截）";
-    return m;
+    let s = String(m || "");
+    if(s === "CONFLICT") return "分支「" + ((GIT && GIT.branch) || "main") + "」不存在，或这个令牌没有写入权限";
+    if(/Failed to fetch|NetworkError|Load failed/i.test(s)) return "这台设备访问不了 api.github.com（网络或 hosts 拦截）";
+    const mb = s.match(/Branch\s+(\S+)\s+not\s+found/i);
+    if(mb) return "仓库里没有分支「" + mb[1] + "」，分支名要写对（本工具用的是 data）";
+    if(/Resource not accessible|write access|Permission/i.test(s)) return "这个令牌没有该仓库的写入权限";
+    if(/没有|不|权限|失败/.test(s) && s.length <= 60) return s;
+    return s.length > 90 ? s.slice(0, 90) + "…" : s;
   }
 
   /* ---------- 联网同步：GitHub 仓库 / 共享服务 / 本机 ---------- */
