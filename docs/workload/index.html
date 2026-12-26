@@ -114,6 +114,38 @@
   .gchip input:focus{box-shadow:none!important;border:none!important}
   .chk{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink2);cursor:pointer;padding:6px 2px}
   .chk input{width:15px;height:15px;accent-color:var(--brand);cursor:pointer}
+
+  /* 账号区（顶栏） */
+  .acct{display:flex;align-items:center;gap:8px;margin-left:auto;font-size:12.5px;color:#eaf6f5}
+  .acct .who{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.24);border-radius:999px;padding:5px 11px}
+  .acct .who b{font-weight:600;color:#fff}
+  .acct .btn.tiny{background:rgba(255,255,255,.9);border-color:transparent;color:var(--brand-d);padding:5px 11px;font-size:12.5px;border-radius:9px}
+
+  /* 未保存标记 */
+  tr.unsaved td{background:#fffdf3}
+  tr.unsaved .qty,tr.unsaved .note,tr.unsaved .date{border-color:#e6b955;background:#fffdf5}
+  tr.unsaved td.sticky1,tr.unsaved td.sticky2{background:#fffdf3}
+  .dotw{display:inline-block;width:6px;height:6px;border-radius:50%;background:#e0a300;margin-right:4px;vertical-align:1px}
+  tr.readonly input{background:#f8fafb;color:var(--ink2)}
+
+  /* 弹层 */
+  .mask{position:fixed;inset:0;background:rgba(12,26,36,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+  .mask[hidden]{display:none}
+  .modal{background:#fff;border-radius:16px;box-shadow:0 24px 60px -20px rgba(8,24,36,.5);width:100%;max-width:420px;overflow:hidden}
+  .modal-h{display:flex;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}
+  .modal-h h3{margin:0;font-size:15px}
+  .modal-h .x{margin-left:auto;border:none;background:transparent;font-size:20px;line-height:1;color:var(--muted);cursor:pointer;padding:2px 6px;border-radius:8px}
+  .modal-h .x:hover{background:#f2f6f8;color:var(--ink)}
+  .modal-b{padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+  .modal-b .field label{font-size:12px;color:var(--muted)}
+  .modal-b input{width:100%}
+  .modal-f{display:flex;gap:10px;justify-content:flex-end;padding:12px 16px;border-top:1px solid var(--line);background:#fbfdfd}
+  .segbar{display:flex;gap:8px}
+  .seg{flex:1;border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px;cursor:pointer;font-size:13px;color:var(--ink2)}
+  .seg.on{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
+  .logtable td{text-align:left;padding:6px 10px;font-size:12.5px;white-space:normal}
+  .logtable td.t{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .logtable td.u{font-weight:600;white-space:nowrap}
   .tip{font-size:12.5px;color:var(--ink2);background:#fffaf0;border:1px solid #f2e2bf;border-radius:10px;padding:10px 12px;margin:12px 16px}
   .tip b{color:#8a5a00}
   .rowbtns{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px;align-items:center}
@@ -148,6 +180,8 @@
     input.qty{width:46px}
     input.date{width:126px}
     .rowbtns{padding:10px 12px}
+    .acct{margin-left:0;width:100%;justify-content:flex-end;order:-1;margin-bottom:-4px}
+    .acct .who{font-size:12px;padding:4px 9px}
   }
 
   @media print{
@@ -180,6 +214,7 @@
         <div class="modeline"><span class="dot" id="modeDot"></span><span id="modeText">正在检测连接…</span></div>
       </div>
     </div>
+    <div class="acct" id="acct"></div>
     <nav class="tabs" id="tabs">
       <button data-tab="entry" class="active">每日录入</button>
       <button data-tab="day">日汇总</button>
@@ -200,8 +235,10 @@
         <div class="toolbar">
           <div class="field"><label>查看月份</label><select id="entryMonth"></select></div>
           <div class="field"><label>新增记录用的日期</label><input type="date" id="newDate"></div>
-          <button class="btn primary" id="addAll">＋ 本日全员各一行</button>
+          <button class="btn" id="addAll">＋ 按上面日期记我的一行</button>
           <button class="btn" id="addRow">＋ 新增一行</button>
+          <button class="btn" id="undoBtn" disabled title="撤回我上一次的保存">↶ 撤回</button>
+          <button class="btn primary" id="saveBtn" disabled>保存</button>
         </div>
       </div>
       <div class="stats" id="entryStats"></div>
@@ -366,6 +403,32 @@
       <div class="tip">改名会把用到该分类的项目一起改过来；删除分类不会删数据，只是这些项目会显示为“未分类”，可以再给它们选一个分类。</div>
     </div>
 
+    <div class="card" id="cardUsers">
+      <div class="card-h"><h2>账号与操作日志</h2><div class="grow"></div>
+        <span class="muted" id="userState">未登录</span>
+        <button class="btn mini" id="btnAuth">登录 / 注册</button>
+        <button class="btn mini" id="logCsv">导出日志 CSV</button>
+      </div>
+      <div class="tablewrap">
+        <table class="setting-table">
+          <thead><tr><th style="width:40px">序号</th><th>姓名</th><th style="width:96px">角色</th><th style="width:140px">注册时间</th><th style="width:150px">操作</th></tr></thead>
+          <tbody id="setUsers"></tbody>
+        </table>
+      </div>
+      <div class="subbar"><h3>操作记录（最近 100 条）</h3><div class="grow"></div><span class="muted" id="logCount"></span></div>
+      <div class="tablewrap" style="max-height:320px">
+        <table class="setting-table logtable">
+          <thead><tr><th style="width:150px">时间</th><th style="width:90px">谁</th><th>做了什么</th></tr></thead>
+          <tbody id="setLog"></tbody>
+        </table>
+      </div>
+      <div class="tip">
+        <b>这是“防填错”的轻登录，不是银行级安全：</b>PIN 只用来确认“这一行是你填的”，令牌仍在共享链接里，
+        拿到链接的人在技术上能绕过。它的作用是让张三填不到李四、让每一次改动留痕。
+        注册的顺序决定管理员：第一个注册的人自动成为管理员，可以在这里把别人设为管理员、重置 PIN、停用账号。
+      </div>
+    </div>
+
     <div class="card">
       <div class="card-h"><h2>联网同步（GitHub 仓库）</h2><div class="grow"></div><span class="muted" id="cloudState">未连接</span></div>
       <div class="rowbtns">
@@ -393,9 +456,9 @@
         <input type="file" id="fileInput" accept=".json,application/json" hidden>
       </div>
       <div class="tip" id="howto">
-        <b>联网共享怎么做：</b>把本页所在文件夹的 <code>server.py</code> 放在科室一台常开的电脑上双击启动，其它电脑/手机连同一内网后访问
-        控制台显示的地址（如 http://192.168.1.20:8080），大家录入的就是同一份数据、几秒自动刷新。
-        直接用本页单文件打开（或在线链接打开）时，数据只保存在本机浏览器，可用导出/导入备份在多台设备间搬数据。
+        <b>联网共享怎么做：</b>打开带 <code>#git=</code> 的长链接（或在上面填仓库+令牌点「连接并同步」），
+        页面就直接读写你 GitHub 仓库里的 <code>data.json</code>：任何电脑、手机、任何网络打开都是同一份数据，20 秒自动刷新。
+        只用本页单文件打开（没连仓库）时，数据只存在这台浏览器，可用导出/导入备份在多台设备间搬数据。
       </div>
     </div>
   </section>
@@ -404,6 +467,33 @@
     门诊治疗工作量统计 · 单文件网页，手机 / 平板 / 电脑浏览器均可使用<br>
     <span id="footMode">本机模式：数据存在本机浏览器，建议每周导出备份</span>
   </footer>
+</div>
+
+<div class="mask" id="authMask" hidden>
+  <div class="modal">
+    <div class="modal-h"><h3 id="authTitle">登录</h3><button class="x" id="authClose" title="关闭">×</button></div>
+    <div class="modal-b">
+      <div class="segbar">
+        <button class="seg on" data-seg="login">登录</button>
+        <button class="seg" data-seg="reg">注册新账号</button>
+      </div>
+      <div class="field"><label>姓名</label>
+        <input type="text" id="authName" list="authNames" placeholder="科里的名字，例如 张三">
+        <datalist id="authNames"></datalist>
+      </div>
+      <div class="field"><label>PIN 码（4–8 位数字，自己记住）</label>
+        <input type="password" id="authPin" inputmode="numeric" maxlength="8" placeholder="****">
+      </div>
+      <div class="field" id="authPin2Wrap" hidden><label>再输一次 PIN</label>
+        <input type="password" id="authPin2" inputmode="numeric" maxlength="8" placeholder="****">
+      </div>
+      <div class="muted" id="authHint">第一次用先点“注册新账号”；注册过的直接登录。</div>
+    </div>
+    <div class="modal-f">
+      <button class="btn" id="authCancel">取消</button>
+      <button class="btn primary" id="authOk">登录</button>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -464,6 +554,16 @@
     if(!Array.isArray(state.projects)) state.projects = [];
     if(!Array.isArray(state.people)) state.people = [];
     if(!Array.isArray(state.records)) state.records = [];
+    if(!Array.isArray(state.users)) state.users = [];
+    if(!Array.isArray(state.log)) state.log = [];
+    state.users.forEach(u=>{
+      if(!u.id) u.id = "u"+uid();
+      if(u.role !== "admin") u.role = "user";
+      if(u.off == null) u.off = false;
+      if(!u.created) u.created = Date.now();
+      if(!u.u) u.u = u.created;
+    });
+    state.log.forEach(l=>{ if(!l.id) l.id = "l"+uid(); if(!l.u) l.u = l.ts||Date.now(); });
     state.projects.forEach(p=>{
       if(p.group==null) p.group = "";
       if(GROUP_ALIAS[p.group] !== undefined) p.group = GROUP_ALIAS[p.group];
@@ -515,6 +615,261 @@
   function inMonth(d,y,m){ if(!d) return false; const p=String(d).split("-"); return Number(p[0])===y && Number(p[1])===m; }
   function inYear(d,y){ if(!d) return false; return Number(String(d).slice(0,4))===Number(y); }
   function groupOf(p){ return (p.group||"").trim() || "未分类"; }
+
+  /* ================= 账号 / 登录 / 操作日志 / 草稿保存 ================= */
+  const LS_SESS = "zjk_sess", LS_UNDO = "zjk_undo";
+  let ME = null;          // 当前登录者 {name}
+  let draft = {};         // recId -> {date,note,counts}  只改本地，点保存才生效
+  let undoStack = [];     // 我保存过的快照，用于撤回
+
+  async function pinHash(pin){
+    const s = "zjk-workload::" + pin;
+    try{
+      if(window.crypto && crypto.subtle && crypto.subtle.digest){
+        const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+        return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,"0")).join("");
+      }
+    }catch(e){}
+    let a=0x811c9dc5, b=0x1000193;
+    for(let i=0;i<s.length;i++){ a=((a^s.charCodeAt(i))*16777619)>>>0; b=((b*31)+s.charCodeAt(i)*7)>>>0; }
+    return "x"+(a.toString(16))+(b.toString(16));
+  }
+  function userByName(n){ return (state.users||[]).find(u=>u.name===n); }
+  function me(){
+    if(!ME) return null;
+    const u = userByName(ME.name);
+    if(!u || u.off){ return null; }
+    return u;
+  }
+  function isAdmin(){ const u = me(); return !!(u && u.role==="admin"); }
+  function loadSess(){
+    try{
+      const r = JSON.parse(localStorage.getItem(LS_SESS)||"null");
+      ME = (r && r.name) ? {name:r.name} : null;
+    }catch(e){ ME = null; }
+  }
+  function saveSess(){
+    try{
+      if(ME) localStorage.setItem(LS_SESS, JSON.stringify({name:ME.name}));
+      else localStorage.removeItem(LS_SESS);
+    }catch(e){}
+  }
+  function tsLabel(ts){
+    const d = new Date(ts||0), p=n=>String(n).padStart(2,"0");
+    return (d.getMonth()+1)+"-"+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes());
+  }
+  function tsFull(ts){
+    const d = new Date(ts||0), p=n=>String(n).padStart(2,"0");
+    return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes());
+  }
+  function addLog(act, text, recId){
+    const u = me();
+    state.log.push({id:"l"+uid()+uid(), ts:Date.now(), user: u ? u.name : "未登录", act:act||"", text:text||"", recId:recId||"", u:Date.now()});
+    trimLog();
+  }
+  function trimLog(){
+    if((state.log||[]).length > 800){
+      state.log.sort((a,b)=>(a.ts||0)-(b.ts||0));
+      state.log = state.log.slice(state.log.length - 800);
+    }
+  }
+  function recSummary(date, counts, note){
+    const parts = scoringProjects().filter(p=>Number((counts||{})[p.id])>0).map(p=>p.name+" "+fmt(counts[p.id]));
+    const st = countsStat(counts);
+    let s = (date||"").slice(5) + "：" + (parts.length ? parts.join("、") : "无项目");
+    s += "（共 " + fmt(st.n) + " 人次 / " + fmt(st.s) + " 分）";
+    if(note) s += " 备注：" + note;
+    return s;
+  }
+  function diffSummary(before, after){
+    const out = [];
+    scoringProjects().forEach(p=>{
+      const a = Number((before.counts||{})[p.id])||0, b = Number((after.counts||{})[p.id])||0;
+      if(a !== b) out.push(p.name+" "+fmt(a)+"→"+fmt(b));
+    });
+    if((before.date||"") !== (after.date||"")) out.push("日期 "+before.date+"→"+after.date);
+    if((before.note||"") !== (after.note||"")) out.push("备注改为「"+(after.note||"空")+"」");
+    return out.length ? out.join("、") : "数值未变";
+  }
+
+  /* ---- 草稿 ---- */
+  function ensureDraft(rec){
+    if(!draft[rec.id]) draft[rec.id] = {date:rec.date, note:rec.note||"", counts:Object.assign({}, rec.counts||{})};
+    return draft[rec.id];
+  }
+  function sameSnap(a,b){
+    if((a.date||"") !== (b.date||"")) return false;
+    if((a.note||"") !== (b.note||"")) return false;
+    const ids = new Set([].concat(Object.keys(a.counts||{}), Object.keys(b.counts||{})));
+    let same = true;
+    ids.forEach(k=>{ if((Number((a.counts||{})[k])||0) !== (Number((b.counts||{})[k])||0)) same = false; });
+    return same;
+  }
+  function draftCount(){ return Object.keys(draft).length; }
+  function myUndoTop(){
+    const u = me(); if(!u) return null;
+    for(let i=undoStack.length-1;i>=0;i--){
+      const t = undoStack[i], r = state.records.find(x=>x.id===t.recId);
+      if(r && r.person === u.name) return t;
+    }
+    return null;
+  }
+  function syncSaveBtn(){
+    const n = draftCount(), u = me();
+    const b = $("#saveBtn");
+    if(b){ b.disabled = !n || !u; b.textContent = n ? ("保存（"+n+" 行改动）") : "保存"; }
+    const un = $("#undoBtn");
+    if(un){
+      const last = myUndoTop();
+      un.disabled = !last || !u;
+      un.title = last ? ("撤回 "+tsLabel(last.ts)+" 的那次保存") : "没有可撤回的保存";
+    }
+  }
+  function saveUndoDump(){ try{ localStorage.setItem(LS_UNDO, JSON.stringify(undoStack.slice(-10))); }catch(e){} }
+  function loadUndoDump(){ try{ const a = JSON.parse(localStorage.getItem(LS_UNDO)||"[]"); if(Array.isArray(a)) undoStack = a; }catch(e){} }
+
+  function doSave(){
+    const u = me();
+    if(!u){ alert("请先登录，再保存。"); openAuth("login"); return; }
+    const ids = Object.keys(draft);
+    if(!ids.length){ alert("还没有改动需要保存。"); return; }
+    const now = Date.now();
+    let n = 0;
+    ids.forEach(id=>{
+      const rec = state.records.find(r=>r.id===id);
+      const d = draft[id];
+      if(!rec || !d){ delete draft[id]; return; }
+      if(rec.person !== u.name){ delete draft[id]; return; }
+      const before = {date:rec.date, note:rec.note||"", counts:Object.assign({}, rec.counts||{})};
+      const after = {date:d.date, note:d.note||"", counts:Object.assign({}, d.counts||{})};
+      if(sameSnap(before, after)){ delete draft[id]; return; }
+      rec.date = after.date; rec.note = after.note; rec.counts = after.counts;
+      rec.person = u.name; rec.u = now;
+      pushRecord(rec);
+      undoStack.push({recId:id, before, after, ts:now});
+      addLog("保存", diffSummary(before, after) + " ｜ " + recSummary(after.date, after.counts, after.note), id);
+      delete draft[id]; n++;
+    });
+    if(undoStack.length > 30) undoStack = undoStack.slice(undoStack.length-30);
+    saveUndoDump();
+    if(!ONLINE) saveLocal();
+    renderEntry();
+    if(!n) alert("改动和原来的数值一样，没有需要保存的内容。");
+  }
+
+  function doUndo(){
+    const u = me();
+    if(!u){ alert("请先登录。"); openAuth("login"); return; }
+    let item = null;
+    while(undoStack.length){
+      const t = undoStack[undoStack.length-1];
+      const rec = state.records.find(r=>r.id===t.recId);
+      if(!rec || rec.person !== u.name){ undoStack.pop(); continue; }
+      item = t; break;
+    }
+    if(!item){ alert("没有可以撤回的保存（只能撤回你自己上一次保存）。"); syncSaveBtn(); return; }
+    const rec = state.records.find(r=>r.id===item.recId);
+    const backTxt = recSummary(item.before.date, item.before.counts, item.before.note);
+    if(!confirm("撤回 "+tsLabel(item.ts)+" 的那次保存？\n\n会恢复成：" + backTxt)) return;
+    rec.date = item.before.date; rec.note = item.before.note||""; rec.counts = Object.assign({}, item.before.counts||{});
+    rec.u = Date.now(); pushRecord(rec);
+    undoStack.pop(); saveUndoDump();
+    delete draft[rec.id];
+    addLog("撤回", "撤回 "+tsLabel(item.ts)+" 的保存，恢复为 "+backTxt, rec.id);
+    if(!ONLINE) saveLocal();
+    renderEntry();
+  }
+
+  /* ---- 登录界面 ---- */
+  let authMode = "login";
+  function renderAcct(){
+    const box = $("#acct");
+    const u = me();
+    if(box){
+      if(u){
+        box.innerHTML = '<span class="who">👤 <b>'+esc(u.name)+'</b>'+(u.role==="admin"?' · 管理员':'')+'</span>'+
+          '<button class="btn tiny" id="acctOut">退出</button>';
+        const b = $("#acctOut"); if(b) b.onclick = doLogout;
+      }else{
+        box.innerHTML = '<span class="who">未登录 · 只读</span><button class="btn tiny" id="acctIn">登录 / 注册</button>';
+        const b = $("#acctIn"); if(b) b.onclick = ()=>openAuth("login");
+      }
+    }
+    const us = $("#userState");
+    if(us) us.textContent = u ? ("当前：" + u.name + (u.role==="admin" ? "（管理员）" : "")) : "未登录（只读）";
+    const ba = $("#btnAuth");
+    if(ba){ ba.textContent = u ? "切换账号" : "登录 / 注册"; ba.onclick = ()=> u ? doLogout() : openAuth("login"); }
+  }
+  function openAuth(mode){
+    authMode = mode || "login";
+    const names = Array.from(new Set([].concat(state.people||[], (state.users||[]).map(x=>x.name)).filter(Boolean)));
+    $("#authNames").innerHTML = names.map(n=>'<option value="'+esc(n)+'"></option>').join("");
+    const u = me();
+    $("#authName").value = u ? u.name : "";
+    $("#authPin").value = ""; $("#authPin2").value = "";
+    applyAuthMode();
+    $("#authMask").hidden = false;
+    setTimeout(()=>{ try{ (authMode==="login" ? $("#authPin") : $("#authName")).focus(); }catch(e){} }, 60);
+  }
+  function closeAuth(){ $("#authMask").hidden = true; }
+  function applyAuthMode(){
+    const reg = authMode === "reg";
+    $("#authTitle").textContent = reg ? "注册新账号" : "登录";
+    $("#authOk").textContent = reg ? "注册并登录" : "登录";
+    $("#authPin2Wrap").hidden = !reg;
+    $$("#authMask .seg").forEach(b=> b.classList.toggle("on", b.dataset.seg === authMode));
+    $("#authHint").innerHTML = reg
+      ? "PIN 只是确认“这行是我填的”，忘了可以让管理员重置。第一个注册的人自动成为管理员。"
+      : "没注册过就先点上面的“注册新账号”。未登录也能看全部汇总。";
+  }
+  async function doAuth(){
+    const name = ($("#authName").value||"").trim();
+    const pin = ($("#authPin").value||"").trim();
+    if(!name){ alert("请先填姓名。"); $("#authName").focus(); return; }
+    if(!/^\d{4,8}$/.test(pin)){ alert("PIN 请用 4–8 位数字，例如 1234。"); $("#authPin").focus(); return; }
+    if(authMode === "reg"){
+      const pin2 = ($("#authPin2").value||"").trim();
+      if(pin !== pin2){ alert("两次 PIN 不一样，请重输。"); return; }
+      if(userByName(name)){ alert("「"+name+"」已经注册过了，直接登录；忘了 PIN 让管理员重置。"); return; }
+      const first = !(state.users||[]).length;
+      state.users.push({id:"u"+uid()+uid(), name, pin: await pinHash(pin), role: first ? "admin" : "user", off:false, created:Date.now(), u:Date.now()});
+      if(!state.people.includes(name)) state.people.push(name);
+      ME = {name}; saveSess();
+      addLog("注册", "注册账号" + (first ? "（第一位注册者，自动成为管理员）" : ""));
+      touchDoc();
+      closeAuth(); afterAuthChange();
+      alert("注册成功，已用「"+name+"」登录。" + (first ? "\n你是第一位注册的人，自动成为管理员，可以在【设置】里管理其他人。" : ""));
+    }else{
+      const u = userByName(name);
+      if(!u){ alert("「"+name+"」还没注册，先点上面的“注册新账号”。"); return; }
+      if(u.off){ alert("这个账号已停用，请联系管理员。"); return; }
+      if(await pinHash(pin) !== u.pin){ alert("PIN 不对，请再试一次。"); return; }
+      ME = {name}; saveSess();
+      draft = {};
+      closeAuth(); afterAuthChange();
+    }
+  }
+  function doLogout(){
+    if(draftCount() && !confirm("还有 "+draftCount()+" 行改动没保存，退出就丢了。确定退出？")) return;
+    draft = {};
+    ME = null; saveSess();
+    afterAuthChange();
+  }
+  function afterAuthChange(){
+    renderAcct(); renderEntry();
+    if(state.ui.tab === "setting") renderSetting();
+  }
+  function touchDoc(){
+    if(MODE === "git"){ gitQueue(); }
+    else saveLocal();
+  }
+  $("#authClose").addEventListener("click", closeAuth);
+  $("#authCancel").addEventListener("click", closeAuth);
+  $("#authOk").addEventListener("click", doAuth);
+  $("#authMask").addEventListener("click", function(e){ if(e.target === this) closeAuth(); });
+  $$("#authMask .seg").forEach(b=> b.addEventListener("click", ()=>{ authMode = b.dataset.seg; applyAuthMode(); }));
+  $("#authPin").addEventListener("keydown", e=>{ if(e.key === "Enter") doAuth(); });
+  $("#authPin2").addEventListener("keydown", e=>{ if(e.key === "Enter") doAuth(); });
 
   function prettyGitErr(m){
     let s = String(m || "");
@@ -605,13 +960,31 @@
       if(dels[id] && dels[id] >= (rec.u||0)) return;
       out.push(rec);
     });
-    const doc = { v:1, projects: state.projects, people: state.people, groups: state.groups, records: out, dels: dels, updated: Date.now() };
+    const doc = { v:1, projects: state.projects, people: state.people, groups: state.groups, records: out, dels: dels,
+      users: mergeUsers(state.users, remote && remote.users), log: mergeLog(state.log, remote && remote.log), updated: Date.now() };
     if(!cfgDirty && remote){
       if(Array.isArray(remote.projects) && remote.projects.length) doc.projects = remote.projects;
       if(Array.isArray(remote.people) && remote.people.length) doc.people = remote.people;
       if(Array.isArray(remote.groups) && remote.groups.length) doc.groups = remote.groups;
     }
     return doc;
+  }
+  function mergeUsers(localU, remoteU){
+    const map = {};
+    (remoteU||[]).forEach(u=>{ if(u && u.id) map[u.id] = u; });
+    (localU||[]).forEach(u=>{
+      if(!u || !u.id) return;
+      const r = map[u.id];
+      map[u.id] = (!r || (u.u||0) >= (r.u||0)) ? u : r;
+    });
+    return Object.keys(map).map(k=>map[k]);
+  }
+  function mergeLog(localL, remoteL){
+    const map = {};
+    (remoteL||[]).forEach(l=>{ if(l && l.id) map[l.id] = l; });
+    (localL||[]).forEach(l=>{ if(l && l.id) map[l.id] = l; });
+    const arr = Object.keys(map).map(k=>map[k]).sort((a,b)=>(a.ts||0)-(b.ts||0));
+    return arr.length > 800 ? arr.slice(arr.length - 800) : arr;
   }
   function applyDoc(doc){
     if(!doc) return;
@@ -628,6 +1001,8 @@
       if(rec) out.push(rec);
     });
     state.records = out;
+    if(Array.isArray(doc.users)) state.users = mergeUsers(state.users, doc.users);
+    if(Array.isArray(doc.log)) state.log = mergeLog(state.log, doc.log);
     if(!cfgDirty){
       if(Array.isArray(doc.projects) && doc.projects.length) state.projects = doc.projects;
       if(Array.isArray(doc.people) && doc.people.length) state.people = doc.people;
@@ -690,7 +1065,8 @@
       try{ cur = await ghGet(); }catch(e){ throw new Error(prettyGitErr(e.message)); }
       try{
         if(!cur.doc){
-          const doc = { v:1, projects:state.projects, people:state.people, groups:state.groups, records:state.records, dels:state.dels||{}, updated:Date.now() };
+          const doc = { v:1, projects:state.projects, people:state.people, groups:state.groups, records:state.records,
+            dels:state.dels||{}, users:state.users||[], log:state.log||[], updated:Date.now() };
           const sha = await ghPut(doc, null, "初始化门诊工作量数据");
           if(sha) gitSha = sha;
         }else{
@@ -860,6 +1236,8 @@
     else if(tab==="month") renderMonth();
     else if(tab==="year") renderYear();
     else renderSetting();
+    renderAcct();
+    syncSaveBtn();
   }
   function switchTab(tab){
     state.ui.tab = tab;
@@ -882,6 +1260,7 @@
   }
   function renderEntry(){
     const mk = state.ui.entryMonth || monthKey(new Date());
+    const meNow = me();
     $("#entryMonth").innerHTML = monthOptions(mk).map(k=>'<option value="'+k+'"'+(k===mk?" selected":"")+'>'+monthLabel(k)+'</option>').join("");
     if(!$("#newDate").value) $("#newDate").value = new Date().toISOString().slice(0,10);
 
@@ -893,39 +1272,58 @@
 
     const people = personList();
     const [y,m] = mk.split("-").map(Number);
-    const rows = state.records.filter(r=>inMonth(r.date,y,m))
-      .sort((a,b)=> a.date===b.date ? (people.indexOf(a.person)-people.indexOf(b.person)) : (a.date<b.date?-1:1));
+    let rows = state.records.filter(r=>inMonth(r.date,y,m));
+    if(meNow) rows = rows.filter(r=>r.person===meNow.name);
+    rows.sort((a,b)=> a.date===b.date ? (people.indexOf(a.person)-people.indexOf(b.person)) : (a.date<b.date?-1:1));
 
     const body = $("#entryBody");
     if(!ps.length){
       body.innerHTML = '<tr><td class="empty" colspan="'+(ps.length+6)+'">还没有启用的治疗项目，请先到【设置】里填写项目名称与分值。</td></tr>';
     }else if(!rows.length){
       body.innerHTML = '<tr><td colspan="'+(ps.length+6)+'" style="padding:0"><div class="emptystart">'+
-        '<div class="es-t">本月还没有记录</div>'+
+        '<div class="es-t">'+(meNow? esc(meNow.name)+"，"+monthLabel(mk)+"还没有你的记录" : "本月还没有记录（未登录只读）")+'</div>'+
         '<div class="es-b">'+
-          '<button class="btn primary" data-empty="all">＋ 本日全员各一行</button>'+
-          '<button class="btn" data-empty="one">＋ 只加一行</button>'+
+          (meNow
+            ? '<button class="btn primary" data-empty="mine">＋ 记一笔（今天）</button>'
+            : '<button class="btn primary" data-empty="login">先登录再录入</button>')+
         '</div></div></td></tr>';
     }else{
-      body.innerHTML = rows.map(r=>rowHtml(r,ps,people)).join("");
+      body.innerHTML = rows.map(r=>rowHtml(r,ps,people,meNow)).join("");
     }
-    updateEntryStats();
+    updateEntryStats(); syncSaveBtn();
   }
-  function rowHtml(r,ps,people){
-    const pOpts = people.map(n=>'<option'+(n===r.person?" selected":"")+'>'+esc(n)+'</option>').join("");
-    const c = r.counts||{};
+  function countsStat(c){
+    let n=0, s=0;
+    scoringProjects().forEach(p=>{ const v=Number((c||{})[p.id])||0; n+=v; s+=v*scoreOf(p); });
+    return {n, s:Math.round(s*100)/100};
+  }
+  function rowHtml(r,ps,people,meNow){
+    const d = draft[r.id] || null;
+    const src = d || r;
+    const c = src.counts || {};
+    const ro = !meNow;
+    const st = countsStat(c);
     let cells = "";
     ps.forEach(p=>{
       const val = c[p.id];
-      cells += '<td><input class="qty" inputmode="numeric" data-pid="'+p.id+'" value="'+(val==null?"":esc(val))+'"></td>';
+      cells += '<td><input class="qty" inputmode="numeric" data-pid="'+esc(p.id)+'" value="'+(val==null?"":esc(val))+'"'+(ro?" disabled":"")+'></td>';
     });
-    return '<tr data-id="'+r.id+'">'+
-      '<td class="sticky1"><input type="date" class="date" value="'+esc(r.date)+'"></td>'+
-      '<td class="sticky2"><select class="person">'+pOpts+'</select></td>'+cells+
-      '<td class="num"><span class="total-count">'+fmt(recCount(r))+'</span></td>'+
-      '<td class="num"><span class="score total-score">'+fmt(recScore(r))+'</span></td>'+
-      '<td><input type="text" class="note" placeholder="选填" value="'+esc(r.note||"")+'"></td>'+
-      '<td><button class="rowdel" title="删除这一行">×</button></td></tr>';
+    const personCell = ro
+      ? '<span class="pname">'+esc(src.person)+'</span>'
+      : '<span class="pname">'+esc(meNow.name)+'</span>';
+    const dateCell = ro
+      ? '<span class="dval">'+esc(src.date)+'</span>'
+      : '<input type="date" class="date" value="'+esc(src.date)+'">';
+    const noteCell = ro
+      ? '<span class="dval">'+esc(src.note||"")+'</span>'
+      : '<input type="text" class="note" placeholder="选填" value="'+esc(src.note||"")+'">';
+    return '<tr data-id="'+r.id+'" class="'+(d?"unsaved ":"")+(ro?"readonly":"")+'">'+
+      '<td class="sticky1">'+dateCell+'</td>'+
+      '<td class="sticky2">'+(d?'<span class="dotw" title="有改动未保存"></span>':'')+personCell+'</td>'+cells+
+      '<td class="num"><span class="total-count">'+fmt(st.n)+'</span></td>'+
+      '<td class="num"><span class="score total-score">'+fmt(st.s)+'</span></td>'+
+      '<td>'+noteCell+'</td>'+
+      '<td>'+(ro?'':'<button class="rowdel" title="删除这一行">×</button>')+'</td></tr>';
   }
   function updateEntryStats(){
     const [y,m] = (state.ui.entryMonth||monthKey(new Date())).split("-").map(Number);
@@ -946,29 +1344,52 @@
   $("#entryBody").addEventListener("input", function(e){
     const tr = e.target.closest("tr"); if(!tr) return;
     const rec = findRec(tr); if(!rec) return;
+    const u = me();
+    if(!u){ e.target.value = ""; return; }           // 未登录不给填
+    if(rec.person !== u.name) return;                // 别人的行不动
+    const d = ensureDraft(rec);
     if(e.target.classList.contains("qty")){
       const pid = e.target.dataset.pid, v = e.target.value.trim();
-      if(v==="") delete rec.counts[pid]; else rec.counts[pid] = Number(v)||0;
-      tr.querySelector(".total-count").textContent = fmt(recCount(rec));
-      tr.querySelector(".total-score").textContent = fmt(recScore(rec));
-      pushRecord(rec); updateEntryStats();
+      if(v==="") delete d.counts[pid]; else d.counts[pid] = Number(v)||0;
+      const st = countsStat(d.counts);
+      tr.querySelector(".total-count").textContent = fmt(st.n);
+      tr.querySelector(".total-score").textContent = fmt(st.s);
+      markDirty(tr);
     }else if(e.target.classList.contains("note")){
-      rec.note = e.target.value; pushRecord(rec);
+      d.note = e.target.value; markDirty(tr);
     }
+    syncSaveBtn();
   });
   $("#entryBody").addEventListener("change", function(e){
     const tr = e.target.closest("tr"); if(!tr) return;
     const rec = findRec(tr); if(!rec) return;
-    if(e.target.classList.contains("date")){ rec.date = e.target.value; pushRecord(rec); updateEntryStats(); }
-    if(e.target.classList.contains("person")){ rec.person = e.target.value; pushRecord(rec); updateEntryStats(); }
+    const u = me(); if(!u) return;
+    if(rec.person !== u.name) return;
+    if(e.target.classList.contains("date")){
+      const d = ensureDraft(rec); d.date = e.target.value;
+      const mk2 = (state.ui.entryMonth||"").slice(0,7);
+      markDirty(tr); syncSaveBtn();
+      if(e.target.value.slice(0,7) !== mk2){ renderEntry(); }   // 改到别的月份，行会移走
+    }
   });
+  function markDirty(tr){
+    if(!tr.classList.contains("unsaved")){
+      tr.classList.add("unsaved");
+      const cell = tr.querySelector("td.sticky2");
+      if(cell && !cell.querySelector(".dotw")) cell.insertAdjacentHTML("afterbegin", '<span class="dotw" title="有改动未保存"></span>');
+    }
+  }
   $("#entryBody").addEventListener("click", function(e){
     if(!e.target.classList.contains("rowdel")) return;
+    const u = me(); if(!u){ alert("请先登录。"); return; }
     const tr = e.target.closest("tr");
-    if(!confirm("删除这一行记录？")) return;
-    const id = tr.dataset.id;
-    state.records = state.records.filter(r=>r.id!==id);
-    if(ONLINE) sync.send("DELETE","api/record?id="+encodeURIComponent(id));
+    const rec = findRec(tr); if(!rec) return;
+    if(rec.person !== u.name){ alert("只能删除你自己的记录。"); return; }
+    if(!confirm("删除 "+rec.date+" 这一行？删掉后可以用“撤回”找回上一次保存，但不一定能找回删除。")) return;
+    addLog("删除", recSummary(rec.date, rec.counts, rec.note), rec.id);
+    state.records = state.records.filter(r=>r.id!==rec.id);
+    delete draft[rec.id];
+    if(ONLINE) sync.send("DELETE","api/record?id="+encodeURIComponent(rec.id));
     else saveLocal();
     renderEntry();
   });
@@ -978,34 +1399,35 @@
     renderEntry();
   });
   $("#addRow").addEventListener("click", function(){
-    const people = enabledPeople();
+    const u = me();
+    if(!u){ alert("请先登录，再录入自己的数据。"); openAuth("login"); return; }
     if(!enabledProjects().length){ alert("请先到【设置】里填写治疗项目名称与分值。"); return; }
-    if(!people.length){ alert("请先到【设置】里填写人员姓名。"); return; }
     const d = $("#newDate").value || new Date().toISOString().slice(0,10);
-    const rec = {id:uid(), date:d, person:people[0], counts:{}, note:""};
+    const rec = {id:uid()+uid(), date:d, person:u.name, counts:{}, note:"", u:Date.now()};
     state.records.push(rec);
     state.ui.entryMonth = d.slice(0,7);
     pushRecord(rec); renderEntry();
   });
   $("#addAll").addEventListener("click", function(){
-    const people = enabledPeople();
-    if(!enabledProjects().length){ alert("请先到【设置】里填写治疗项目名称与分值。"); return; }
+    const u = me();
+    if(!u){ alert("请先登录，再录入自己的数据。"); openAuth("login"); return; }
     const d = $("#newDate").value || new Date().toISOString().slice(0,10);
-    let added = 0;
-    people.forEach(n=>{
-      if(!state.records.some(r=>r.date===d && r.person===n)){
-        const rec = {id:uid(), date:d, person:n, counts:{}, note:""};
-        state.records.push(rec); pushRecord(rec); added++;
-      }
-    });
+    if(state.records.some(r=>r.date===d && r.person===u.name)){
+      alert("这一天你已经有一行了，直接在那行里填。");
+      state.ui.entryMonth = d.slice(0,7); renderEntry(); return;
+    }
+    const rec = {id:uid()+uid(), date:d, person:u.name, counts:{}, note:"", u:Date.now()};
+    state.records.push(rec); pushRecord(rec);
     state.ui.entryMonth = d.slice(0,7);
     renderEntry();
-    if(!added) alert("这一天每个人的行都已经存在了。");
   });
   $("#entryBody").addEventListener("click", function(e){
     const b = e.target.closest("button[data-empty]"); if(!b) return;
-    if(b.dataset.empty === "all") $("#addAll").click(); else $("#addRow").click();
+    if(b.dataset.empty === "login"){ openAuth("login"); return; }
+    $("#addRow").click();
   });
+  $("#saveBtn").addEventListener("click", doSave);
+  $("#undoBtn").addEventListener("click", doUndo);
 
   /* ---------- 年月选择 ---------- */
   function yearOptions(sel){
@@ -1345,6 +1767,7 @@
   function savePeople(){
     if(ONLINE){ cfgDirty = true; sync.send("PUT","api/people",{people:state.people}); }
     else saveLocal();
+    if(MODE === "git") gitQueue();
   }
   function projUsage(p){
     let times = 0, rows = 0;
@@ -1386,7 +1809,69 @@
     }else if(FOUND){
       prefillGit(FOUND);
     }
+    renderUsers();
   }
+
+  /* ---------- 账号表 & 操作日志 ---------- */
+  function renderUsers(){
+    const u = me(), admin = isAdmin();
+    const list = (state.users||[]).slice().sort((a,b)=>(a.created||0)-(b.created||0));
+    const tb = $("#setUsers"); if(!tb) return;
+    tb.innerHTML = list.length ? list.map((x,i)=>
+      '<tr'+(x.off?' class="offrow"':'')+'><td class="idx">'+(i+1)+'</td>'+
+      '<td><b>'+esc(x.name)+'</b>'+(u && u.name===x.name?' <span class="muted">（我）</span>':'')+'</td>'+
+      '<td>'+(x.role==="admin"?'管理员':'普通')+'</td>'+
+      '<td class="num">'+tsFull(x.created)+'</td>'+
+      '<td class="ops">'+
+        (admin && !x.off ? '<button class="btn mini" data-uact="pin" data-uid="'+esc(x.id)+'">重置PIN</button>' : '')+
+        (admin && u && x.name!==u.name ? '<button class="btn mini" data-uact="'+(x.role==="admin"?"user":"admin")+'" data-uid="'+esc(x.id)+'">'+(x.role==="admin"?"降为普通":"设为管理员")+'</button>' : '')+
+        (admin && u && x.name!==u.name ? '<button class="btn mini danger" data-uact="'+(x.off?"on":"off")+'" data-uid="'+esc(x.id)+'">'+(x.off?"启用":"停用")+'</button>' : '')+
+      '</td></tr>'
+    ).join("") : '<tr><td class="empty" colspan="5">还没有人注册。点右上角「登录 / 注册」先建自己的账号（第一个是管理员）。</td></tr>';
+
+    const lg = (state.log||[]).slice().sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,100);
+    $("#setLog").innerHTML = lg.length ? lg.map(l=>
+      '<tr><td class="t">'+tsFull(l.ts)+'</td><td class="u">'+esc(l.user||"")+'</td>'+
+      '<td>'+(l.act?'<b>'+esc(l.act)+'</b> ':'')+esc(l.text||"")+'</td></tr>'
+    ).join("") : '<tr><td class="empty" colspan="3">还没有操作记录。保存一次数据就会留下一条。</td></tr>';
+    $("#logCount").textContent = (state.log||[]).length + " 条";
+    const hint = $("#dataHint");
+    if(hint) hint.textContent = me() ? "登录后点「保存」才写入" : "未登录：只读";
+  }
+  function findUser(id){ return (state.users||[]).find(x=>x.id===id); }
+  $("#setUsers").addEventListener("click", async function(e){
+    const b = e.target.closest("button[data-uact]"); if(!b) return;
+    if(!isAdmin()){ alert("只有管理员能管理账号。"); return; }
+    const x = findUser(b.dataset.uid); if(!x) return;
+    const act = b.dataset.uact;
+    if(act === "pin"){
+      const pin = prompt("给「"+x.name+"」设置新的 PIN（4–8 位数字）：", "");
+      if(pin === null) return;
+      if(!/^\d{4,8}$/.test(pin.trim())){ alert("PIN 要 4–8 位数字。"); return; }
+      x.pin = await pinHash(pin.trim()); x.u = Date.now();
+      addLog("账号", "重置了「"+x.name+"」的 PIN");
+      touchDoc(); renderUsers(); return;
+    }
+    if(act === "admin" || act === "user"){
+      x.role = act; x.u = Date.now();
+      addLog("账号", (act==="admin"?"把「":"取消了「")+x.name+(act==="admin"?"」设为管理员":"」的管理员"));
+      touchDoc(); renderUsers(); return;
+    }
+    if(act === "off" || act === "on"){
+      if(act === "off" && !confirm("停用「"+x.name+"」后他不能登录，历史数据保留。继续？")) return;
+      x.off = (act === "off"); x.u = Date.now();
+      addLog("账号", (act==="off"?"停用了":"启用了")+"「"+x.name+"」");
+      touchDoc(); renderUsers(); renderAcct(); return;
+    }
+  });
+  $("#logCsv").addEventListener("click", function(){
+    const cell = v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"';
+    const rows = [["时间","谁","动作","内容"]].concat(
+      (state.log||[]).slice().sort((a,b)=>(a.ts||0)-(b.ts||0)).map(l=>[tsFull(l.ts), l.user||"", l.act||"", l.text||""])
+    );
+    download("门诊工作量操作日志_"+new Date().toISOString().slice(0,10)+".csv",
+      "\ufeff"+rows.map(r=>r.map(cell).join(",")).join("\r\n"), "text/csv;charset=utf-8");
+  });
   let projTimer = null;
   $("#setProjects").addEventListener("change", function(e){
     const inp = e.target.closest("input"); if(!inp) return;
@@ -1439,12 +1924,20 @@
     const changed = [];
     if(oldName && oldName!==newName){
       state.records.forEach(r=>{ if(r.person===oldName){ r.person = newName; changed.push(r); } });
+      const uu = userByName(oldName);
+      if(uu && newName){
+        uu.name = newName; uu.u = Date.now();
+        if(ME && ME.name===oldName){ ME.name = newName; saveSess(); }
+        addLog("账号", "把姓名「"+oldName+"」改成「"+newName+"」（账号、密码、记录一起跟过来）");
+      }
     }
     if(!ONLINE) saveLocal();
+    if(MODE === "git") gitQueue();
     if(ONLINE){
       sync.send("PUT","api/people",{people:state.people});
       changed.forEach(r=> sync.send("PUT","api/record",r));
     }
+    renderAcct();
   });
   $("#setPeople").addEventListener("click", function(e){
     const b = e.target.closest("button[data-act]"); if(!b) return;
@@ -1453,6 +1946,11 @@
     const name = (state.people[i]||"").trim();
     const used = name ? state.records.filter(r=>r.person===name).length : 0;
     if(used && !confirm("「"+name+"」有 "+used+" 条历史记录。\n\n删除只影响以后录入（名单里不再出现），历史汇总仍按原名统计。\n确定删除？")) return;
+    const uu = userByName(name);
+    if(uu && !uu.off){
+      uu.off = true; uu.u = Date.now();
+      addLog("账号", "人员名单里删掉「"+name+"」，其登录账号同时停用");
+    }
     state.people.splice(i,1);
     savePeople(); renderSetting();
   });
@@ -1600,6 +2098,9 @@
   /* ---------- 启动 ---------- */
   function boot(){
     normalize();
+    loadSess(); loadUndoDump();
+    if(ME && userByName(ME.name) && userByName(ME.name).off){ ME = null; saveSess(); }
+    renderAcct();
     const tab = state.ui.tab||"entry";
     Object.keys(views).forEach(k=>{ $(views[k]).hidden = (k!==tab); });
     $$("#tabs button").forEach(b=> b.classList.toggle("active", b.dataset.tab===tab));
