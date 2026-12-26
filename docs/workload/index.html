@@ -80,6 +80,11 @@
   .emptystart{padding:38px 12px;text-align:center}
   .emptystart .es-t{color:var(--muted);font-size:13px;margin-bottom:14px}
   .emptystart .es-b{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .subbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 16px;background:#f6faf9;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .subbar h3{margin:0;font-size:13px;font-weight:600;color:var(--ink2)}
+  .subbar .grow{flex:1}
+  th.pad,td.pad{width:auto;border-bottom:1px solid var(--line)}
+  tfoot td.pad{background:#f2f8f6}
   /* 汇总表：得分列与合计列更醒目 */
   thead th.colscore{background:#e7f3f0;color:var(--brand-d)}
   tbody td.score,tfoot td.score{color:var(--brand-d)}
@@ -230,19 +235,15 @@
           <tfoot><tr id="monFoot"></tr></tfoot>
         </table>
       </div>
-    </div>
 
-    <div class="card">
-      <div class="card-h">
-        <h2>分类汇总</h2>
+      <!-- 同一张卡片内的分组：分类汇总 -->
+      <div class="subbar">
+        <h3>按分类看占比</h3>
         <span class="badge" id="groupBadge"></span>
         <div class="grow"></div>
-        <div class="toolbar">
-          <div class="field"><label>按人导出明细</label>
-            <select id="detailPerson"></select>
-          </div>
-          <button class="btn" id="detailCsv">导出明细 CSV</button>
-        </div>
+        <span class="muted">按人导出明细</span>
+        <select id="detailPerson" style="padding:5px 8px"></select>
+        <button class="btn mini" id="detailCsv">导出明细 CSV</button>
       </div>
       <div class="tablewrap">
         <table id="groupTable">
@@ -279,7 +280,7 @@
           <tfoot><tr id="dayFoot"></tr></tfoot>
         </table>
       </div>
-      <div class="tip">默认只列有记录的日子，勾选右上「显示全月每一天」可看整月。每格是该人当天的总得分，最后一列是当日全科合计；最后一行为本月合计。</div>
+      <div class="tip">一个人一行、一天一列。默认只列有记录的日子，勾选右上「显示全月每一天」可看整月。每格是该人当天的得分；最后两列是这个人本月的人次和得分；最后一行为当天全科合计。</div>
     </div>
   </section>
 
@@ -1139,7 +1140,7 @@
     download("工作量明细_"+name+"_"+M.y+"-"+String(M.m).padStart(2,"0")+".csv", "\ufeff"+lines.join("\r\n"));
   });
 
-  /* ---------- 按日汇总 ---------- */
+  /* ---------- 按日汇总（人员为行、日期为列，跟月度表一个读法） ---------- */
   function renderDay(){
     const now = new Date();
     const y = Number(state.ui.year)||now.getFullYear();
@@ -1150,35 +1151,51 @@
     const people = personList();
     const daysInMonth = new Date(y,m,0).getDate();
     const recs = state.records.filter(r=>inMonth(r.date,y,m));
-
-    let head = '<th class="sticky1" style="width:96px">日期</th>';
-    people.forEach(n=> head += '<th>'+esc(n)+'</th>');
-    head += '<th class="colscore" style="width:104px">当日合计得分</th>';
-    $("#dayHead").innerHTML = head;
-
-    let body = "";
-    const personTotals = people.map(()=>0);
-    let grand = 0, shown = 0;
     const showAllDays = !!state.ui.dayAll;
     $("#dayAll").checked = showAllDays;
+
+    /* 列＝日期：默认只留有记录的那几天 */
+    const cols = [];
     for(let d=1; d<=daysInMonth; d++){
       const ds = y+"-"+String(m).padStart(2,"0")+"-"+String(d).padStart(2,"0");
-      const dayRecs = recs.filter(r=>r.date===ds);
-      if(!showAllDays && !dayRecs.length) continue;
-      let dayTotal = 0;
-      const cells = people.map((person,pi)=>{
-        const sc = dayRecs.filter(r=>r.person===person).reduce((s,r)=> s+recScore(r),0);
-        personTotals[pi] += sc; dayTotal += sc;
-        return '<td class="num">'+(sc?fmt(sc):"")+'</td>';
-      }).join("");
-      grand += dayTotal; shown++;
-      body += '<tr><td class="sticky1">'+m+'月'+d+'日</td>'+cells+'<td class="num score">'+(dayTotal?fmt(dayTotal):"")+'</td></tr>';
+      if(!showAllDays && !recs.some(r=>r.date===ds)) continue;
+      cols.push({d, ds});
     }
-    if(!shown) body = '<tr><td class="empty" colspan="'+(people.length+2)+'">这个月还没有记录。</td></tr>';
+
+    if(!cols.length){
+      $("#dayHead").innerHTML = '<th class="sticky1" style="width:96px">姓名</th><th class="colscore" style="width:96px">本月得分</th>';
+      $("#dayBody").innerHTML = '<tr><td class="empty" colspan="2">这个月还没有记录。</td></tr>';
+      $("#dayFoot").innerHTML = "";
+      return;
+    }
+
+    let head = '<th class="sticky1" style="width:96px">姓名</th>';
+    cols.forEach(o=> head += '<th style="width:60px">'+o.d+'日</th>');
+    head += '<th style="width:90px">本月人次</th><th class="colscore" style="width:96px">本月得分</th><th class="pad"></th>';
+    $("#dayHead").innerHTML = head;
+
+    let grandSc = 0, grandCnt = 0;
+    const colTotals = cols.map(()=>0);
+    const body = people.map(person=>{
+      let cnt = 0, total = 0;
+      const cells = cols.map((o,ci)=>{
+        const mine = recs.filter(r=>r.person===person && r.date===o.ds);
+        const sc = mine.reduce((s,r)=> s+recScore(r),0);
+        const cn = mine.reduce((s,r)=> s+recCount(r),0);
+        if(sc || cn){ cnt += cn; total += sc; colTotals[ci] += sc; }
+        return '<td class="num">'+(sc?fmt(Math.round(sc*100)/100):"")+'</td>';
+      }).join("");
+      total = Math.round(total*100)/100;
+      grandSc += total; grandCnt += cnt;
+      return '<tr><td class="sticky1">'+esc(person)+'</td>'+cells+
+        '<td class="num">'+(cnt?fmt(cnt):"")+'</td><td class="num score">'+(total?fmt(total):"")+'</td><td class="pad"></td></tr>';
+    }).join("");
     $("#dayBody").innerHTML = body;
-    $("#dayFoot").innerHTML = '<td class="sticky1">月合计</td>'+
-      personTotals.map(v=>'<td class="num">'+(v?fmt(v):"")+'</td>').join("")+
-      '<td class="num score">'+(grand?fmt(Math.round(grand*100)/100):"")+'</td>';
+
+    $("#dayFoot").innerHTML = '<td class="sticky1">当日合计</td>'+
+      colTotals.map(v=>'<td class="num">'+(v?fmt(Math.round(v*100)/100):"")+'</td>').join("")+
+      '<td class="num">'+(grandCnt?fmt(grandCnt):"")+'</td>'+
+      '<td class="num score">'+(grandSc?fmt(Math.round(grandSc*100)/100):"")+'</td><td class="pad"></td>';
   }
   $("#dayYear").addEventListener("change", function(){ state.ui.year=Number(this.value); if(!ONLINE) saveLocal(); renderDay(); });
   $("#dayMonth").addEventListener("change", function(){ state.ui.month=Number(this.value); if(!ONLINE) saveLocal(); renderDay(); });
