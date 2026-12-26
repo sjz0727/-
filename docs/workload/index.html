@@ -423,9 +423,9 @@
         </table>
       </div>
       <div class="tip">
-        <b>这是“防填错”的轻登录，不是银行级安全：</b>PIN 只用来确认“这一行是你填的”，令牌仍在共享链接里，
+        <b>这是“防填错”的轻登录，不是银行级安全：</b>密码只用来确认“这一行是你填的”，令牌仍在共享链接里，
         拿到链接的人在技术上能绕过。它的作用是让张三填不到李四、让每一次改动留痕。
-        注册的顺序决定管理员：第一个注册的人自动成为管理员，可以在这里把别人设为管理员、重置 PIN、停用账号。
+        这一页只有管理员能进：第一个注册的人自动成为管理员，可以在这里改项目/人员，把别人设为管理员、重置密码、停用账号。
       </div>
     </div>
 
@@ -478,14 +478,14 @@
         <button class="seg" data-seg="reg">注册新账号</button>
       </div>
       <div class="field"><label>姓名</label>
-        <input type="text" id="authName" list="authNames" placeholder="科里的名字，例如 张三">
+        <input type="text" id="authName" list="authNames">
         <datalist id="authNames"></datalist>
       </div>
-      <div class="field"><label>PIN 码（4–8 位数字，自己记住）</label>
-        <input type="password" id="authPin" inputmode="numeric" maxlength="8" placeholder="****">
+      <div class="field"><label>密码（4–20 位，字母、数字、符号都行）</label>
+        <input type="password" id="authPin" maxlength="20" placeholder="至少 4 位">
       </div>
-      <div class="field" id="authPin2Wrap" hidden><label>再输一次 PIN</label>
-        <input type="password" id="authPin2" inputmode="numeric" maxlength="8" placeholder="****">
+      <div class="field" id="authPin2Wrap" hidden><label>再输一次密码</label>
+        <input type="password" id="authPin2" maxlength="20" placeholder="再输一遍">
       </div>
       <div class="muted" id="authHint">第一次用先点“注册新账号”；注册过的直接登录。</div>
     </div>
@@ -819,18 +819,18 @@
     $("#authPin2Wrap").hidden = !reg;
     $$("#authMask .seg").forEach(b=> b.classList.toggle("on", b.dataset.seg === authMode));
     $("#authHint").innerHTML = reg
-      ? "PIN 只是确认“这行是我填的”，忘了可以让管理员重置。第一个注册的人自动成为管理员。"
+      ? "忘记密码可以联系管理员重置"
       : "没注册过就先点上面的“注册新账号”。未登录也能看全部汇总。";
   }
   async function doAuth(){
     const name = ($("#authName").value||"").trim();
     const pin = ($("#authPin").value||"").trim();
     if(!name){ alert("请先填姓名。"); $("#authName").focus(); return; }
-    if(!/^\d{4,8}$/.test(pin)){ alert("PIN 请用 4–8 位数字，例如 1234。"); $("#authPin").focus(); return; }
+    if(pin.length < 4 || pin.length > 20 || /\s/.test(pin)){ alert("密码请填 4–20 位，不能有空格。"); $("#authPin").focus(); return; }
     if(authMode === "reg"){
       const pin2 = ($("#authPin2").value||"").trim();
-      if(pin !== pin2){ alert("两次 PIN 不一样，请重输。"); return; }
-      if(userByName(name)){ alert("「"+name+"」已经注册过了，直接登录；忘了 PIN 让管理员重置。"); return; }
+      if(pin !== pin2){ alert("两次密码不一样，请重输。"); return; }
+      if(userByName(name)){ alert("「"+name+"」已经注册过了，直接登录；忘记密码请联系管理员重置。"); return; }
       const first = !(state.users||[]).length;
       state.users.push({id:"u"+uid()+uid(), name, pin: await pinHash(pin), role: first ? "admin" : "user", off:false, created:Date.now(), u:Date.now()});
       if(!state.people.includes(name)) state.people.push(name);
@@ -838,12 +838,12 @@
       addLog("注册", "注册账号" + (first ? "（第一位注册者，自动成为管理员）" : ""));
       touchDoc();
       closeAuth(); afterAuthChange();
-      alert("注册成功，已用「"+name+"」登录。" + (first ? "\n你是第一位注册的人，自动成为管理员，可以在【设置】里管理其他人。" : ""));
+      alert("注册成功，已用「"+name+"」登录。" + (first ? "\n你是第一位注册的人，自动成为管理员（设置页只有管理员能进）。" : ""));
     }else{
       const u = userByName(name);
       if(!u){ alert("「"+name+"」还没注册，先点上面的“注册新账号”。"); return; }
       if(u.off){ alert("这个账号已停用，请联系管理员。"); return; }
-      if(await pinHash(pin) !== u.pin){ alert("PIN 不对，请再试一次。"); return; }
+      if(await pinHash(pin) !== u.pin){ alert("密码不对，请再试一次。"); return; }
       ME = {name}; saveSess();
       draft = {};
       closeAuth(); afterAuthChange();
@@ -856,8 +856,7 @@
     afterAuthChange();
   }
   function afterAuthChange(){
-    renderAcct(); renderEntry();
-    if(state.ui.tab === "setting") renderSetting();
+    renderCurrent();
   }
   function touchDoc(){
     if(MODE === "git"){ gitQueue(); }
@@ -1179,6 +1178,7 @@
     const go = $("#netBarGo");
     if(go) go.onclick = function(){
       if(ON_PREVIEW_HOST && !FOUND && !SYNC_ERR){ location.href = APP_HOME; return; }
+      if(!isAdmin()){ alert("连接设置只有管理员能改：请先用管理员账号登录（第一个注册的人自动是管理员）。"); if(!me()) openAuth("login"); return; }
       switchTab("setting");
       if(FOUND) prefillGit(FOUND);
       const t = $("#gitToken");
@@ -1229,17 +1229,35 @@
   }
   /* ---------- 视图切换 ---------- */
   const views = {entry:"#view-entry", day:"#view-day", month:"#view-month", year:"#view-year", setting:"#view-setting"};
+  function applyRoleUI(){
+    const admin = isAdmin();
+    const btn = $$("#tabs button").find(b=>b.dataset.tab === "setting");
+    if(btn) btn.hidden = !admin;
+    if(!admin && state.ui.tab === "setting"){
+      state.ui.tab = "entry";
+      Object.keys(views).forEach(k=>{ $(views[k]).hidden = (k!=="entry"); });
+      $$("#tabs button").forEach(b=> b.classList.toggle("active", b.dataset.tab==="entry"));
+    }
+  }
   function renderCurrent(){
+    applyRoleUI();
     const tab = state.ui.tab||"entry";
     if(tab==="entry") renderEntry();
     else if(tab==="day") renderDay();
     else if(tab==="month") renderMonth();
     else if(tab==="year") renderYear();
-    else renderSetting();
+    else if(tab==="setting" && isAdmin()) renderSetting();
+    else { $("#entry").hidden = false; renderEntry(); }
     renderAcct();
     syncSaveBtn();
   }
   function switchTab(tab){
+    if(tab === "setting" && !isAdmin()){
+      if(!me()) openAuth("login");
+      else alert("设置页只有管理员能进。需要改项目、人员或连接请找管理员。");
+      if(state.ui.tab === "setting") return;
+      tab = "entry";
+    }
     state.ui.tab = tab;
     if(!ONLINE) saveLocal();
     Object.keys(views).forEach(k=>{ $(views[k]).hidden = (k!==tab); });
@@ -1823,7 +1841,7 @@
       '<td>'+(x.role==="admin"?'管理员':'普通')+'</td>'+
       '<td class="num">'+tsFull(x.created)+'</td>'+
       '<td class="ops">'+
-        (admin && !x.off ? '<button class="btn mini" data-uact="pin" data-uid="'+esc(x.id)+'">重置PIN</button>' : '')+
+        (admin && !x.off ? '<button class="btn mini" data-uact="pin" data-uid="'+esc(x.id)+'">重置密码</button>' : '')+
         (admin && u && x.name!==u.name ? '<button class="btn mini" data-uact="'+(x.role==="admin"?"user":"admin")+'" data-uid="'+esc(x.id)+'">'+(x.role==="admin"?"降为普通":"设为管理员")+'</button>' : '')+
         (admin && u && x.name!==u.name ? '<button class="btn mini danger" data-uact="'+(x.off?"on":"off")+'" data-uid="'+esc(x.id)+'">'+(x.off?"启用":"停用")+'</button>' : '')+
       '</td></tr>'
@@ -1845,11 +1863,12 @@
     const x = findUser(b.dataset.uid); if(!x) return;
     const act = b.dataset.uact;
     if(act === "pin"){
-      const pin = prompt("给「"+x.name+"」设置新的 PIN（4–8 位数字）：", "");
+      const pin = prompt("给「"+x.name+"」设置新的密码（4–20 位，字母/数字/符号都行）：", "");
       if(pin === null) return;
-      if(!/^\d{4,8}$/.test(pin.trim())){ alert("PIN 要 4–8 位数字。"); return; }
-      x.pin = await pinHash(pin.trim()); x.u = Date.now();
-      addLog("账号", "重置了「"+x.name+"」的 PIN");
+      const np = pin.trim();
+      if(np.length < 4 || np.length > 20 || /\s/.test(np)){ alert("密码要 4–20 位，不能有空格。"); return; }
+      x.pin = await pinHash(np); x.u = Date.now();
+      addLog("账号", "重置了「"+x.name+"」的密码");
       touchDoc(); renderUsers(); return;
     }
     if(act === "admin" || act === "user"){
