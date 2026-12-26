@@ -91,6 +91,12 @@
   .setting-table input.score{width:68px;text-align:center}
   .setting-table input.group{width:110px;text-align:center}
   .setting-table td.idx{color:var(--muted);font-size:12px;width:38px}
+  .setting-table td.ops{white-space:nowrap;text-align:center}
+  .setting-table td.ops .btn{margin:0 2px}
+  .setting-table tr.offrow input{background:#f7f8fa;color:#93a1ae}
+  .gchip{display:inline-flex;align-items:center;gap:4px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:5px 6px 5px 8px}
+  .gchip input{width:96px;border:none!important;background:transparent!important;padding:2px 4px!important;box-shadow:none!important}
+  .gchip input:focus{box-shadow:none!important;border:none!important}
   .tip{font-size:12.5px;color:var(--ink2);background:#fffaf0;border:1px solid #f2e2bf;border-radius:10px;padding:10px 12px;margin:12px 16px}
   .tip b{color:#8a5a00}
   .rowbtns{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px;align-items:center}
@@ -137,8 +143,9 @@
     </div>
     <nav class="tabs" id="tabs">
       <button data-tab="entry" class="active">每日录入</button>
+      <button data-tab="day">日汇总</button>
       <button data-tab="month">月度汇总</button>
-      <button data-tab="day">按日汇总</button>
+      <button data-tab="year">年度汇总</button>
       <button data-tab="setting">设置</button>
     </nav>
   </div>
@@ -193,7 +200,7 @@
 
     <div class="card">
       <div class="card-h">
-        <h2>分类汇总（治疗床 / 理疗）</h2>
+        <h2>分类汇总</h2>
         <span class="badge" id="groupBadge"></span>
         <div class="grow"></div>
         <div class="toolbar">
@@ -211,7 +218,7 @@
         </table>
       </div>
       <div class="tip">
-        分类取自【设置】里每个项目的“分类”栏：默认针法、电针、拔罐、艾灸、刮痧、推拿、督脉灸、任脉灸归“治疗床项目”，红外线等归“理疗项目”，可自行改名。
+        分类取自【设置】里每个项目的“分类”栏，默认“中医 / 理疗”两类（可在设置里增删改名）。
         导出明细为逐条记录（日期/姓名/分类/项目/数量/分值/得分），可选单人，也可选“全部人员”导出当月全部明细。
       </div>
     </div>
@@ -221,7 +228,7 @@
   <section id="view-day" hidden>
     <div class="card">
       <div class="card-h">
-        <h2>按日汇总（每人每日得分）</h2>
+        <h2>日汇总（每人每日得分）</h2>
         <span class="badge" id="dayBadge"></span>
         <div class="grow"></div>
         <div class="toolbar">
@@ -241,33 +248,86 @@
     </div>
   </section>
 
+  <!-- ===== 视图：年度汇总 ===== -->
+  <section id="view-year" hidden>
+    <div class="card">
+      <div class="card-h">
+        <h2>年度汇总（按人·按月）</h2>
+        <span class="badge" id="yearBadge"></span>
+        <div class="grow"></div>
+        <div class="toolbar">
+          <div class="field"><label>年</label><select id="yrYear"></select></div>
+          <button class="btn" id="yrPrint">🖨 打印</button>
+          <button class="btn" id="yrCsv">导出年度 CSV</button>
+        </div>
+      </div>
+      <div class="stats" id="yearStats"></div>
+      <div class="tablewrap">
+        <table id="yearTable">
+          <thead><tr id="yrHead"></tr></thead>
+          <tbody id="yrBody"></tbody>
+          <tfoot><tr id="yrFoot"></tr></tfoot>
+        </table>
+      </div>
+      <div class="tip">每格是该人当月总得分，右侧为全年人次与全年得分；“填报天数”为该人全年实际有工作量的天数。</div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><h2>年度分类汇总</h2><div class="grow"></div><span class="muted">中医 / 理疗等分类按【设置】里的分类名统计</span></div>
+      <div class="tablewrap">
+        <table id="yearGrpTable">
+          <thead><tr id="yrGrpHead"></tr></thead>
+          <tbody id="yrGrpBody"></tbody>
+          <tfoot><tr id="yrGrpFoot"></tr></tfoot>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><h2>年度项目汇总</h2><div class="grow"></div><span class="muted">按项目看全年人次、得分与占比</span></div>
+      <div class="tablewrap">
+        <table id="yearProjTable">
+          <thead><tr id="yrProjHead"></tr></thead>
+          <tbody id="yrProjBody"></tbody>
+          <tfoot><tr id="yrProjFoot"></tr></tfoot>
+        </table>
+      </div>
+    </div>
+  </section>
+
   <!-- ===== 视图：设置 ===== -->
   <section id="view-setting" hidden>
     <div class="grid2">
       <div class="card" style="margin-top:16px">
-        <div class="card-h"><h2>治疗项目、分类与单项分值（最多 20 项）</h2></div>
+        <div class="card-h"><h2>治疗项目与单项分值（数量不限）</h2><div class="grow"></div>
+          <button class="btn mini" id="addProject">＋ 新增项目</button></div>
         <div class="tablewrap">
           <table class="setting-table">
-            <thead><tr><th style="width:40px">序号</th><th>项目名称</th><th style="width:86px">计量单位</th><th style="width:84px">单项分值</th><th style="width:118px">分类</th></tr></thead>
+            <thead><tr><th style="width:40px">序号</th><th>项目名称</th><th style="width:86px">计量单位</th><th style="width:84px">单项分值</th><th style="width:118px">分类</th><th style="width:96px">操作</th></tr></thead>
             <tbody id="setProjects"></tbody>
           </table>
         </div>
-        <datalist id="groupList">
-          <option value="治疗床项目"></option>
-          <option value="理疗项目"></option>
-        </datalist>
-        <div class="tip"><b>空项目不占版面：</b>没填名称的行不会出现在每日录入和两张汇总表里。分类用于“分类汇总”，同一分类的项目会被合计到一起。</div>
+        <datalist id="groupList"></datalist>
+        <div class="tip"><b>空项目不占版面：</b>没填名称的行不会出现在每日录入和汇总表里。<b>停用</b>的项目保留历史得分、只是不再录入；<b>删除</b>会把这一项彻底去掉（用过的话历史合计会跟着变）。</div>
       </div>
       <div class="card" style="margin-top:16px">
-        <div class="card-h"><h2>人员名单（最多 12 人）</h2></div>
+        <div class="card-h"><h2>人员名单（数量不限）</h2><div class="grow"></div>
+          <button class="btn mini" id="addPerson">＋ 新增人员</button></div>
         <div class="tablewrap">
           <table class="setting-table">
-            <thead><tr><th style="width:40px">序号</th><th>姓名</th></tr></thead>
+            <thead><tr><th style="width:40px">序号</th><th>姓名</th><th style="width:70px">操作</th></tr></thead>
             <tbody id="setPeople"></tbody>
           </table>
         </div>
-        <div class="tip">改名会同步到已录历史记录，不会丢数据。</div>
+        <div class="tip">改名会同步到已录历史记录，不会丢数据。删除只影响以后录入，历史汇总里仍按原名统计。</div>
       </div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><h2>分类（默认中医 / 理疗，可自行增删改名）</h2><div class="grow"></div>
+        <button class="btn mini" id="addGroup">＋ 新增分类</button></div>
+      <div class="rowbtns" id="setGroups" style="padding-top:14px"></div>
+      <div class="tip">改名会把用到该分类的项目一起改过来；删除分类不会删数据，只是这些项目会显示为“未分类”，可以再给它们选一个分类。</div>
     </div>
 
     <div class="card">
@@ -314,12 +374,11 @@
 (function(){
   "use strict";
   const LS_KEY = "zjk_workload_v2";
-  const PROJ_SLOTS = 20;
-  const PEOPLE_SLOTS = 12;
+  const DEFAULT_GROUPS = ["中医","理疗"];
   const SEED = [
-    ["常规针法",5,"治疗床项目"],["电刺激治疗",1,"治疗床项目"],["拔罐",3,"治疗床项目"],
-    ["艾灸",2,"治疗床项目"],["刮痧",3,"治疗床项目"],["推拿",4,"治疗床项目"],
-    ["督脉灸",4,"治疗床项目"],["红外线",4,"理疗项目"],["任脉灸",3,"治疗床项目"]
+    ["常规针法",5,"中医"],["电刺激治疗",1,"中医"],["拔罐",3,"中医"],
+    ["艾灸",2,"中医"],["刮痧",3,"中医"],["推拿",4,"中医"],
+    ["督脉灸",4,"中医"],["红外线",4,"理疗"],["任脉灸",3,"中医"]
   ];
 
   const $ = (s,r)=>(r||document).querySelector(s);
@@ -332,17 +391,12 @@
 
   /* ---------- 状态 ---------- */
   function defaultState(){
-    const projects = [];
-    for(let i=0;i<PROJ_SLOTS;i++){
-      const s = SEED[i] || ["","",""];
-      projects.push({id:"p"+(i+1), name:s[0], unit:s[0]?"人次":"", score:s[0]?s[1]:"", group:s[0]?s[2]:""});
-    }
-    const names = ["张三","李四","王五","赵六"];
-    const people = [];
-    for(let i=0;i<PEOPLE_SLOTS;i++) people.push(names[i]||"");
+    const projects = SEED.map((s,i)=>({id:"p"+(i+1), name:s[0], unit:"人次", score:s[1], group:s[2], off:false}));
+    const people = ["张三","李四","王五","赵六"];
     const records = [];
     const now = new Date();
-    return {projects, people, records, ui:{tab:"entry", entryMonth:monthKey(now), year:now.getFullYear(), month:now.getMonth()+1}};
+    return {projects, people, groups:DEFAULT_GROUPS.slice(), records,
+      ui:{tab:"entry", entryMonth:monthKey(now), year:now.getFullYear(), month:now.getMonth()+1, yr:now.getFullYear()}};
   }
   let state = defaultState();
   let ONLINE = false;
@@ -363,18 +417,56 @@
   function saveLocal(){
     try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){}
   }
+  const GROUP_ALIAS = {"治疗床项目":"中医","理疗项目":"理疗"};
   function normalize(){
     if(!state.ui) state.ui = {};
     const now = new Date();
     if(!state.ui.entryMonth) state.ui.entryMonth = monthKey(now);
     if(!state.ui.year) state.ui.year = now.getFullYear();
     if(!state.ui.month) state.ui.month = now.getMonth()+1;
-    state.projects.forEach(p=>{ if(p.group==null) p.group=""; if(p.unit==null) p.unit=""; });
-    state.records.forEach(r=>{ if(!r.counts) r.counts={}; });
+    if(!state.ui.yr) state.ui.yr = now.getFullYear();
+    if(!Array.isArray(state.projects)) state.projects = [];
+    if(!Array.isArray(state.people)) state.people = [];
+    if(!Array.isArray(state.records)) state.records = [];
+    state.projects.forEach(p=>{
+      if(p.group==null) p.group = "";
+      if(GROUP_ALIAS[p.group] !== undefined) p.group = GROUP_ALIAS[p.group];
+      if(p.unit==null) p.unit = "";
+      if(p.off==null) p.off = false;
+      if(!p.id) p.id = "p"+uid();
+    });
+    if(!Array.isArray(state.groups) || !state.groups.length) state.groups = DEFAULT_GROUPS.slice();
+    state.projects.forEach(p=>{
+      const g = (p.group||"").trim();
+      if(g && state.groups.indexOf(g) < 0) state.groups.push(g);
+    });
+    state.people = state.people.map(n=> n==null ? "" : String(n));
+    state.records.forEach(r=>{ if(!r.counts) r.counts = {}; });
+  }
+
+  /* 只在加载旧数据时用：把从来没启用过、也没用过的空槽位清掉 */
+  function pruneEmptySlots(){
+    const used = {};
+    state.records.forEach(r=>{
+      const c = r.counts||{};
+      Object.keys(c).forEach(k=>{ if(Number(c[k])) used[k] = 1; });
+    });
+    state.projects = state.projects.filter(p=> (p.name||"").trim()!=="" || used[p.id]);
+    state.people = state.people.filter(n=> (n||"").trim()!=="");
   }
 
   /* ---------- 数据读取辅助 ---------- */
-  function enabledProjects(){ return state.projects.filter(p=>(p.name||"").trim()!==""); }
+  /* 录入/展示用：填了名称且未停用 */
+  function enabledProjects(){ return state.projects.filter(p=>(p.name||"").trim()!=="" && !p.off); }
+  /* 计分用：只要填了名称就参与，停用的项目历史得分不受影响 */
+  function scoringProjects(){ return state.projects.filter(p=>(p.name||"").trim()!==""); }
+  /* 汇总表要显示哪些项目列：有名称，且未停用 或 在该批记录里确实有数 */
+  function colsFor(recs){
+    return scoringProjects().filter(p=>{
+      if(!p.off) return true;
+      return (recs||[]).some(r=> Number((r.counts||{})[p.id])>0);
+    });
+  }
   function enabledPeople(){ return state.people.filter(n=>(n||"").trim()!==""); }
   function personList(){
     const set = enabledPeople().slice();
@@ -382,9 +474,10 @@
     return set;
   }
   function scoreOf(p){ const s=Number(p.score); return isNaN(s)?0:s; }
-  function recCount(r){ let n=0; const c=r.counts||{}; enabledProjects().forEach(p=>{n+=Number(c[p.id])||0;}); return n; }
-  function recScore(r){ let n=0; const c=r.counts||{}; enabledProjects().forEach(p=>{n+=(Number(c[p.id])||0)*scoreOf(p);}); return Math.round(n*100)/100; }
+  function recCount(r){ let n=0; const c=r.counts||{}; scoringProjects().forEach(p=>{n+=Number(c[p.id])||0;}); return n; }
+  function recScore(r){ let n=0; const c=r.counts||{}; scoringProjects().forEach(p=>{n+=(Number(c[p.id])||0)*scoreOf(p);}); return Math.round(n*100)/100; }
   function inMonth(d,y,m){ if(!d) return false; const p=String(d).split("-"); return Number(p[0])===y && Number(p[1])===m; }
+  function inYear(d,y){ if(!d) return false; return Number(String(d).slice(0,4))===Number(y); }
   function groupOf(p){ return (p.group||"").trim() || "未分类"; }
 
   function prettyGitErr(m){
@@ -476,10 +569,11 @@
       if(dels[id] && dels[id] >= (rec.u||0)) return;
       out.push(rec);
     });
-    const doc = { v:1, projects: state.projects, people: state.people, records: out, dels: dels, updated: Date.now() };
+    const doc = { v:1, projects: state.projects, people: state.people, groups: state.groups, records: out, dels: dels, updated: Date.now() };
     if(!cfgDirty && remote){
       if(Array.isArray(remote.projects) && remote.projects.length) doc.projects = remote.projects;
       if(Array.isArray(remote.people) && remote.people.length) doc.people = remote.people;
+      if(Array.isArray(remote.groups) && remote.groups.length) doc.groups = remote.groups;
     }
     return doc;
   }
@@ -501,6 +595,7 @@
     if(!cfgDirty){
       if(Array.isArray(doc.projects) && doc.projects.length) state.projects = doc.projects;
       if(Array.isArray(doc.people) && doc.people.length) state.people = doc.people;
+      if(Array.isArray(doc.groups) && doc.groups.length) state.groups = doc.groups;
     }
     normalize();
   }
@@ -553,13 +648,13 @@
         if(d && typeof d.rev === "number") serverRev = d.rev;
       }catch(e){ setMode("local"); }
     },
-    apply(d){ state.projects = d.projects; state.people = d.people; state.records = d.records; normalize(); serverRev = d.rev||0; },
+    apply(d){ state.projects = d.projects; state.people = d.people; if(Array.isArray(d.groups) && d.groups.length) state.groups = d.groups; state.records = d.records; normalize(); serverRev = d.rev||0; },
     async gitInit(){
       let cur;
       try{ cur = await ghGet(); }catch(e){ throw new Error(prettyGitErr(e.message)); }
       try{
         if(!cur.doc){
-          const doc = { v:1, projects:state.projects, people:state.people, records:state.records, dels:state.dels||{}, updated:Date.now() };
+          const doc = { v:1, projects:state.projects, people:state.people, groups:state.groups, records:state.records, dels:state.dels||{}, updated:Date.now() };
           const sha = await ghPut(doc, null, "初始化门诊工作量数据");
           if(sha) gitSha = sha;
         }else{
@@ -572,7 +667,7 @@
     },
     async init(){
       const local = loadLocal();
-      if(local){ state = local; normalize(); }
+      if(local){ state = local; normalize(); pruneEmptySlots(); }
       GIT = gitCfg();
       if(GIT){
         try{ await sync.gitInit(); return; }
@@ -721,12 +816,13 @@
     }catch(e){}
   }
   /* ---------- 视图切换 ---------- */
-  const views = {entry:"#view-entry", month:"#view-month", day:"#view-day", setting:"#view-setting"};
+  const views = {entry:"#view-entry", day:"#view-day", month:"#view-month", year:"#view-year", setting:"#view-setting"};
   function renderCurrent(){
     const tab = state.ui.tab||"entry";
     if(tab==="entry") renderEntry();
-    else if(tab==="month") renderMonth();
     else if(tab==="day") renderDay();
+    else if(tab==="month") renderMonth();
+    else if(tab==="year") renderYear();
     else renderSetting();
   }
   function switchTab(tab){
@@ -883,9 +979,9 @@
     const now = new Date();
     const y = Number(state.ui.year)||now.getFullYear();
     const m = Number(state.ui.month)||(now.getMonth()+1);
-    const ps = enabledProjects();
-    const people = personList();
     const recs = state.records.filter(r=>inMonth(r.date,y,m));
+    const ps = colsFor(recs);
+    const people = personList();
     const rows = people.map((person,idx)=>{
       const mine = recs.filter(r=>r.person===person);
       const perProj = ps.map(p=> mine.reduce((s,r)=> s+(Number((r.counts||{})[p.id])||0),0));
@@ -914,7 +1010,7 @@
     $("#groupBadge").textContent = M.y+"年"+M.m+"月";
 
     let head = '<th style="width:42px">序号</th><th style="width:86px">姓名</th>';
-    M.ps.forEach(p=> head += '<th>'+esc(p.name)+'<br><span style="font-weight:400;color:#7b8a99;font-size:11px">'+scoreOf(p)+'分</span></th>');
+    M.ps.forEach(p=> head += '<th>'+esc(p.name)+'<br><span style="font-weight:400;color:#7b8a99;font-size:11px">'+scoreOf(p)+'分</span>'+(p.off?'<br><span style="font-weight:400;color:#b06a00;font-size:10px">已停用</span>':'')+'</th>');
     head += '<th style="width:84px">填报天数</th><th style="width:76px">总次数</th><th style="width:84px">总得分</th>';
     $("#monHead").innerHTML = head;
 
@@ -1039,19 +1135,183 @@
   $("#dayMonth").addEventListener("change", function(){ state.ui.month=Number(this.value); if(!ONLINE) saveLocal(); renderDay(); });
   $("#dayPrint").addEventListener("click", ()=>window.print());
 
+  /* ---------- 年度汇总 ---------- */
+  function buildYear(){
+    const now = new Date();
+    const y = Number(state.ui.yr) || now.getFullYear();
+    const recs = state.records.filter(r=>inYear(r.date,y));
+    const ps = colsFor(recs);
+    const people = personList();
+    const mScore = people.map(()=> new Array(12).fill(0));
+    const perProj = people.map(()=> ps.map(()=>0));
+    const daySet = people.map(()=> ({}));
+    recs.forEach(r=>{
+      const pi = people.indexOf(r.person); if(pi < 0) return;
+      const mi = Number(String(r.date).slice(5,7)) - 1; if(mi < 0 || mi > 11) return;
+      let sc = 0, cn = 0;
+      ps.forEach((p,j)=>{
+        const v = Number((r.counts||{})[p.id])||0;
+        if(v){ cn += v; sc += v*scoreOf(p); perProj[pi][j] += v; }
+      });
+      if(cn > 0) daySet[pi][r.date] = 1;
+      mScore[pi][mi] += Math.round(sc*100)/100;
+    });
+    const rows = people.map((person,i)=>{
+      const cnt = perProj[i].reduce((a,b)=>a+b,0);
+      const sc = Math.round(ps.reduce((s,p,j)=> s + perProj[i][j]*scoreOf(p), 0)*100)/100;
+      return {person, idx:i+1, mScore:mScore[i].map(v=>Math.round(v*100)/100),
+              cnt, sc, days:Object.keys(daySet[i]).length, perProj:perProj[i]};
+    });
+    const groups = [];
+    ps.forEach(p=>{ const g = groupOf(p); if(groups.indexOf(g)<0) groups.push(g); });
+    const groupRows = groups.map(g=>{
+      const idxs = ps.map((p,j)=>({p,j})).filter(o=>groupOf(o.p)===g).map(o=>o.j);
+      const byPerson = people.map((n,i)=> Math.round(idxs.reduce((s,j)=> s + perProj[i][j]*scoreOf(ps[j]), 0)*100)/100);
+      const cntByPerson = people.map((n,i)=> idxs.reduce((s,j)=> s + perProj[i][j], 0));
+      return {group:g, byPerson, cntByPerson,
+              sc:Math.round(byPerson.reduce((a,b)=>a+b,0)*100)/100,
+              cnt:cntByPerson.reduce((a,b)=>a+b,0)};
+    });
+    const projRows = ps.map((p,j)=>{
+      const cnt = rows.reduce((s,r)=> s + r.perProj[j], 0);
+      return {name:p.name, group:groupOf(p), off:!!p.off, score:scoreOf(p), cnt,
+              sc:Math.round(cnt*scoreOf(p)*100)/100};
+    });
+    const totCnt = rows.reduce((s,r)=> s + r.cnt, 0);
+    const totSc = Math.round(rows.reduce((s,r)=> s + r.sc, 0)*100)/100;
+    const activeDays = Object.keys(recs.filter(r=>recCount(r)>0).reduce((o,r)=>{ o[r.date]=1; return o; }, {})).length;
+    return {y, ps, people, rows, groupRows, projRows, totCnt, totSc, activeDays,
+            activePeople: rows.filter(r=>r.cnt>0).length};
+  }
+  function renderYear(){
+    const Y = buildYear();
+    $("#yrYear").innerHTML = yearOptions(Y.y);
+    $("#yearBadge").textContent = Y.y+"年";
+    $("#yearStats").innerHTML =
+      '<div class="stat"><b>'+fmt(Y.totSc)+'</b><span>全年总得分</span></div>'+
+      '<div class="stat"><b>'+fmt(Y.totCnt)+'</b><span>全年总人次</span></div>'+
+      '<div class="stat"><b>'+Y.activeDays+'</b><span>有工作量的天数</span></div>'+
+      '<div class="stat"><b>'+Y.activePeople+'</b><span>参与人员</span></div>';
+
+    let head = '<th style="width:42px">序号</th><th style="width:86px">姓名</th>';
+    for(let m=1;m<=12;m++) head += '<th style="min-width:56px">'+m+'月</th>';
+    head += '<th style="width:76px">全年人次</th><th style="width:84px">全年得分</th><th style="width:80px">填报天数</th>';
+    $("#yrHead").innerHTML = head;
+
+    $("#yrBody").innerHTML = Y.rows.length ? Y.rows.map(r=>
+      '<tr><td class="num">'+r.idx+'</td><td>'+esc(r.person)+'</td>'+
+      r.mScore.map(v=>'<td class="num">'+(v?fmt(v):"")+'</td>').join("")+
+      '<td class="num">'+(r.cnt?fmt(r.cnt):"")+'</td>'+
+      '<td class="num score">'+(r.sc?fmt(r.sc):"")+'</td>'+
+      '<td class="num">'+(r.days||"")+'</td></tr>'
+    ).join("") : '<tr><td class="empty" colspan="17">这一年还没有记录。</td></tr>';
+
+    const mTot = new Array(12).fill(0);
+    Y.rows.forEach(r=> r.mScore.forEach((v,i)=> mTot[i] += v));
+    const totDays = Y.rows.reduce((s,r)=> s + r.days, 0);
+    $("#yrFoot").innerHTML = '<td></td><td>合计</td>'+
+      mTot.map(v=>'<td class="num">'+(v?fmt(Math.round(v*100)/100):"")+'</td>').join("")+
+      '<td class="num">'+(Y.totCnt?fmt(Y.totCnt):"")+'</td>'+
+      '<td class="num score">'+(Y.totSc?fmt(Y.totSc):"")+'</td>'+
+      '<td class="num">'+(totDays||"")+'</td>';
+
+    let gh = '<th style="width:150px">分类</th>';
+    Y.people.forEach(n=> gh += '<th>'+esc(n)+'</th>');
+    gh += '<th style="width:90px">合计得分</th><th style="width:84px">合计人次</th><th style="width:78px">得分占比</th>';
+    $("#yrGrpHead").innerHTML = gh;
+    $("#yrGrpBody").innerHTML = Y.groupRows.length ? Y.groupRows.map(g=>
+      '<tr><td style="text-align:left;padding-left:12px">'+esc(g.group)+'</td>'+
+      g.byPerson.map(v=>'<td class="num">'+(v?fmt(v):"")+'</td>').join("")+
+      '<td class="num score">'+(g.sc?fmt(g.sc):"")+'</td><td class="num">'+(g.cnt?fmt(g.cnt):"")+'</td>'+
+      '<td class="num">'+((Y.totSc && g.sc)?Math.round(g.sc/Y.totSc*1000)/10+"%":"")+'</td></tr>'
+    ).join("") : '<tr><td class="empty" colspan="'+(Y.people.length+4)+'">这一年还没有数据。</td></tr>';
+    const personScY = Y.people.map((n,i)=> Math.round(Y.groupRows.reduce((s,g)=> s + g.byPerson[i], 0)*100)/100);
+    $("#yrGrpFoot").innerHTML = "<td style='text-align:left;padding-left:12px'>合计</td>"+
+      personScY.map(v=>'<td class="num">'+(v?fmt(v):"")+'</td>').join("")+
+      '<td class="num score">'+(Y.totSc?fmt(Y.totSc):"")+'</td>'+
+      '<td class="num">'+(Y.totCnt?fmt(Y.totCnt):"")+'</td><td class="num">'+(Y.totSc?"100%":"")+'</td>';
+
+    $("#yrProjHead").innerHTML = '<th style="width:42px">序号</th><th>项目</th><th style="width:110px">分类</th>'+
+      '<th style="width:86px">单项分值</th><th style="width:90px">全年人次</th><th style="width:96px">全年得分</th><th style="width:88px">得分占比</th>';
+    $("#yrProjBody").innerHTML = Y.projRows.length ? Y.projRows.map((p,i)=>
+      '<tr><td class="num">'+(i+1)+'</td><td style="text-align:left;padding-left:10px">'+esc(p.name)+(p.off?' <span class="muted">（已停用）</span>':'')+'</td>'+
+      '<td>'+esc(p.group)+'</td><td class="num">'+fmt(p.score)+'</td>'+
+      '<td class="num">'+(p.cnt?fmt(p.cnt):"")+'</td><td class="num score">'+(p.sc?fmt(p.sc):"")+'</td>'+
+      '<td class="num">'+((Y.totSc && p.sc)?Math.round(p.sc/Y.totSc*1000)/10+"%":"")+'</td></tr>'
+    ).join("") : '<tr><td class="empty" colspan="7">这一年还没有数据。</td></tr>';
+    $("#yrProjFoot").innerHTML = '<td></td><td>合计</td><td></td><td></td>'+
+      '<td class="num">'+(Y.totCnt?fmt(Y.totCnt):"")+'</td>'+
+      '<td class="num score">'+(Y.totSc?fmt(Y.totSc):"")+'</td><td class="num">'+(Y.totSc?"100%":"")+'</td>';
+  }
+  $("#yrYear").addEventListener("change", function(){ state.ui.yr = Number(this.value); if(!ONLINE) saveLocal(); renderYear(); });
+  $("#yrPrint").addEventListener("click", ()=> window.print());
+  $("#yrCsv").addEventListener("click", function(){
+    const Y = buildYear();
+    const lines = [];
+    lines.push([Y.y+"年 年度汇总（按人·按月）"].join(","));
+    lines.push(["序号","姓名"].concat(Array.from({length:12},(_,i)=>(i+1)+"月")).concat(["全年人次","全年得分","填报天数"]).join(","));
+    Y.rows.forEach(r=>{
+      lines.push([r.idx, r.person].concat(r.mScore).concat([r.cnt, r.sc, r.days]).join(","));
+    });
+    lines.push(["合计",""].concat(new Array(12).fill("")).concat([Y.totCnt, Y.totSc, ""]).join(","));
+    lines.push("");
+    lines.push(["年度分类汇总"].join(","));
+    lines.push(["分类"].concat(Y.people).concat(["合计得分","合计人次","得分占比"]).join(","));
+    Y.groupRows.forEach(g=>{
+      lines.push([g.group].concat(g.byPerson).concat([g.sc, g.cnt, Y.totSc?Math.round(g.sc/Y.totSc*1000)/10+"%":""]).join(","));
+    });
+    lines.push("");
+    lines.push(["年度项目汇总"].join(","));
+    lines.push(["序号","项目","分类","单项分值","全年人次","全年得分","得分占比"].join(","));
+    Y.projRows.forEach((p,i)=>{
+      lines.push([i+1, p.name+(p.off?"（已停用）":""), p.group, p.score, p.cnt, p.sc, Y.totSc?Math.round(p.sc/Y.totSc*1000)/10+"%":""].join(","));
+    });
+    lines.push(["合计","","","",Y.totCnt,Y.totSc,""].join(","));
+    download("门诊工作量年度汇总_"+Y.y+".csv", "\ufeff"+lines.join("\r\n"));
+  });
+
   /* ---------- 设置 ---------- */
+  function saveProjects(){
+    if(ONLINE){ cfgDirty = true; sync.send("PUT","api/projects",{projects:state.projects, groups:state.groups}); }
+    else saveLocal();
+  }
+  function savePeople(){
+    if(ONLINE){ cfgDirty = true; sync.send("PUT","api/people",{people:state.people}); }
+    else saveLocal();
+  }
+  function projUsage(p){
+    let times = 0, rows = 0;
+    state.records.forEach(r=>{ const v = Number((r.counts||{})[p.id])||0; if(v){ times += v; rows++; } });
+    return {times, rows};
+  }
   function renderSetting(){
-    $("#setProjects").innerHTML = state.projects.map((p,i)=>
-      '<tr><td class="idx">'+(i+1)+'</td>'+
+    const pj = state.projects;
+    $("#setProjects").innerHTML = pj.length ? pj.map((p,i)=>
+      '<tr'+(p.off?' class="offrow"':'')+'><td class="idx">'+(i+1)+'</td>'+
       '<td><input class="name" data-i="'+i+'" data-k="name" value="'+esc(p.name)+'" placeholder="未启用（留空即可）"></td>'+
       '<td><input class="unit" data-i="'+i+'" data-k="unit" value="'+esc(p.unit)+'" placeholder="人次"></td>'+
       '<td><input class="score" type="number" min="0" step="0.5" data-i="'+i+'" data-k="score" value="'+esc(p.score)+'" placeholder="0"></td>'+
-      '<td><input class="group" list="groupList" data-i="'+i+'" data-k="group" value="'+esc(p.group)+'" placeholder="治疗床项目"></td></tr>'
-    ).join("");
-    $("#setPeople").innerHTML = state.people.map((n,i)=>
+      '<td><input class="group" list="groupList" data-i="'+i+'" data-k="group" value="'+esc(p.group)+'" placeholder="'+esc(state.groups[0]||"中医")+'"></td>'+
+      '<td class="ops">'+
+        (p.off
+          ? '<button class="btn mini" data-act="on" data-i="'+i+'">启用</button>'
+          : '<button class="btn mini" data-act="off" data-i="'+i+'"'+(p.name?'':' disabled title="先填项目名称"')+'>停用</button>')
+        + '<button class="btn mini danger" data-act="delProj" data-i="'+i+'">×</button>'+
+      '</td></tr>'
+    ).join("") : '<tr><td class="empty" colspan="6">还没有项目，点右上角「＋ 新增项目」。</td></tr>';
+
+    $("#setPeople").innerHTML = state.people.length ? state.people.map((n,i)=>
       '<tr><td class="idx">'+(i+1)+'</td>'+
-      '<td><input class="name" data-i="'+i+'" data-k="person" value="'+esc(n)+'" placeholder="未启用"></td></tr>'
-    ).join("");
+      '<td><input class="name" data-i="'+i+'" data-k="person" value="'+esc(n)+'" placeholder="未启用"></td>'+
+      '<td class="ops"><button class="btn mini danger" data-act="delPerson" data-i="'+i+'">×</button></td></tr>'
+    ).join("") : '<tr><td class="empty" colspan="3">还没有人员，点右上角「＋ 新增人员」。</td></tr>';
+
+    $("#groupList").innerHTML = state.groups.map(g=>'<option value="'+esc(g)+'"></option>').join("");
+    $("#setGroups").innerHTML = state.groups.length ? state.groups.map((g,i)=>
+      '<span class="gchip"><input class="gname" data-gi="'+i+'" value="'+esc(g)+'">'+
+      '<button class="btn mini danger" data-act="delGroup" data-gi="'+i+'" title="删除分类">×</button></span>'
+    ).join("") : '<span class="muted">还没有分类</span>';
+
     if(GIT){
       $("#gitRepo").value = GIT.owner + "/" + GIT.repo;
       $("#gitPath").value = GIT.path || "data.json";
@@ -1065,12 +1325,45 @@
   $("#setProjects").addEventListener("change", function(e){
     const inp = e.target.closest("input"); if(!inp) return;
     const i = Number(inp.dataset.i), k = inp.dataset.k;
+    if(!state.projects[i]) return;
     let v = inp.value;
     if(k==="score") v = (v===""?"":Math.max(0,Number(v)||0));
+    if(k==="group") v = v.trim();
     state.projects[i][k] = v;
     if(k==="name" && v.trim() && !state.projects[i].unit) state.projects[i].unit = "人次";
+    if(k==="name" && v.trim()) state.projects[i].off = false;
+    if(k==="group" && v && state.groups.indexOf(v)<0){ state.groups.push(v); }
     if(!ONLINE) saveLocal();
-    if(ONLINE){ clearTimeout(projTimer); projTimer = setTimeout(()=> sync.send("PUT","api/projects",{projects:state.projects}), 400); }
+    if(ONLINE){ clearTimeout(projTimer); projTimer = setTimeout(saveProjects, 400); }
+    if(k==="group") renderSetting();
+  });
+  $("#setProjects").addEventListener("click", function(e){
+    const b = e.target.closest("button[data-act]"); if(!b) return;
+    const act = b.dataset.act, i = Number(b.dataset.i);
+    const p = state.projects[i]; if(!p) return;
+    if(act === "off"){
+      if(!(p.name||"").trim()){ alert("先填项目名称，再停用。"); return; }
+      p.off = true; saveProjects(); renderSetting();
+    }else if(act === "on"){
+      p.off = false; saveProjects(); renderSetting();
+    }else if(act === "delProj"){
+      const u = projUsage(p);
+      if(u.rows){
+        if(!confirm("「"+(p.name||"未命名")+"」已有 "+u.times+" 次历史记录（"+u.rows+" 条每日记录）。\n\n点“确定”＝彻底删除：这一项不再出现在任何表里，过去月份和年度的合计会跟着变小。\n若只是想以后不再录入、历史得分保留，请点“取消”，改用「停用」。")) return;
+      }else{
+        if(!confirm("删除「"+(p.name||"未命名")+"」这一项？")) return;
+      }
+      state.projects.splice(i,1);
+      saveProjects(); renderSetting(); renderCurrent();
+    }
+  });
+  $("#addProject").addEventListener("click", function(){
+    state.projects.push({id:"p"+uid(), name:"", unit:"", score:"", group:(state.groups[0]||""), off:false});
+    saveProjects(); renderSetting();
+    const rows = $$("#setProjects tr");
+    const last = rows[rows.length-1];
+    const inp = last && last.querySelector("input.name");
+    if(inp){ inp.focus(); }
   });
   $("#setPeople").addEventListener("change", function(e){
     const inp = e.target.closest("input"); if(!inp) return;
@@ -1086,6 +1379,53 @@
       sync.send("PUT","api/people",{people:state.people});
       changed.forEach(r=> sync.send("PUT","api/record",r));
     }
+  });
+  $("#setPeople").addEventListener("click", function(e){
+    const b = e.target.closest("button[data-act]"); if(!b) return;
+    if(b.dataset.act !== "delPerson") return;
+    const i = Number(b.dataset.i);
+    const name = (state.people[i]||"").trim();
+    const used = name ? state.records.filter(r=>r.person===name).length : 0;
+    if(used && !confirm("「"+name+"」有 "+used+" 条历史记录。\n\n删除只影响以后录入（名单里不再出现），历史汇总仍按原名统计。\n确定删除？")) return;
+    state.people.splice(i,1);
+    savePeople(); renderSetting();
+  });
+  $("#addPerson").addEventListener("click", function(){
+    state.people.push("");
+    savePeople(); renderSetting();
+    const rows = $$("#setPeople tr");
+    const last = rows[rows.length-1];
+    const inp = last && last.querySelector("input.name");
+    if(inp){ inp.focus(); }
+  });
+  $("#setGroups").addEventListener("change", function(e){
+    const inp = e.target.closest("input.gname"); if(!inp) return;
+    const i = Number(inp.dataset.gi);
+    const old = state.groups[i], nv = inp.value.trim();
+    if(!nv){ inp.value = old; return; }
+    if(old === nv) return;
+    state.groups = state.groups.filter((g,k)=> k !== i);
+    if(state.groups.indexOf(nv) < 0) state.groups.splice(i, 0, nv);
+    state.projects.forEach(p=>{ if((p.group||"") === old) p.group = nv; });
+    saveProjects(); renderSetting(); renderCurrent();
+  });
+  $("#setGroups").addEventListener("click", function(e){
+    const b = e.target.closest("button[data-act]"); if(!b) return;
+    if(b.dataset.act !== "delGroup") return;
+    const i = Number(b.dataset.gi);
+    const g = state.groups[i];
+    const n = state.projects.filter(p=>(p.group||"")===g).length;
+    if(!confirm("删除分类「"+g+"」？"+(n?("\n\n有 "+n+" 个项目属于它，删除后这些项目会变成“未分类”（数据不丢）。"):""))) return;
+    state.groups.splice(i,1);
+    state.projects.forEach(p=>{ if((p.group||"")===g) p.group = ""; });
+    saveProjects(); renderSetting(); renderCurrent();
+  });
+  $("#addGroup").addEventListener("click", function(){
+    const nv = prompt("新分类名称：", "新分类");
+    if(nv === null) return;
+    const g = String(nv).trim(); if(!g) return;
+    if(state.groups.indexOf(g) < 0) state.groups.push(g);
+    saveProjects(); renderSetting();
   });
 
   /* ---------- 数据管理 ---------- */
