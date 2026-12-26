@@ -45,6 +45,8 @@
   .card-h .grow{flex:1}
   .toolbar{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}
   .field{display:flex;flex-direction:column;gap:4px}
+  .field[hidden]{display:none}
+  .modal-b .field[hidden]{display:none}
   .field label{font-size:11.5px;color:var(--muted)}
   input,select,button{font-family:inherit;font-size:13.5px}
   input[type="date"],input[type="text"],input[type="number"],select{
@@ -482,10 +484,10 @@
         <datalist id="authNames"></datalist>
       </div>
       <div class="field"><label>密码（4–20 位，字母、数字、符号都行）</label>
-        <input type="password" id="authPin" maxlength="20" placeholder="至少 4 位">
+        <input type="password" id="authPin" maxlength="20">
       </div>
       <div class="field" id="authPin2Wrap" hidden><label>再输一次密码</label>
-        <input type="password" id="authPin2" maxlength="20" placeholder="再输一遍">
+        <input type="password" id="authPin2" maxlength="20">
       </div>
       <div class="muted" id="authHint">第一次用先点“注册新账号”；注册过的直接登录。</div>
     </div>
@@ -529,6 +531,9 @@
   let serverRev = 0;
   let pendingRefresh = false;
   let lastServerJSON = "";
+  let PUB = null;          // 无令牌时的只读数据源（仓库位置）
+  let PUB_OK = false;      // 只读拉取是否成功
+  let pubTimer = null;
 
   function loadLocal(){
     try{
@@ -1093,6 +1098,18 @@
           }
         }catch(e){}
       }
+      /* 没有令牌（未登录 / 首次打开）：只读拉取仓库里的最新数据，保证看到的是最新的 */
+      if(!GIT && FOUND && FOUND.owner && FOUND.repo){
+        PUB = FOUND;
+        setMode("local");
+        renderCurrent();
+        const d = await publicPull();
+        if(d){ const ui0 = state.ui; applyDoc(d); state.ui = ui0; PUB_OK = true; }
+        publicStartPoll();
+        setMode("local");
+        renderCurrent();
+        return;
+      }
       try{
         const d = await sync.get("api/data");
         const ui = state.ui;
@@ -1141,6 +1158,47 @@
     const hint = $("#dataHint");
     if(hint) hint.textContent = "同步出错：" + msg;
   }
+
+  /* ---------- 未登录也能看到最新数据：公开只读拉取 ---------- */
+  async function publicPull(){
+    if(!PUB) return null;
+    const br = PUB.branch || "main", pt = PUB.path || "data.json";
+    const to = function(){ try{ return {signal: AbortSignal.timeout(9000)}; }catch(e){ return {}; } };
+    try{
+      const r = await fetch("https://raw.githubusercontent.com/" + PUB.owner + "/" + PUB.repo + "/" + br + "/" + pt + "?t=" + Date.now(), Object.assign({cache:"no-store"}, to()));
+      if(r.ok){
+        const j = await r.json();
+        if(j && Array.isArray(j.records)) return j;
+      }
+    }catch(e){}
+    try{
+      const u = "https://api.github.com/repos/" + PUB.owner + "/" + PUB.repo + "/contents/" + pt + "?ref=" + br + "&t=" + Date.now();
+      const r = await fetch(u, Object.assign({cache:"no-store", headers:{Accept:"application/vnd.github+json"}}, to()));
+      if(!r.ok) return null;
+      const j = await r.json();
+      if(j && j.content){
+        const bin = atob(String(j.content).replace(/\s/g,""));
+        const bytes = new Uint8Array(bin.length);
+        for(let i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
+        const doc = JSON.parse(new TextDecoder("utf-8").decode(bytes));
+        if(doc && Array.isArray(doc.records)) return doc;
+      }
+    }catch(e){}
+    return null;
+  }
+  function publicStartPoll(){
+    if(pubTimer) return;
+    pubTimer = setInterval(async ()=>{
+      if(MODE === "git" || !PUB) return;
+      const d = await publicPull();
+      if(!d) return;
+      const active = document.activeElement;
+      if(active && active.closest && active.closest("#entryBody") && draftCount()) return;
+      const ui = state.ui;
+      applyDoc(d); state.ui = ui; PUB_OK = true;
+      renderCurrent();
+    }, 20000);
+  }
   function prefillGit(c){
     try{
       const rp = $("#gitRepo"), br = $("#gitBranch"), pt = $("#gitPath");
@@ -1153,12 +1211,23 @@
     const bar = $("#netBar");
     if(!bar) return;
     if(MODE === "git"){ bar.hidden = true; return; }
-    let cls = "", html = "";
-    if(SYNC_ERR){
+    let cls = "", html = "", btn = "去填令牌", retry = false;
+    if(SYNC_ERR && isAdmin()){
       cls = "bad";
       html = '<b>没能连上共享仓库</b>：' + esc(SYNC_ERR) +
         '<span class="muted">　现在这页只把数据存在本机浏览器，别人看不到你的改动。</span>';
-    }else if(FOUND){
+      retry = true;
+    }else if(PUB && me() && !isAdmin()){
+      cls = "warn";
+      html = '<b>这台设备还没连通共享仓库</b>' +
+        '<span class="muted">　现在录入只存在本机，别人看不到，刷新后可能被最新数据覆盖。用「在线入口」里那条很长的收藏链接打开本页，或让管理员在设置里填一次令牌。</span>';
+      btn = "怎么连";
+    }else if(PUB && !me()){
+      cls = "info";
+      html = '<b>只读浏览：正在看仓库里的最新数据</b>' +
+        '<span class="muted">　每 20 秒自动刷新。要录入自己的数据，点右上角登录 / 注册。</span>';
+      btn = "登录 / 注册";
+    }else if(FOUND && isAdmin()){
       cls = "warn";
       html = '<b>已找到共享仓库 ' + esc(FOUND.owner + "/" + FOUND.repo) + '（分支 ' + esc(FOUND.branch||"main") + '）</b>' +
         '<span class="muted">　这台设备还没填令牌，所以现在是本机模式：填一次令牌就能同步。</span>';
@@ -1172,12 +1241,22 @@
     }
     bar.className = "netbar " + cls;
     bar.innerHTML = '<span class="grow">' + html + '</span>' +
-      '<button class="btn mini" id="netBarGo">' + (ON_PREVIEW_HOST && !FOUND && !SYNC_ERR ? "打开正式入口" : "去填令牌") + '</button>' +
-      (SYNC_ERR ? '<button class="btn mini" id="netBarRetry">重试连接</button>' : '');
+      '<button class="btn mini" id="netBarGo">' + (ON_PREVIEW_HOST && !FOUND && !SYNC_ERR ? "打开正式入口" : btn) + '</button>' +
+      (PUB && !isAdmin() ? '<button class="btn mini" id="netBarReload">刷新</button>' : '') +
+      (retry ? '<button class="btn mini" id="netBarRetry">重试连接</button>' : '');
     bar.hidden = false;
+    const rl = $("#netBarReload");
+    if(rl) rl.onclick = async function(){
+      const old = rl.textContent; rl.textContent = "刷新中…"; rl.disabled = true;
+      const d = await publicPull();
+      if(d){ const ui = state.ui; applyDoc(d); state.ui = ui; PUB_OK = true; renderCurrent(); }
+      rl.textContent = old; rl.disabled = false;
+    };
     const go = $("#netBarGo");
     if(go) go.onclick = function(){
       if(ON_PREVIEW_HOST && !FOUND && !SYNC_ERR){ location.href = APP_HOME; return; }
+      if(PUB && !me()){ openAuth("login"); return; }
+      if(PUB && me() && !isAdmin()){ alert("请用「门诊工作量统计-在线入口」里那条很长的收藏链接打开本页（链接里带着令牌），或者让管理员登录后在设置里填一次令牌。"); return; }
       if(!isAdmin()){ alert("连接设置只有管理员能改：请先用管理员账号登录（第一个注册的人自动是管理员）。"); if(!me()) openAuth("login"); return; }
       switchTab("setting");
       if(FOUND) prefillGit(FOUND);
@@ -1206,10 +1285,17 @@
       if(cs) cs.textContent = "已连接共享服务";
     }else{
       dot.classList.remove("on");
-      txt.textContent = "本机模式：数据只存在这台设备的浏览器里";
-      foot.textContent = "本机模式：数据存在本机浏览器，建议每周导出备份";
-      hint.textContent = SYNC_ERR ? ("同步未连接：" + SYNC_ERR) : "数据保存在本机浏览器，建议每周导出备份";
-      if(cs) cs.textContent = "未连接";
+      if(PUB && PUB_OK && !isAdmin()){
+        txt.textContent = "只读浏览：显示仓库里的最新数据（不能修改）";
+        foot.textContent = "只读浏览：数据来自共享仓库，每 20 秒自动刷新；登录后才能录入";
+        hint.textContent = "只读浏览：登录后可录入自己的数据";
+        if(cs) cs.textContent = "只读浏览：" + PUB.owner + "/" + PUB.repo;
+      }else{
+        txt.textContent = "本机模式：数据只存在这台设备的浏览器里";
+        foot.textContent = "本机模式：数据存在本机浏览器，建议每周导出备份";
+        hint.textContent = SYNC_ERR ? ("同步未连接：" + SYNC_ERR) : "数据保存在本机浏览器，建议每周导出备份";
+        if(cs) cs.textContent = "未连接";
+      }
     }
     showBanner();
   }
@@ -1250,6 +1336,7 @@
     else { $("#entry").hidden = false; renderEntry(); }
     renderAcct();
     syncSaveBtn();
+    showBanner();
   }
   function switchTab(tab){
     if(tab === "setting" && !isAdmin()){
