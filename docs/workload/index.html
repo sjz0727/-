@@ -77,6 +77,16 @@
   thead th.sticky1,thead th.sticky2{z-index:4;background:#f0f6f5}
   tfoot td{background:#f7fbfa;font-weight:700;border-top:1px solid #d9e7e5}
   .empty{padding:34px 12px;color:var(--muted);text-align:center;font-size:13px}
+  .emptystart{padding:38px 12px;text-align:center}
+  .emptystart .es-t{color:var(--muted);font-size:13px;margin-bottom:14px}
+  .emptystart .es-b{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  /* 汇总表：得分列与合计列更醒目 */
+  thead th.colscore{background:#e7f3f0;color:var(--brand-d)}
+  tbody td.score,tfoot td.score{color:var(--brand-d)}
+  tfoot td{background:#f2f8f6}
+  /* 月/年汇总：横向滚动时序号与姓名固定 */
+  th.sticky2.m,td.sticky2.m{left:42px}
+  tfoot td.sticky1,tfoot td.sticky2{position:sticky;z-index:2;background:#f2f8f6;box-shadow:1px 0 0 var(--line)}
 
   .stats{display:flex;gap:10px;flex-wrap:wrap;padding:12px 16px;background:#fbfdfd;border-bottom:1px solid var(--line)}
   .stat{background:#fff;border:1px solid var(--line);border-radius:11px;padding:8px 14px;min-width:112px}
@@ -97,6 +107,8 @@
   .gchip{display:inline-flex;align-items:center;gap:4px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:5px 6px 5px 8px}
   .gchip input{width:96px;border:none!important;background:transparent!important;padding:2px 4px!important;box-shadow:none!important}
   .gchip input:focus{box-shadow:none!important;border:none!important}
+  .chk{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink2);cursor:pointer;padding:6px 2px}
+  .chk input{width:15px;height:15px;accent-color:var(--brand);cursor:pointer}
   .tip{font-size:12.5px;color:var(--ink2);background:#fffaf0;border:1px solid #f2e2bf;border-radius:10px;padding:10px 12px;margin:12px 16px}
   .tip b{color:#8a5a00}
   .rowbtns{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px;align-items:center}
@@ -110,6 +122,28 @@
   .netbar.info{background:#eaf3fb;border:1px solid #c5dcf0;color:#1c4e78}
   .netbar .grow{flex:1}
   .netbar .muted{color:inherit;opacity:.8}
+
+  @media (max-width:720px){
+    .app{padding:12px 10px 28px}
+    .topbar{padding:12px 14px;gap:12px;border-radius:13px}
+    .brand{min-width:0;gap:10px}
+    .brand h1{font-size:15.5px}
+    .brand p{display:none}
+    .logo{width:36px;height:36px;border-radius:10px;font-size:17px}
+    .tabs{margin-left:0;width:100%;gap:5px}
+    .tabs button{flex:1 1 auto;padding:7px 6px;font-size:12.5px;text-align:center}
+    .card-h{padding:10px 12px}
+    .card-h h2{font-size:13.5px}
+    .stats{padding:10px 12px;gap:8px}
+    .stat{flex:1 1 calc(50% - 8px);min-width:0;padding:7px 11px}
+    .stat b{font-size:17px}
+    .tip{margin:10px 12px;font-size:12px}
+    th,td{font-size:12.5px}
+    thead th{padding:7px 6px}
+    input.qty{width:46px}
+    input.date{width:126px}
+    .rowbtns{padding:10px 12px}
+  }
 
   @media print{
     @page{size:A4 landscape;margin:10mm}
@@ -234,6 +268,7 @@
         <div class="toolbar">
           <div class="field"><label>年</label><select id="dayYear"></select></div>
           <div class="field"><label>月</label><select id="dayMonth"></select></div>
+          <label class="chk"><input type="checkbox" id="dayAll"> 显示全月每一天</label>
           <button class="btn" id="dayPrint">🖨 打印</button>
         </div>
       </div>
@@ -244,7 +279,7 @@
           <tfoot><tr id="dayFoot"></tr></tfoot>
         </table>
       </div>
-      <div class="tip">空白表示当天无记录。每格是该人当天的总得分，最后一列为当日全科合计。</div>
+      <div class="tip">默认只列有记录的日子，勾选右上「显示全月每一天」可看整月。每格是该人当天的总得分，最后一列是当日全科合计；最后一行为本月合计。</div>
     </div>
   </section>
 
@@ -303,12 +338,12 @@
           <button class="btn mini" id="addProject">＋ 新增项目</button></div>
         <div class="tablewrap">
           <table class="setting-table">
-            <thead><tr><th style="width:40px">序号</th><th>项目名称</th><th style="width:86px">计量单位</th><th style="width:84px">单项分值</th><th style="width:118px">分类</th><th style="width:96px">操作</th></tr></thead>
+            <thead><tr><th style="width:40px">序号</th><th>项目名称</th><th style="width:90px">单项分值</th><th style="width:118px">分类</th><th style="width:96px">操作</th></tr></thead>
             <tbody id="setProjects"></tbody>
           </table>
         </div>
         <datalist id="groupList"></datalist>
-        <div class="tip"><b>空项目不占版面：</b>没填名称的行不会出现在每日录入和汇总表里。<b>停用</b>的项目保留历史得分、只是不再录入；<b>删除</b>会把这一项彻底去掉（用过的话历史合计会跟着变）。</div>
+        <div class="tip"><b>数量不限：</b>点右上角「＋ 新增项目」随便加几项，填名字和分值即可（计量统一按“人次”）。<b>空项目不占版面：</b>没填名称的行不会出现在每日录入和汇总表里。<b>停用</b>的项目保留历史得分、只是不再录入；<b>删除</b>会把这一项彻底去掉（用过的话历史合计会跟着变）。</div>
       </div>
       <div class="card" style="margin-top:16px">
         <div class="card-h"><h2>人员名单（数量不限）</h2><div class="grow"></div>
@@ -431,7 +466,7 @@
     state.projects.forEach(p=>{
       if(p.group==null) p.group = "";
       if(GROUP_ALIAS[p.group] !== undefined) p.group = GROUP_ALIAS[p.group];
-      if(p.unit==null) p.unit = "";
+      p.unit = "人次";
       if(p.off==null) p.off = false;
       if(!p.id) p.id = "p"+uid();
     });
@@ -864,7 +899,12 @@
     if(!ps.length){
       body.innerHTML = '<tr><td class="empty" colspan="'+(ps.length+6)+'">还没有启用的治疗项目，请先到【设置】里填写项目名称与分值。</td></tr>';
     }else if(!rows.length){
-      body.innerHTML = '<tr><td class="empty" colspan="'+(ps.length+6)+'">本月还没有记录。点右上角「＋ 本日全员各一行」或「＋ 新增一行」开始填写。</td></tr>';
+      body.innerHTML = '<tr><td colspan="'+(ps.length+6)+'" style="padding:0"><div class="emptystart">'+
+        '<div class="es-t">本月还没有记录</div>'+
+        '<div class="es-b">'+
+          '<button class="btn primary" data-empty="all">＋ 本日全员各一行</button>'+
+          '<button class="btn" data-empty="one">＋ 只加一行</button>'+
+        '</div></div></td></tr>';
     }else{
       body.innerHTML = rows.map(r=>rowHtml(r,ps,people)).join("");
     }
@@ -961,6 +1001,10 @@
     renderEntry();
     if(!added) alert("这一天每个人的行都已经存在了。");
   });
+  $("#entryBody").addEventListener("click", function(e){
+    const b = e.target.closest("button[data-empty]"); if(!b) return;
+    if(b.dataset.empty === "all") $("#addAll").click(); else $("#addRow").click();
+  });
 
   /* ---------- 年月选择 ---------- */
   function yearOptions(sel){
@@ -1009,13 +1053,13 @@
     $("#monthBadge").textContent = M.y+"年"+M.m+"月";
     $("#groupBadge").textContent = M.y+"年"+M.m+"月";
 
-    let head = '<th style="width:42px">序号</th><th style="width:86px">姓名</th>';
+    let head = '<th class="sticky1" style="width:42px">序号</th><th class="sticky2 m" style="width:86px">姓名</th>';
     M.ps.forEach(p=> head += '<th>'+esc(p.name)+'<br><span style="font-weight:400;color:#7b8a99;font-size:11px">'+scoreOf(p)+'分</span>'+(p.off?'<br><span style="font-weight:400;color:#b06a00;font-size:10px">已停用</span>':'')+'</th>');
-    head += '<th style="width:84px">填报天数</th><th style="width:76px">总次数</th><th style="width:84px">总得分</th>';
+    head += '<th style="width:84px">填报天数</th><th style="width:76px">总次数</th><th class="colscore" style="width:84px">总得分</th>';
     $("#monHead").innerHTML = head;
 
     $("#monBody").innerHTML = M.rows.length ? M.rows.map(r=>
-      '<tr><td class="num">'+r.idx+'</td><td>'+esc(r.person)+'</td>'+
+      '<tr><td class="num sticky1">'+r.idx+'</td><td class="sticky2 m">'+esc(r.person)+'</td>'+
       r.perProj.map(v=>'<td class="num">'+(v?fmt(v):"")+'</td>').join("")+
       '<td class="num">'+(r.days||"")+'</td><td class="num">'+(r.cnt?fmt(r.cnt):"")+'</td><td class="num score">'+(r.sc?fmt(r.sc):"")+'</td></tr>'
     ).join("") : '<tr><td class="empty" colspan="'+(M.ps.length+5)+'">暂无人员，请先到【设置】里填写人员名单。</td></tr>';
@@ -1024,7 +1068,7 @@
     const totDays = M.rows.reduce((s,r)=> s+r.days,0);
     const totCnt = M.rows.reduce((s,r)=> s+r.cnt,0);
     const totSc = Math.round(M.rows.reduce((s,r)=> s+r.sc,0)*100)/100;
-    $("#monFoot").innerHTML = "<td></td><td>合计</td>"+
+    $("#monFoot").innerHTML = '<td class="sticky1"></td><td class="sticky2 m">合计</td>'+
       totProj.map(v=>'<td class="num">'+(v?fmt(v):"")+'</td>').join("")+
       '<td class="num">'+(totDays||"")+'</td><td class="num">'+(totCnt?fmt(totCnt):"")+'</td><td class="num score">'+(totSc?fmt(totSc):"")+'</td>';
 
@@ -1107,33 +1151,39 @@
     const daysInMonth = new Date(y,m,0).getDate();
     const recs = state.records.filter(r=>inMonth(r.date,y,m));
 
-    let head = '<th style="width:96px">日期</th>';
+    let head = '<th class="sticky1" style="width:96px">日期</th>';
     people.forEach(n=> head += '<th>'+esc(n)+'</th>');
-    head += '<th style="width:96px">当日合计得分</th>';
+    head += '<th class="colscore" style="width:104px">当日合计得分</th>';
     $("#dayHead").innerHTML = head;
 
     let body = "";
     const personTotals = people.map(()=>0);
-    let grand = 0;
+    let grand = 0, shown = 0;
+    const showAllDays = !!state.ui.dayAll;
+    $("#dayAll").checked = showAllDays;
     for(let d=1; d<=daysInMonth; d++){
       const ds = y+"-"+String(m).padStart(2,"0")+"-"+String(d).padStart(2,"0");
+      const dayRecs = recs.filter(r=>r.date===ds);
+      if(!showAllDays && !dayRecs.length) continue;
       let dayTotal = 0;
       const cells = people.map((person,pi)=>{
-        const sc = recs.filter(r=>r.person===person && r.date===ds).reduce((s,r)=> s+recScore(r),0);
+        const sc = dayRecs.filter(r=>r.person===person).reduce((s,r)=> s+recScore(r),0);
         personTotals[pi] += sc; dayTotal += sc;
         return '<td class="num">'+(sc?fmt(sc):"")+'</td>';
       }).join("");
-      grand += dayTotal;
-      body += '<tr><td>'+m+'月'+d+'日</td>'+cells+'<td class="num score">'+(dayTotal?fmt(dayTotal):"")+'</td></tr>';
+      grand += dayTotal; shown++;
+      body += '<tr><td class="sticky1">'+m+'月'+d+'日</td>'+cells+'<td class="num score">'+(dayTotal?fmt(dayTotal):"")+'</td></tr>';
     }
+    if(!shown) body = '<tr><td class="empty" colspan="'+(people.length+2)+'">这个月还没有记录。</td></tr>';
     $("#dayBody").innerHTML = body;
-    $("#dayFoot").innerHTML = "<td>月合计</td>"+
+    $("#dayFoot").innerHTML = '<td class="sticky1">月合计</td>'+
       personTotals.map(v=>'<td class="num">'+(v?fmt(v):"")+'</td>').join("")+
       '<td class="num score">'+(grand?fmt(Math.round(grand*100)/100):"")+'</td>';
   }
   $("#dayYear").addEventListener("change", function(){ state.ui.year=Number(this.value); if(!ONLINE) saveLocal(); renderDay(); });
   $("#dayMonth").addEventListener("change", function(){ state.ui.month=Number(this.value); if(!ONLINE) saveLocal(); renderDay(); });
   $("#dayPrint").addEventListener("click", ()=>window.print());
+  $("#dayAll").addEventListener("change", function(){ state.ui.dayAll = this.checked; if(!ONLINE) saveLocal(); renderDay(); });
 
   /* ---------- 年度汇总 ---------- */
   function buildYear(){
@@ -1176,7 +1226,7 @@
       const cnt = rows.reduce((s,r)=> s + r.perProj[j], 0);
       return {name:p.name, group:groupOf(p), off:!!p.off, score:scoreOf(p), cnt,
               sc:Math.round(cnt*scoreOf(p)*100)/100};
-    });
+    }).sort((a,b)=> b.sc - a.sc || b.cnt - a.cnt);
     const totCnt = rows.reduce((s,r)=> s + r.cnt, 0);
     const totSc = Math.round(rows.reduce((s,r)=> s + r.sc, 0)*100)/100;
     const activeDays = Object.keys(recs.filter(r=>recCount(r)>0).reduce((o,r)=>{ o[r.date]=1; return o; }, {})).length;
@@ -1193,13 +1243,13 @@
       '<div class="stat"><b>'+Y.activeDays+'</b><span>有工作量的天数</span></div>'+
       '<div class="stat"><b>'+Y.activePeople+'</b><span>参与人员</span></div>';
 
-    let head = '<th style="width:42px">序号</th><th style="width:86px">姓名</th>';
+    let head = '<th class="sticky1" style="width:42px">序号</th><th class="sticky2 m" style="width:86px">姓名</th>';
     for(let m=1;m<=12;m++) head += '<th style="min-width:56px">'+m+'月</th>';
-    head += '<th style="width:76px">全年人次</th><th style="width:84px">全年得分</th><th style="width:80px">填报天数</th>';
+    head += '<th style="width:76px">全年人次</th><th class="colscore" style="width:84px">全年得分</th><th style="width:80px">填报天数</th>';
     $("#yrHead").innerHTML = head;
 
     $("#yrBody").innerHTML = Y.rows.length ? Y.rows.map(r=>
-      '<tr><td class="num">'+r.idx+'</td><td>'+esc(r.person)+'</td>'+
+      '<tr><td class="num sticky1">'+r.idx+'</td><td class="sticky2 m">'+esc(r.person)+'</td>'+
       r.mScore.map(v=>'<td class="num">'+(v?fmt(v):"")+'</td>').join("")+
       '<td class="num">'+(r.cnt?fmt(r.cnt):"")+'</td>'+
       '<td class="num score">'+(r.sc?fmt(r.sc):"")+'</td>'+
@@ -1209,7 +1259,7 @@
     const mTot = new Array(12).fill(0);
     Y.rows.forEach(r=> r.mScore.forEach((v,i)=> mTot[i] += v));
     const totDays = Y.rows.reduce((s,r)=> s + r.days, 0);
-    $("#yrFoot").innerHTML = '<td></td><td>合计</td>'+
+    $("#yrFoot").innerHTML = '<td class="sticky1"></td><td class="sticky2 m">合计</td>'+
       mTot.map(v=>'<td class="num">'+(v?fmt(Math.round(v*100)/100):"")+'</td>').join("")+
       '<td class="num">'+(Y.totCnt?fmt(Y.totCnt):"")+'</td>'+
       '<td class="num score">'+(Y.totSc?fmt(Y.totSc):"")+'</td>'+
@@ -1231,8 +1281,8 @@
       '<td class="num score">'+(Y.totSc?fmt(Y.totSc):"")+'</td>'+
       '<td class="num">'+(Y.totCnt?fmt(Y.totCnt):"")+'</td><td class="num">'+(Y.totSc?"100%":"")+'</td>';
 
-    $("#yrProjHead").innerHTML = '<th style="width:42px">序号</th><th>项目</th><th style="width:110px">分类</th>'+
-      '<th style="width:86px">单项分值</th><th style="width:90px">全年人次</th><th style="width:96px">全年得分</th><th style="width:88px">得分占比</th>';
+    $("#yrProjHead").innerHTML = '<th style="width:42px">序号</th><th style="min-width:220px;text-align:left;padding-left:12px">项目</th><th style="width:110px">分类</th>'+
+      '<th style="width:86px">单项分值</th><th style="width:90px">全年人次</th><th class="colscore" style="width:96px">全年得分</th><th style="width:88px">得分占比</th>';
     $("#yrProjBody").innerHTML = Y.projRows.length ? Y.projRows.map((p,i)=>
       '<tr><td class="num">'+(i+1)+'</td><td style="text-align:left;padding-left:10px">'+esc(p.name)+(p.off?' <span class="muted">（已停用）</span>':'')+'</td>'+
       '<td>'+esc(p.group)+'</td><td class="num">'+fmt(p.score)+'</td>'+
@@ -1289,7 +1339,6 @@
     $("#setProjects").innerHTML = pj.length ? pj.map((p,i)=>
       '<tr'+(p.off?' class="offrow"':'')+'><td class="idx">'+(i+1)+'</td>'+
       '<td><input class="name" data-i="'+i+'" data-k="name" value="'+esc(p.name)+'" placeholder="未启用（留空即可）"></td>'+
-      '<td><input class="unit" data-i="'+i+'" data-k="unit" value="'+esc(p.unit)+'" placeholder="人次"></td>'+
       '<td><input class="score" type="number" min="0" step="0.5" data-i="'+i+'" data-k="score" value="'+esc(p.score)+'" placeholder="0"></td>'+
       '<td><input class="group" list="groupList" data-i="'+i+'" data-k="group" value="'+esc(p.group)+'" placeholder="'+esc(state.groups[0]||"中医")+'"></td>'+
       '<td class="ops">'+
@@ -1298,7 +1347,7 @@
           : '<button class="btn mini" data-act="off" data-i="'+i+'"'+(p.name?'':' disabled title="先填项目名称"')+'>停用</button>')
         + '<button class="btn mini danger" data-act="delProj" data-i="'+i+'">×</button>'+
       '</td></tr>'
-    ).join("") : '<tr><td class="empty" colspan="6">还没有项目，点右上角「＋ 新增项目」。</td></tr>';
+    ).join("") : '<tr><td class="empty" colspan="5">还没有项目，点右上角「＋ 新增项目」。</td></tr>';
 
     $("#setPeople").innerHTML = state.people.length ? state.people.map((n,i)=>
       '<tr><td class="idx">'+(i+1)+'</td>'+
@@ -1330,7 +1379,7 @@
     if(k==="score") v = (v===""?"":Math.max(0,Number(v)||0));
     if(k==="group") v = v.trim();
     state.projects[i][k] = v;
-    if(k==="name" && v.trim() && !state.projects[i].unit) state.projects[i].unit = "人次";
+    state.projects[i].unit = "人次";
     if(k==="name" && v.trim()) state.projects[i].off = false;
     if(k==="group" && v && state.groups.indexOf(v)<0){ state.groups.push(v); }
     if(!ONLINE) saveLocal();
@@ -1358,7 +1407,7 @@
     }
   });
   $("#addProject").addEventListener("click", function(){
-    state.projects.push({id:"p"+uid(), name:"", unit:"", score:"", group:(state.groups[0]||""), off:false});
+    state.projects.push({id:"p"+uid(), name:"", unit:"人次", score:"", group:(state.groups[0]||""), off:false});
     saveProjects(); renderSetting();
     const rows = $$("#setProjects tr");
     const last = rows[rows.length-1];
