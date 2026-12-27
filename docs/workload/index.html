@@ -961,6 +961,12 @@
       if(c1) c1.textContent = fmt(st.n);
       if(c2) c2.textContent = fmt(st.s);
       markDirty(tr);
+      /* 撤回后如果和已保存的值一模一样，就当“没改动”：清掉草稿，别让后面一直被拦“未保存” */
+      if(sameSnap({date:rec.date, note:rec.note||"", counts:rec.counts||{}}, d)){
+        delete draft[recId];
+        tr.classList.remove("unsaved");
+        const w = tr.querySelector(".dotw"); if(w) w.remove();
+      }
     }
     syncSaveBtn();
     return true;
@@ -1780,6 +1786,12 @@
     if(!/^\d{4}-\d{2}-\d{2}$/.test(String(ds))) return "";
     return Number(ds.slice(5,7))+"月"+Number(ds.slice(8,10))+"日";
   }
+  /* 统一的“还没保存”提示：补录某天就点名那天，平时就说今天 */
+  function unsavedMsg(){
+    const d = entryDayStr();
+    const bf = BF || d !== isoOf(new Date());
+    return (bf ? "补录"+d+"的数据" : "今天的数据") + "未保存，请先保存";
+  }
   /* 每日录入：只看“我”“这一天”，别人的数据统一到日汇总里看 */
   /* 点「记一笔」会先落一条空记录占位；这里不再自动删除任何记录，免得误删刚填的数据。
      同一个人同一天如果出现多条（历史残留），统一只保留最新那条。 */
@@ -1875,7 +1887,7 @@
         '<div class="es-b">'+
           (meNow
             ? (vw
-                ? '<button class="btn primary" data-empty="view">＋ 补录记这一笔（'+dayLabel(day)+'）</button>'
+                ? '<button class="btn primary" data-empty="view">补录数据（'+dayLabel(day)+'）</button>'
                 : '<button class="btn primary" data-empty="mine">＋ 记一笔（'+dayLabel(day)+'）</button>')
             : '<button class="btn primary" data-empty="login">先登录再录入</button>')+
         '</div></div></td></tr>';
@@ -2008,7 +2020,7 @@
     if(BF){
       /* 补录态：换要补的那天（仍可改）；手上还有没保存的数字就先让他去点保存 */
       if(leaving && draftCount()){
-        alert("还有 "+draftCount()+" 行数字没保存。\n\n请先点右上角「保存」（或点「撤回」撤掉），再换到别的日子。");
+        alert(unsavedMsg());
         this.value = entryDayStr();
         return;
       }
@@ -2021,7 +2033,7 @@
     }else{
       /* 看别的日子 = 只读查看；手上还有没保存的数字就先提示去点「保存」 */
       if(draftCount()){
-        alert("还有 "+draftCount()+" 行数字没保存。\n\n请先点右上角「保存」（或点「撤回」撤掉），再去看 "+dayLabel(want)+"。");
+        alert(unsavedMsg());
         this.value = entryDayStr();
         return;
       }
@@ -2039,17 +2051,8 @@
     if(!u){ alert("请先登录，再补录。"); openAuth("login"); return; }
     if(BF){
       /* 有没保存的数字就不许结束补录：先让用户自己点「保存」，保存才是入账的唯一动作 */
-      const ids = Object.keys(draft);
-      if(ids.length){
-        const days = [];
-        ids.forEach(id=>{
-          const r = state.records.find(x=>x.id===id);
-          const d = draft[id];
-          const lb = dayLabel(((d && d.date) || (r && r.date) || ""));
-          if(lb && days.indexOf(lb) < 0) days.push(lb);
-        });
-        alert("还有 "+ids.length+" 行数字没保存"+(days.length ? "（"+days.join("、")+"）" : "")+"。\n\n"+
-              "请先点右上角「保存」，数字才会入账；保存之后再点「结束补录」，这次补录才算结束。");
+      if(Object.keys(draft).length){
+        alert(unsavedMsg());
         return;
       }
       const dropped = dropFreshEmpty();            /* 点了「记一笔」却没填数的空行，不留痕 */
@@ -2086,7 +2089,7 @@
   $("#todayBtn").addEventListener("click", function(){
     if(!BF && !VIEW && entryDayStr() === isoOf(new Date())) return;
     if(draftCount()){
-      alert("还有 "+draftCount()+" 行数字没保存。\n\n请先点右上角「保存」（或点「撤回」撤掉），再回到今天。");
+      alert(unsavedMsg());
       return;
     }
     dropFreshEmpty();
@@ -2128,10 +2131,11 @@
     const b = e.target.closest("button[data-empty]"); if(!b) return;
     if(b.dataset.empty === "login"){ openAuth("login"); return; }
     if(b.dataset.empty === "view"){
-      /* 查看态下想记这笔：直接以这天进入补录 */
+      /* 查看态下要补这天的数据：直接进补录并开出这一行，省一次点击 */
       BF = true; VIEW = false;
       if(!ONLINE) saveLocal();
       renderEntry();
+      addMyRow();
       showToast("已进入 "+dayLabel(entryDayStr())+" 的补录，填完点保存");
       return;
     }
