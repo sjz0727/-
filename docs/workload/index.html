@@ -418,7 +418,6 @@
         <button class="btn ghost" id="todayBtn" hidden title="回到今天的数据">今天</button>
         <div class="grow"></div>
         <div class="toolbar">
-          <button class="btn" id="addRow">＋ 新增一行</button>
           <button class="btn" id="undoBtn" disabled title="撤回还没保存的输入">↶ 撤回</button>
           <button class="btn primary" id="saveBtn" disabled>保存</button>
         </div>
@@ -1843,8 +1842,7 @@
             bb.title = bf ? "改完点这里结束" : (vw ? "改 / 补这天的数据" : "补录以前某一天"); }
     const tdb = $("#todayBtn");
     if(tdb) tdb.hidden = (day === isoOf(new Date()));    /* 只有不在今天时才给“今天”这个快捷按钮 */
-    const ar = $("#addRow"), ub = $("#undoBtn");
-    if(ar) ar.classList.toggle("locked", vw);
+    const ub = $("#undoBtn");
     if(ub) ub.classList.toggle("locked", vw);
     const tip = $("#entryTip");
     if(tip){
@@ -2008,7 +2006,12 @@
     const want = /^\d{4}-\d{2}-\d{2}$/.test(this.value) ? this.value : today;
     const leaving = want !== entryDayStr();      /* 真的换了日子才清理空行 */
     if(BF){
-      /* 补录态：换要补的那天（仍可改） */
+      /* 补录态：换要补的那天（仍可改）；手上还有没保存的数字就先让他去点保存 */
+      if(leaving && draftCount()){
+        alert("还有 "+draftCount()+" 行数字没保存。\n\n请先点右上角「保存」（或点「撤回」撤掉），再换到别的日子。");
+        this.value = entryDayStr();
+        return;
+      }
       if(leaving) dropFreshEmpty();
       state.ui.entryDay = want;
     }else if(want === today){
@@ -2016,12 +2019,11 @@
       VIEW = false;
       state.ui.entryDay = today;
     }else{
-      /* 看别的日子 = 只读查看；先把手上的未保存改动处理掉 */
+      /* 看别的日子 = 只读查看；手上还有没保存的数字就先提示去点「保存」 */
       if(draftCount()){
-        const ok = confirm("今天还有 "+draftCount()+" 行改动没保存。\n\n点「确定」＝先保存，再去看 "+dayLabel(want)+"\n点「取消」＝留在这里，先处理改动");
-        if(!ok){ this.value = entryDayStr(); showToast("改动还没生效：点「保存」才入账"); return; }
-        doSave();
-        if(draftCount()){ this.value = entryDayStr(); return; }
+        alert("还有 "+draftCount()+" 行数字没保存。\n\n请先点右上角「保存」（或点「撤回」撤掉），再去看 "+dayLabel(want)+"。");
+        this.value = entryDayStr();
+        return;
       }
       if(leaving) dropFreshEmpty();              /* 点了「记一笔」没填数的空行，翻走就别留着 */
       VIEW = true;
@@ -2036,7 +2038,7 @@
     const u = me();
     if(!u){ alert("请先登录，再补录。"); openAuth("login"); return; }
     if(BF){
-      /* 结束补录前先把没保存的改动处理干净：不能出现“已经回到今天、保存按钮还亮着 2 行改动” */
+      /* 有没保存的数字就不许结束补录：先让用户自己点「保存」，保存才是入账的唯一动作 */
       const ids = Object.keys(draft);
       if(ids.length){
         const days = [];
@@ -2046,10 +2048,9 @@
           const lb = dayLabel(((d && d.date) || (r && r.date) || ""));
           if(lb && days.indexOf(lb) < 0) days.push(lb);
         });
-        const ok = confirm("还有 "+ids.length+" 行改动没保存"+(days.length ? "（"+days.join("、")+"）" : "")+"。\n先保存再结束补录？");
-        if(!ok){ showToast("改动还没生效：点「保存」入账，或点「撤回」撤掉"); return; }
-        doSave();
-        if(Object.keys(draft).length){ return; }   /* 保存被拦下（同日重复等），先留在补录态 */
+        alert("还有 "+ids.length+" 行数字没保存"+(days.length ? "（"+days.join("、")+"）" : "")+"。\n\n"+
+              "请先点右上角「保存」，数字才会入账；保存之后再点「结束补录」，这次补录才算结束。");
+        return;
       }
       const dropped = dropFreshEmpty();            /* 点了「记一笔」却没填数的空行，不留痕 */
       const keep = entryDayStr();
@@ -2061,14 +2062,8 @@
       showToast(dropped ? "已结束补录（空行已丢弃）" : "已结束补录");
       return;
     }
-    /* 正在看某一天：点补录就直接以那天进入可编辑的补录态 */
+    /* 正在看某一天：点补录就直接以那天进入可编辑的补录态（查看态是只读的，不会有未保存改动） */
     if(VIEW && entryDayStr() !== isoOf(new Date())){
-      if(draftCount()){
-        const ok = confirm("还有 "+draftCount()+" 行改动没保存。\n\n点「确定」＝先保存，再补录 "+dayLabel(entryDayStr())+"\n点「取消」＝留在这里，先处理改动");
-        if(!ok) return;
-        doSave();
-        if(draftCount()) return;
-      }
       BF = true;
       VIEW = false;
       if(!ONLINE) saveLocal();
@@ -2090,11 +2085,9 @@
   /* 快捷回今天：正在看别的日子或在补录时，一点就回到今天的数据 */
   $("#todayBtn").addEventListener("click", function(){
     if(!BF && !VIEW && entryDayStr() === isoOf(new Date())) return;
-    if(BF && draftCount()){
-      const ok = confirm("还有 "+draftCount()+" 行改动没保存。\n先保存再回今天？");
-      if(!ok){ showToast("改动还没生效：点「保存」入账，或点「撤回」撤掉"); return; }
-      doSave();
-      if(draftCount()) return;
+    if(draftCount()){
+      alert("还有 "+draftCount()+" 行数字没保存。\n\n请先点右上角「保存」（或点「撤回」撤掉），再回到今天。");
+      return;
     }
     dropFreshEmpty();
     BF = false;
@@ -2108,7 +2101,8 @@
   function mineOn(d, name){
     return state.records.find(r=> r.date===d && r.person===name);
   }
-  $("#addRow").addEventListener("click", function(){
+  /* 唯一的“新建一行”入口是表格空态里的那个按钮：同人同日一条，有记录时点不了新增 */
+  function addMyRow(){
     const u = me();
     if(!u){ alert("请先登录，再录入自己的数据。"); openAuth("login"); return; }
     if(VIEW && !BF){ showToast("现在只是查看，不能改：点「＋ 补录」才能改这天的数据"); return; }
@@ -2119,7 +2113,6 @@
       state.ui.entryDay = d;
       if(!ONLINE) saveLocal();
       renderEntry();
-      alert(dayLabel(d)+"你已经有一条记录了。\n同一个人同一天只有一条记录，直接在那行里改数量就行。");
       const tr = document.querySelector('#entryBody tr[data-id="'+had.id+'"]');
       const first = tr && tr.querySelector('input.qty');
       if(first){ first.focus(); first.select && first.select(); }
@@ -2130,7 +2123,7 @@
     freshIds.push(rec.id);            /* 记下来：这条还没填数，离开这天时若仍空的就丢掉 */
     state.ui.entryDay = d;
     pushRecord(rec); renderEntry();
-  });
+  }
   $("#entryBody").addEventListener("click", function(e){
     const b = e.target.closest("button[data-empty]"); if(!b) return;
     if(b.dataset.empty === "login"){ openAuth("login"); return; }
@@ -2142,7 +2135,7 @@
       showToast("已进入 "+dayLabel(entryDayStr())+" 的补录，填完点保存");
       return;
     }
-    $("#addRow").click();
+    addMyRow();
   });
   $("#saveBtn").addEventListener("click", doSave);
   $("#undoBtn").addEventListener("click", doUndo);
