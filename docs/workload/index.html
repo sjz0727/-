@@ -998,9 +998,9 @@
     if(e.key === "Escape" && !$("#cfCancel").hidden) cfDone(false);
     else if(e.key === "Enter") cfDone(true);
   });
-  /* 只用来“报个信”的提示框：标题「提示」，只有一个「知道了」，2 秒后自己消失 */
+  /* 只用来“报个信”的提示框：标题「提示」，只有一个「知道了」；不自动消失，等人看完自己关 */
   function notice(text, title){
-    return askConfirm({title: title || "提示", text: text, okText: "知道了", okOnly: true, autoClose: 2000});
+    return askConfirm({title: title || "提示", text: text, okText: "知道了", okOnly: true});
   }
   function pushInputUndo(recId, field, before, after){
     if(String(before) === String(after)) return;
