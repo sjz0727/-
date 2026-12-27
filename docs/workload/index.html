@@ -2222,13 +2222,9 @@
     const rec = findRec(tr); if(!rec) return;
     const other = rec.person !== u.name;
     if(other && !(ALLM && isAdmin())){ alert("只能删除你自己的记录。"); return; }
-    const parts = scoringProjects().filter(p=> Number((rec.counts||{})[p.id]) > 0).map(p=> p.name + " " + fmt(rec.counts[p.id]));
-    const st = countsStat(rec.counts);
-    const detail = (parts.length ? parts.join("、") : "没有填数") + " · 共 " + fmt(st.n) + " 人次 / " + fmt(st.s) + " 分";
     const ok = await askConfirm({
-      title: other ? "删除「"+rec.person+"」的这行" : "删除这一行",
-      text: "将删除 " + rec.date + " 这一行（" + detail + "）。",
-      sub: "删除后不能靠「撤回」找回，需要时请重新录一次。",
+      title: "删除",
+      text: rec.date + (other ? "「"+rec.person+"」" : "") + " 的录入数据将会被删除，无法撤回。",
       okText: "删除", cancelText: "取消", danger: true
     });
     if(!ok) return;
