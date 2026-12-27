@@ -1964,10 +1964,28 @@
     const u = me();
     if(!u){ alert("请先登录，再补录。"); openAuth("login"); return; }
     if(BF){
+      /* 结束补录前先把没保存的改动处理干净：不能出现“已经回到今天、保存按钮还亮着 2 行改动” */
+      const ids = Object.keys(draft);
+      if(ids.length){
+        const days = [];
+        ids.forEach(id=>{
+          const r = state.records.find(x=>x.id===id);
+          const d = draft[id];
+          const lb = dayLabel(((d && d.date) || (r && r.date) || ""));
+          if(lb && days.indexOf(lb) < 0) days.push(lb);
+        });
+        const ok = confirm("还有 "+ids.length+" 行改动没保存"+(days.length ? "（"+days.join("、")+"）" : "")+"。\n\n"+
+          "点「确定」＝先保存，再回到今天\n"+
+          "点「取消」＝先留在这天，把改动处理掉（点「保存」才生效；不想留就点「撤回」撤掉）");
+        if(!ok){ showToast("这些改动还没生效：点「保存」才入账，不想留就点「撤回」"); return; }
+        doSave();
+        if(Object.keys(draft).length){ return; }   /* 保存被拦下（同日重复等），先留在补录态 */
+      }
       BF = false;
       state.ui.entryDay = isoOf(new Date());
       if(!ONLINE) saveLocal();
       renderEntry();
+      showToast("已回到今天");
       return;
     }
     if(!$("#dpPop").hidden){ dpClose(); return; }
