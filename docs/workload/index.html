@@ -310,17 +310,28 @@
   button.primary.dirty{background:linear-gradient(180deg,#12867f,#0d6e6e);border-color:#0d6e6e;
     box-shadow:0 0 0 3px rgba(13,110,110,.13),0 9px 20px -9px rgba(13,110,110,.7)}
 
-  /* 轻提示（保存成功、已结束补录等） */
-  .toast{position:fixed;left:50%;bottom:30px;transform:translate(-50%,14px);z-index:90;
+  /* 轻提示（保存成功、已结束补录等）：屏幕正中，白底小卡 */
+  .toast{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.94);z-index:120;
     display:flex;align-items:center;gap:10px;background:#fff;color:#123f3b;
-    border:1px solid #cfe3df;border-radius:12px;padding:10px 18px 10px 11px;
+    border:1px solid #cfe3df;border-radius:12px;padding:11px 20px 11px 12px;
     font-size:14.5px;font-weight:600;letter-spacing:.2px;
-    box-shadow:0 14px 30px -16px rgba(10,40,45,.45),0 2px 6px rgba(10,40,45,.05);
-    opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s cubic-bezier(.2,.8,.2,1);max-width:82vw}
-  .toast.on{opacity:1;transform:translate(-50%,0)}
+    box-shadow:0 18px 40px -18px rgba(10,40,45,.45),0 3px 10px rgba(10,40,45,.08);
+    opacity:0;pointer-events:none;transition:opacity .18s ease,transform .18s cubic-bezier(.2,.8,.2,1);max-width:82vw}
+  .toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
   .toast i{flex:0 0 auto;width:21px;height:21px;border-radius:50%;background:#e6f5f1;color:#0f7b6c;
     font-style:normal;font-size:12px;font-weight:700;line-height:1;
     display:flex;align-items:center;justify-content:center}
+
+  /* 自绘确认框：替代浏览器原生 confirm 那股“系统弹窗”味 */
+  .mask.cfmask{z-index:80;background:rgba(12,26,36,.45);backdrop-filter:blur(1.5px)}
+  .modal.cfmodal{max-width:356px;border-radius:15px;padding:20px 20px 15px;
+    display:flex;flex-direction:column;gap:9px;box-shadow:0 26px 60px -22px rgba(8,24,36,.55)}
+  .cfmodal h3{margin:0;font-size:15.5px;font-weight:700;color:var(--ink);letter-spacing:.2px}
+  .cfmodal p{margin:0;font-size:13.5px;line-height:1.7;color:#4a5b60;word-break:break-word}
+  .cfmodal .cff{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
+  .cfmodal .cff button{min-width:78px;height:34px;padding:0 15px;font-size:13.5px}
+  button.btn.warn{background:#b42318;border-color:#b42318;color:#fff;font-weight:600}
+  button.btn.warn:hover{background:#98190f;border-color:#98190f}
 
   /* 1024 这类小屏笔记本：日历略缩，避免把右边的小结表挤窄 */
   @media (max-width:1180px){
@@ -689,6 +700,18 @@
 
 <div class="toast" id="toast"><i>✓</i><span id="toastTxt"></span></div>
 
+<!-- 自绘确认框（替代浏览器原生 confirm / alert 的样式） -->
+<div class="mask cfmask" id="cfMask" hidden>
+  <div class="modal cfmodal" role="dialog" aria-modal="true" aria-labelledby="cfTitle">
+    <h3 id="cfTitle">请确认</h3>
+    <p id="cfText"></p>
+    <div class="cff">
+      <button type="button" class="btn" id="cfCancel">取消</button>
+      <button type="button" class="btn primary" id="cfOk">确定</button>
+    </div>
+  </div>
+</div>
+
 <!-- 自绘日期选择面板（点击任何日期框时弹出，替代浏览器自带的日历） -->
 <div class="dp" id="dpPop" hidden>
   <div class="dphead">
@@ -938,6 +961,40 @@
     if(toastTimer) clearTimeout(toastTimer);
     toastTimer = setTimeout(()=>{ t.classList.remove("on"); }, 1700);
   }
+  /* ---- 自绘确认框：askConfirm({title,text,okText,cancelText,danger,okOnly}) → Promise<boolean> ---- */
+  let cfResolve = null;
+  function askConfirm(o){
+    const opt = o || {};
+    const mask = $("#cfMask");
+    $("#cfTitle").textContent = opt.title || "请确认";
+    $("#cfText").textContent = opt.text || "";
+    const ok = $("#cfOk"), no = $("#cfCancel");
+    ok.textContent = opt.okText || "确定";
+    no.textContent = opt.cancelText || "取消";
+    ok.className = "btn " + (opt.danger ? "warn" : "primary");
+    no.hidden = !!opt.okOnly;
+    mask.hidden = false;
+    setTimeout(()=>{ try{ ok.focus(); }catch(e){} }, 30);
+    return new Promise(function(res){ cfResolve = res; });
+  }
+  function cfDone(v){
+    const mask = $("#cfMask");
+    if(mask) mask.hidden = true;
+    const f = cfResolve; cfResolve = null;
+    if(f) f(v);
+  }
+  $("#cfOk").addEventListener("click", ()=> cfDone(true));
+  $("#cfCancel").addEventListener("click", ()=> cfDone(false));
+  $("#cfMask").addEventListener("click", function(e){
+    if(e.target === this && !$("#cfCancel").hidden) cfDone(false);
+  });
+  document.addEventListener("keydown", function(e){
+    if($("#cfMask").hidden) return;
+    if(e.key === "Escape" && !$("#cfCancel").hidden) cfDone(false);
+    else if(e.key === "Enter") cfDone(true);
+  });
+  /* 只用来“报个信”的提示框：只有一个「知道了」 */
+  function notice(text, title){ return askConfirm({title: title || "还没保存", text: text, okText: "知道了", okOnly: true}); }
   function pushInputUndo(recId, field, before, after){
     if(String(before) === String(after)) return;
     inputUndo.push({recId, field, before, after, ts:Date.now()});
@@ -1154,8 +1211,8 @@
       closeAuth(); afterAuthChange();
     }
   }
-  function doLogout(){
-    if(draftCount() && !confirm("数据还没保存，退出就丢了。确定退出？")) return;
+  async function doLogout(){
+    if(draftCount() && !await askConfirm({title:"退出登录", text:"数据还没保存，是否退出", okText:"退出", cancelText:"取消", danger:true})) return;
     draft = {};
     ME = null; saveSess();
     afterAuthChange();
@@ -2025,15 +2082,15 @@
     else saveLocal();
     renderEntry();
   });
-  $("#entryDay").addEventListener("change", function(){
+  $("#entryDay").addEventListener("change", async function(){
     const today = isoOf(new Date());
     const want = /^\d{4}-\d{2}-\d{2}$/.test(this.value) ? this.value : today;
     const leaving = want !== entryDayStr();      /* 真的换了日子才清理空行 */
     if(BF){
       /* 补录态：换要补的那天（仍可改）；手上还有没保存的数字就先让他去点保存 */
       if(leaving && draftCount()){
-        alert(unsavedMsg());
         this.value = entryDayStr();
+        await notice(unsavedMsg());
         return;
       }
       if(leaving) dropFreshEmpty();
@@ -2045,8 +2102,8 @@
     }else{
       /* 看别的日子 = 只读查看；手上还有没保存的数字就先提示去点「保存」 */
       if(draftCount()){
-        alert(unsavedMsg());
         this.value = entryDayStr();
+        await notice(unsavedMsg());
         return;
       }
       if(leaving) dropFreshEmpty();              /* 点了「记一笔」没填数的空行，翻走就别留着 */
@@ -2057,14 +2114,14 @@
     renderEntry();
   });
   /* 补录：点一下选要补哪天，选完进入补录态；再点一次回到今天 */
-  $("#backfillBtn").addEventListener("click", function(e){
+  $("#backfillBtn").addEventListener("click", async function(e){
     e.stopPropagation();
     const u = me();
     if(!u){ alert("请先登录，再补录。"); openAuth("login"); return; }
     if(BF){
       /* 有没保存的数字就不许结束补录：先让用户自己点「保存」，保存才是入账的唯一动作 */
       if(Object.keys(draft).length){
-        alert(unsavedMsg());
+        await notice(unsavedMsg());
         return;
       }
       const dropped = dropFreshEmpty();            /* 点了「记一笔」却没填数的空行，不留痕 */
@@ -2098,10 +2155,10 @@
     }});
   });
   /* 快捷回今天：正在看别的日子或在补录时，一点就回到今天的数据 */
-  $("#todayBtn").addEventListener("click", function(){
+  $("#todayBtn").addEventListener("click", async function(){
     if(!BF && !VIEW && entryDayStr() === isoOf(new Date())) return;
     if(draftCount()){
-      alert(unsavedMsg());
+      await notice(unsavedMsg());
       return;
     }
     dropFreshEmpty();
