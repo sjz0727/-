@@ -341,6 +341,7 @@
   .setbar .muted{font-size:12.5px}
   .setstate{font-size:12.5px;color:var(--muted);white-space:nowrap}
   .setstate.ok{color:#0f7b6c;font-weight:600}
+  .setstate.dirty{color:#b3261e;font-weight:700}
 
   /* 1024 这类小屏笔记本：日历略缩，避免把右边的小结表挤窄 */
   @media (max-width:1180px){
@@ -610,7 +611,7 @@
   <section id="view-setting" hidden>
     <div class="setbar">
       <b>设置</b>
-      <span class="muted">这里的改动会自动保存；也可以点右边按钮立即确认一次。</span>
+      <span class="muted">改完点右边「保存设置」才算确认（改的过程中我先把字留住，不会丢）。</span>
       <div class="grow"></div>
       <span class="setstate" id="setState">还没改过</span>
       <button class="btn mini primary" id="setSaveBtn">保存设置</button>
@@ -1332,6 +1333,29 @@
   }
 
   function allIds(a, b){ return Object.keys(Object.assign({}, b || {}, a || {})); }
+  /* 远端配置覆盖本机时，本机独有的那些（刚新增、还没推上去的项目/人员/分类）要留下，否则会被“冲掉” */
+  function mergeCfgList(localArr, remoteArr, keyFn, nameFn){
+    const out = (remoteArr || []).slice();
+    const seen = {}, names = {};
+    out.forEach(x=>{
+      if(x == null) return;
+      seen[keyFn(x)] = 1;
+      if(nameFn){ const n = nameFn(x); if(n) names[n] = 1; }
+    });
+    (localArr || []).forEach(x=>{
+      if(x == null) return;
+      const k = keyFn(x);
+      if(seen[k]) return;
+      const n = nameFn ? nameFn(x) : "";
+      if(n && names[n]) return;
+      out.push(x); seen[k] = 1;
+      if(n) names[n] = 1;
+    });
+    return out;
+  }
+  const keyProj = p => String((p && p.id) || "");
+  const keySelf = v => String(v == null ? "" : (v.id || v));
+  const nameProj = p => String((p && p.name) || "").trim();
 
   function mergeDoc(remote){
     const loc = {}, rem = {};
@@ -1349,9 +1373,9 @@
     const doc = { v:1, projects: state.projects, people: state.people, groups: state.groups, records: out, dels: dels,
       users: mergeUsers(state.users, remote && remote.users), log: mergeLog(state.log, remote && remote.log), updated: Date.now() };
     if(!cfgDirty && remote){
-      if(Array.isArray(remote.projects) && remote.projects.length) doc.projects = remote.projects;
-      if(Array.isArray(remote.people) && remote.people.length) doc.people = remote.people;
-      if(Array.isArray(remote.groups) && remote.groups.length) doc.groups = remote.groups;
+      if(Array.isArray(remote.projects) && remote.projects.length) doc.projects = mergeCfgList(state.projects, remote.projects, keyProj, nameProj);
+      if(Array.isArray(remote.people) && remote.people.length) doc.people = mergeCfgList(state.people, remote.people, keySelf);
+      if(Array.isArray(remote.groups) && remote.groups.length) doc.groups = mergeCfgList(state.groups, remote.groups, keySelf);
     }
     return doc;
   }
@@ -1390,9 +1414,9 @@
     if(Array.isArray(doc.users)) state.users = mergeUsers(state.users, doc.users);
     if(Array.isArray(doc.log)) state.log = mergeLog(state.log, doc.log);
     if(!cfgDirty){
-      if(Array.isArray(doc.projects) && doc.projects.length) state.projects = doc.projects;
-      if(Array.isArray(doc.people) && doc.people.length) state.people = doc.people;
-      if(Array.isArray(doc.groups) && doc.groups.length) state.groups = doc.groups;
+      if(Array.isArray(doc.projects) && doc.projects.length) state.projects = mergeCfgList(state.projects, doc.projects, keyProj, nameProj);
+      if(Array.isArray(doc.people) && doc.people.length) state.people = mergeCfgList(state.people, doc.people, keySelf);
+      if(Array.isArray(doc.groups) && doc.groups.length) state.groups = mergeCfgList(state.groups, doc.groups, keySelf);
     }
     normalize();
     dedupeRecords(true);
@@ -1600,6 +1624,11 @@
       html = '<b>没能连上共享仓库</b>：' + esc(SYNC_ERR) +
         '<span class="muted">　现在这页只把数据存在本机浏览器，别人看不到你的改动。</span>';
       retry = true;
+    }else if(PUB && me() && isAdmin()){
+      cls = "warn";
+      html = '<b>这台设备还没连上共享仓库</b>' +
+        '<span class="muted">　你现在的录入和「设置」改动只存在这台浏览器里，别人看不到，也可能被仓库里的最新数据覆盖。要共享，请用「在线入口」里带令牌的那条长链接打开本页。</span>';
+      btn = "怎么连";
     }else if(PUB && me() && !isAdmin()){
       cls = "warn";
       html = '<b>这台设备还没连通共享仓库</b>' +
@@ -2835,12 +2864,18 @@
     download("门诊工作量年度汇总_"+Y.y+".csv", "\ufeff"+lines.join("\r\n"));
   });
 
-  /* 设置页顶部那条状态：改了就写“已保存 时间”，让人一眼知道到底存没存 */
+  /* 设置页顶部那条状态：改了就写“有改动没保存”，点了保存才写“已保存 时间” */
   function markSetSaved(){
     const el = $("#setState"); if(!el) return;
     const d = new Date(), p = n => String(n).padStart(2,"0");
     el.textContent = "已保存 " + p(d.getHours())+":"+p(d.getMinutes())+":"+p(d.getSeconds());
-    el.classList.add("ok");
+    el.classList.add("ok"); el.classList.remove("dirty");
+    const b = $("#setSaveBtn"); if(b) b.classList.remove("dirty");
+  }
+  function markSetDirty(){
+    const el = $("#setState");
+    if(el){ el.textContent = "有改动，点右边「保存设置」"; el.classList.remove("ok"); el.classList.add("dirty"); }
+    const b = $("#setSaveBtn"); if(b) b.classList.add("dirty");
   }
 
   /* ---------- 设置 ---------- */
@@ -2860,7 +2895,16 @@
     state.records.forEach(r=>{ const v = Number((r.counts||{})[p.id])||0; if(v){ times += v; rows++; } });
     return {times, rows};
   }
+  let cfgSnap = {people:[], groups:[]};
   function renderSetting(){
+    /* 记住正在打字的那一格，重绘后把焦点和光标放回去（后台同步会重绘整页） */
+    const ae = document.activeElement;
+    let keep = null;
+    if(ae && ae.tagName === "INPUT" && (ae.classList.contains("name") || ae.classList.contains("score") || ae.classList.contains("gname"))){
+      keep = { g: ae.classList.contains("gname"), i: ae.dataset.i, k: ae.dataset.k, gi: ae.dataset.gi,
+               s: ae.selectionStart, e: ae.selectionEnd };
+    }
+    cfgSnap = { people: state.people.slice(), groups: state.groups.slice() };
     const pj = state.projects;
     const groupOpts = function(cur){
       const gs = (state.groups||[]).slice();
@@ -2901,6 +2945,15 @@
       $("#gitToken").value = GIT.token;
     }else if(FOUND){
       prefillGit(FOUND);
+    }
+    if(keep){
+      let el = null;
+      if(keep.g) el = document.querySelector('#setGroups input.gname[data-gi="'+keep.gi+'"]');
+      else if(keep.k === "person") el = document.querySelector('#setPeople input.name[data-i="'+keep.i+'"]');
+      else if(keep.k) el = document.querySelector('#setProjects input.'+keep.k+'[data-i="'+keep.i+'"]');
+      if(el){
+        try{ el.focus(); el.setSelectionRange(Math.min(keep.s, el.value.length), Math.min(keep.e, el.value.length)); }catch(e){}
+      }
     }
     renderUsers();
   }
@@ -2966,6 +3019,22 @@
     download("门诊工作量操作日志_"+new Date().toISOString().slice(0,10)+".csv",
       "\ufeff"+rows.map(r=>r.map(cell).join(",")).join("\r\n"), "text/csv;charset=utf-8");
   });
+  /* 边打字边写进内存：后台同步刷新页面时，没提交的字也不会被冲掉 */
+  let cfgSaveTimer = null;
+  function liveCfg(){
+    markSetDirty();
+    clearTimeout(cfgSaveTimer);
+    cfgSaveTimer = setTimeout(function(){ if(!ONLINE) saveLocal(); }, 400);
+  }
+  $("#setProjects").addEventListener("input", function(e){
+    const inp = e.target.closest("input"); if(!inp) return;
+    const i = Number(inp.dataset.i), k = inp.dataset.k;
+    const p = state.projects[i]; if(!p || !k) return;
+    p[k] = inp.value;
+    p.unit = "人次";
+    if(k === "name" && inp.value.trim()){ p.off = false; delete p.tmp; }
+    liveCfg();
+  });
   let projTimer = null;
   $("#setProjects").addEventListener("change", function(e){
     const inp = e.target.closest("input,select"); if(!inp) return;
@@ -2978,7 +3047,8 @@
     state.projects[i].unit = "人次";
     if(k==="name" && v.trim()){ state.projects[i].off = false; delete state.projects[i].tmp; }
     if(k==="group" && v && state.groups.indexOf(v)<0){ state.groups.push(v); }
-    if(!ONLINE){ saveLocal(); markSetSaved(); }
+    if(!ONLINE) saveLocal();
+    markSetDirty();
     if(ONLINE){ clearTimeout(projTimer); projTimer = setTimeout(saveProjects, 400); }
     if(k==="group") renderSetting();
   });
@@ -3011,10 +3081,18 @@
     const inp = last && last.querySelector("input.name");
     if(inp){ inp.focus(); }
   });
+  $("#setPeople").addEventListener("input", function(e){
+    const inp = e.target.closest("input"); if(!inp) return;
+    const i = Number(inp.dataset.i);
+    if(state.people[i] == null) return;
+    state.people[i] = inp.value;
+    liveCfg();
+  });
   $("#setPeople").addEventListener("change", function(e){
     const inp = e.target.closest("input"); if(!inp) return;
     const i = Number(inp.dataset.i);
-    const oldName = state.people[i], newName = inp.value.trim();
+    const oldName = (cfgSnap.people[i] != null ? cfgSnap.people[i] : state.people[i]);
+    const newName = inp.value.trim();
     state.people[i] = newName;
     const changed = [];
     if(oldName && oldName!==newName){
@@ -3057,12 +3135,19 @@
     const inp = last && last.querySelector("input.name");
     if(inp){ inp.focus(); }
   });
+  $("#setGroups").addEventListener("input", function(e){
+    const inp = e.target.closest("input.gname"); if(!inp) return;
+    const i = Number(inp.dataset.gi);
+    if(state.groups[i] == null) return;
+    state.groups[i] = inp.value;
+    liveCfg();
+  });
   $("#setGroups").addEventListener("change", function(e){
     const inp = e.target.closest("input.gname"); if(!inp) return;
     const i = Number(inp.dataset.gi);
-    const old = state.groups[i], nv = inp.value.trim();
-    if(!nv){ inp.value = old; return; }
-    if(old === nv) return;
+    const old = (cfgSnap.groups[i] != null ? cfgSnap.groups[i] : state.groups[i]), nv = inp.value.trim();
+    if(!nv){ inp.value = old; state.groups[i] = old; return; }
+    if(old === nv){ state.groups[i] = nv; return; }
     state.groups = state.groups.filter((g,k)=> k !== i);
     if(state.groups.indexOf(nv) < 0) state.groups.splice(i, 0, nv);
     state.projects.forEach(p=>{ if((p.group||"") === old) p.group = nv; });
