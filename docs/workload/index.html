@@ -41,8 +41,9 @@
   .tabs button.active{background:#fff;color:var(--brand-d);font-weight:600;border-color:#fff}
 
   .card{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);margin-top:16px;overflow:hidden}
-  .card-h{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--line);background:#fbfdfd}
-  .card-h h2{font-size:14.5px;margin:0;font-weight:600;color:var(--ink)}
+  .card-h{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:13px 16px;border-bottom:1px solid var(--line);background:#fbfdfd}
+  .card-h h2{font-size:17px;margin:0;font-weight:700;color:var(--brand-d);letter-spacing:.2px;display:flex;align-items:center;gap:9px}
+  .card-h h2::before{content:"";width:4px;height:17px;border-radius:3px;background:linear-gradient(180deg,#18a08d,#0b4f4f);flex:0 0 auto}
   .card-h .grow{flex:1}
   .toolbar{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}
   .field{display:flex;flex-direction:column;gap:4px}
@@ -80,7 +81,7 @@
   .tablewrap{overflow:auto}
   table{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}
   th,td{border-bottom:1px solid var(--line);padding:0;text-align:center;white-space:nowrap;background:#fff}
-  thead th{background:#f0f6f5;color:#2c4b4b;font-weight:600;font-size:12.5px;padding:9px 8px;border-bottom:1px solid #d9e7e5;position:sticky;top:0;z-index:3}
+  thead th{background:#f0f6f5;color:#2c4b4b;font-weight:700;font-size:13.5px;padding:9px 8px;border-bottom:1px solid #d9e7e5;position:sticky;top:0;z-index:3}
   tbody td{height:38px}
   tbody tr:hover td{background:#fafcfd}
   td.num{font-variant-numeric:tabular-nums}
@@ -270,28 +271,28 @@
     #entryTable tbody td{height:50px}
   }
   #entryTable tbody td.num{font-size:14px}
-  /* 每日录入：表下的「当天合计」——人次 / 分值做成两个浅绿底的大数字块（视觉重心），后面接项目小胶囊 */
-  .esum{border-top:1px solid var(--line);background:#fbfefd;padding:13px 20px 14px}
-  .es-row{display:flex;align-items:center;gap:11px;flex-wrap:wrap;min-width:0}
-  .es-k{font-size:11.5px;font-weight:800;color:#0a5c53;background:#e6f3ef;border-radius:6px;padding:4px 9px;letter-spacing:.8px;white-space:nowrap}
-  .es-day{font-size:15px;font-weight:800;color:#0a3a37;font-variant-numeric:tabular-nums;white-space:nowrap}
-  .es-day em{font-style:normal;font-size:12px;font-weight:400;color:#9aa8b4;margin-left:5px}
+  /* 每日录入：表下的「当天合计」——人次 / 分值两个浅绿底大数字块（视觉重心）+ 项目小胶囊 + 右端人次对比 */
+  .esum{border-top:1px solid var(--line);background:#fbfefd;padding:14px 20px 15px}
+  .es-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-width:0}
+  .es-k{font-size:15px;font-weight:800;color:#0a5c53;letter-spacing:.3px;white-space:nowrap;
+    display:inline-flex;align-items:center;gap:8px}
+  .es-k::before{content:"";width:3px;height:15px;border-radius:2px;background:#0f7b6c;flex:0 0 auto}
   .es-div{width:1px;height:26px;background:#e4eeec;flex:0 0 auto;margin:0 2px}
   .es-b{display:inline-flex;align-items:baseline;gap:6px;background:#e9f6f2;border-radius:11px;padding:6px 15px 7px;white-space:nowrap}
-  .es-b b{font-size:30px;font-weight:800;color:#07524d;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
-  .es-b u{font-size:11.5px;color:#5c8079;text-decoration:none}
+  .es-b b{font-size:31px;font-weight:800;color:#07524d;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+  .es-b u{font-size:12px;color:#5c8079;text-decoration:none}
   .es-b.zero{background:#f4f7f8}
   .es-b.zero b{color:#d2dee3}
   .es-b.zero u{color:#aab7bf}
-  .es-vs{font-size:11.5px;color:#8a9aa4}
-  .es-vs b{font-weight:700;color:#42605c;font-variant-numeric:tabular-nums}
+  .es-vs{font-size:12.5px;color:#7b8f99}
+  .es-vs b{font-weight:800;color:#35564f;font-variant-numeric:tabular-nums}
   .es-vs i{font-style:normal;font-weight:700}
   .es-vs i.up{color:#0f7b6c}
-  .es-vs i.dn{color:#c08a2a}
-  .es-side{margin-left:auto;display:flex;align-items:center;gap:9px;white-space:nowrap}
-  .es-side .es-filled{font-size:11.5px;color:#93a3ac}
+  .es-vs i.dn{color:#b8791f}
+  .es-side{display:flex;align-items:center;gap:10px;white-space:nowrap}
+  .es-side .es-filled{font-size:12px;color:#93a3ac}
   .es-side .es-filled b{font-weight:800;color:#5b7a75;font-variant-numeric:tabular-nums}
-  .es-chips{display:flex;flex-wrap:wrap;align-items:center;gap:7px;flex:1 1 0;min-width:0}
+  .es-chips{display:flex;flex-wrap:wrap;align-items:center;gap:7px;flex:0 1 auto;min-width:0}
   .es-pt{display:inline-flex;align-items:center;gap:6px;background:#f5faf8;border:1px solid #e1eeea;border-radius:999px;
     padding:4px 11px;font-size:12.5px;color:#55707a;white-space:nowrap}
   .es-pt i{width:7px;height:7px;border-radius:50%;flex:0 0 auto;display:inline-block}
@@ -2252,7 +2253,7 @@
 
     const ps = enabledProjects();
     let h = '<th class="sticky1" style="width:72px">日期</th><th class="sticky2" style="width:88px">姓名</th>';
-    ps.forEach(p=> h += '<th title="'+esc(p.name)+" "+scoreOf(p)+'分">'+esc(p.name)+'<br><span style="font-weight:400;color:#7b8a99;font-size:11px">'+scoreOf(p)+'分</span></th>');
+    ps.forEach(p=> h += '<th title="'+esc(p.name)+" "+scoreOf(p)+'分">'+esc(p.name)+'<br><span style="font-weight:400;color:#7b8a99;font-size:11.5px">'+scoreOf(p)+'分</span></th>');
     h += '<th style="width:42px"></th>';
     $("#entryHead").innerHTML = h;
 
@@ -2373,8 +2374,6 @@
     box.innerHTML =
       '<div class="es-row">'+
         '<span class="es-k">当天合计</span>'+
-        '<span class="es-day">'+dayLabel(day)+'<em>'+wdOf(day)+'</em></span>'+
-        '<span class="es-div"></span>'+
         '<span class="es-b'+(st.n?'':' zero')+'"><b>'+(st.n?fmt(st.n):'0')+'</b><u>人次</u></span>'+
         '<span class="es-b'+(st.s?'':' zero')+'"><b>'+(st.s?fmt(st.s):'0')+'</b><u>分值</u></span>'+
         '<span class="es-chips">'+chips+'</span>'+
@@ -2464,14 +2463,17 @@
     if(bd) bd.textContent = filled ? (fmt(totS)+" 分 · "+fmt(totN)+" 人次") : "这 7 天还没有记录";
     const nt = $("#wkNote");
     if(nt) nt.textContent = adminAll ? "全科合计" : (meNow ? ("只算 "+meNow.name) : "");
-    /* 合计条上那句「比最近 7 天日均 高 / 低 多少分」用上面这组数算，别重复算一遍 */
+    /* 合计条上那句「比最近 7 天日均多 / 少多少人」用人次算，数据从上面这组数来，不重复算一遍 */
     const vs = $("#esVs");
     if(vs){
-      const cur = vals[6] ? vals[6].v : 0;
-      if(filled > 1 && avg > 0 && cur > 0){
-        const d = Math.round((cur - avg)*10)/10;
-        vs.innerHTML = '比最近 7 天日均 <b>'+fmt(avg)+'</b> 分 · '+
-          (d > 0 ? '<i class="up">高 '+fmt(d)+' 分</i>' : (d < 0 ? '<i class="dn">低 '+fmt(-d)+' 分</i>' : '持平'));      }else{
+      const curN = vals[6] ? vals[6].n : 0;
+      const avgN = filled ? Math.round(totN/filled*10)/10 : 0;
+      if(filled > 1 && avgN > 0 && curN > 0){
+        const dn = Math.round(curN - avgN);
+        vs.innerHTML = '最近 7 天日均 <b>'+fmt(avgN)+'</b> 人次 · '+
+          (dn > 0 ? '<i class="up">今天多 '+fmt(dn)+' 人次</i>'
+                  : (dn < 0 ? '<i class="dn">今天少 '+fmt(-dn)+' 人次</i>' : '<i>和日均持平</i>'));
+      }else{
         vs.textContent = '';
       }
     }
