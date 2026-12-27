@@ -413,7 +413,7 @@
         </table>
       </div>
       <div class="tip">
-        这里只显示<b>你自己 · 今天</b>的录入（默认永远是今天，别人和别的日子统一到「日汇总」看）。要补以前漏记的日子，点<b>「＋ 补录」</b>，在小月历上挑那天——有记录的日子底下带个小圆点；补完点<b>「结束补录」</b>回到今天。要把某行挪到别的日子，改那一行里的日期就行。
+        这里只显示<b>你自己 · 今天</b>的录入（默认永远是今天，别人和别的日子统一到「日汇总」看）。要补以前漏记的日子，点<b>「＋ 补录」</b>，在小月历上挑那天——有记录的日子底下带个小圆点；补完点<b>「结束补录」</b>回到今天。每行左边的日期是这条记录所属的日子（只读），要记到别的日子只能通过「补录」进去。
         数字填好后点「<b>保存</b>」才算真正录入；填错了点「撤回」——只逐字撤销<b>还没保存</b>的输入，已经保存的记录不会被撤回，要改就重新填数字再保存。
         <b>同一个人同一天只有一条记录</b>：那天已经有记录了就不会再新开一行，直接在那行里改数量；要补别的事，改日期另记一天。
       </div>
@@ -1279,6 +1279,7 @@
       if(Array.isArray(doc.groups) && doc.groups.length) state.groups = doc.groups;
     }
     normalize();
+    dedupeRecords(true);
   }
 
   function gitQueue(){ if(MODE !== "git" || !GIT) return; clearTimeout(gitTimer); gitTimer = setTimeout(gitSave, 700); }
@@ -1649,7 +1650,7 @@
   $$("#tabs button").forEach(b=> b.addEventListener("click", ()=> switchTab(b.dataset.tab)));
 
   /* ---------- 自绘日期选择面板（所有日期框共用） ---------- */
-  let dpTarget = null, dpYm = "", dpOnPick = null, dpCur = "", BF = false;   /* BF：补录态，只在内存里，不写进存储 */
+  let dpTarget = null, dpYm = "", dpOnPick = null, dpCur = "", BF = false, dedupeSig = "";   /* BF：补录态，只在内存里，不写进存储 */
   function dpRender(){
     const today = isoOf(new Date());
     if(!/^\d{4}-\d{2}$/.test(dpYm)) dpYm = today.slice(0,7);
@@ -1743,19 +1744,48 @@
     return Number(ds.slice(5,7))+"月"+Number(ds.slice(8,10))+"日";
   }
   /* 每日录入：只看“我”“这一天”，别人的数据统一到日汇总里看 */
-  /* 点「记一笔」会先落一条空记录占位；离开那天时还没填任何东西的，顺手清掉，不留垃圾行 */
-  function tidyEmptySlots(keepDay){
-    const u = me(); if(!u) return;
-    /* 草稿里真填过东西（有数量或备注）就不算空占位，不能删 */
-    const hasData = d=> !!d && (Object.keys(d.counts||{}).some(k=>Number((d.counts||{})[k])>0) || String(d.note||"").trim()!=="");
-    const drop = state.records.filter(r=> r.person===u.name && r.date!==keepDay && recCount(r)===0 &&
-      !String(r.note||"").trim() && !hasData(draft[r.id]));
-    if(!drop.length) return;
+  /* 点「记一笔」会先落一条空记录占位；这里不再自动删除任何记录，免得误删刚填的数据。
+     同一个人同一天如果出现多条（历史残留），统一只保留最新那条。 */
+  function dedupeRecords(quiet){
+    /* 同一批记录只检查一次，避免每次渲染都重复扫描/发送删除 */
+    const sig = state.records.map(r=>r.id).join(",");
+    if(sig === dedupeSig) return 0;
+    dedupeSig = sig;
+    const groups = {}, drop = [], merged = [];
+    state.records.forEach(r=>{
+      if(!r.date || !r.person) return;
+      const k = String(r.date)+"|"+String(r.person);
+      (groups[k] = groups[k] || []).push(r);
+    });
+    Object.keys(groups).forEach(k=>{
+      const arr = groups[k];
+      if(arr.length < 2) return;
+      const hasData = arr.filter(r=> recCount(r) > 0 || String(r.note||"").trim() !== "");
+      const pool = hasData.length ? hasData : arr.slice();       /* 有数的优先留，别用一个空占位顶掉真数据 */
+      pool.sort((a,b)=> (b.u||0) - (a.u||0));
+      const keep = pool[0];
+      arr.forEach(r=>{
+        if(r === keep) return;
+        /* 两条都有数时，把主记录里没有的项目补进去，不丢数据 */
+        const c = r.counts || {};
+        Object.keys(c).forEach(pid=>{
+          const v = Number(c[pid])||0;
+          if(v > 0 && !(Number((keep.counts||{})[pid]) > 0)){ keep.counts = keep.counts || {}; keep.counts[pid] = v; merged.push(keep); }
+        });
+        if(!String(keep.note||"").trim() && String(r.note||"").trim()){ keep.note = r.note; merged.push(keep); }
+        drop.push(r);
+      });
+    });
+    if(!drop.length) return 0;
+    if(merged.length) merged.forEach(r=>{ r.u = Date.now(); });
     const ids = {};
     drop.forEach(r=>{ ids[r.id] = 1; delete draft[r.id]; });
     state.records = state.records.filter(r=> !ids[r.id]);
     Object.keys(ids).forEach(id=>{ if(ONLINE) sync.send("DELETE","api/record?id="+encodeURIComponent(id)); });
+    Array.from(new Set(merged)).forEach(r=>{ pushRecord(r); });
     if(!ONLINE) saveLocal();
+    if(!quiet) showToast("同一天出现重复记录，已合并成一条");
+    return drop.length;
   }
   function renderEntry(){
     const bf = !!BF;             /* 补录态：日期可以不是今天 */
@@ -1763,7 +1793,7 @@
     const day = bf ? entryDayStr() : isoOf(new Date());
     state.ui.entryDay = day;
     state.ui.entryMonth = day.slice(0,7);
-    tidyEmptySlots(day);
+    dedupeRecords(true);
     const meNow = me();
     const ed = $("#entryDay");
     if(ed){ ed.value = day; ed.classList.toggle("bf", bf); }
@@ -1779,9 +1809,7 @@
     $("#entryHead").innerHTML = h;
 
     const people = personList();
-    /* 一行的“归属日期”以草稿里的日期为准，保证改过日期的行不会出现在别的日子里 */
-    const dayOf = r=>{ const d = draft[r.id]; return (d && d.date) ? d.date : r.date; };
-    const rows = meNow ? state.records.filter(r=> dayOf(r)===day && r.person===meNow.name) : [];
+    const rows = meNow ? state.records.filter(r=> r.date===day && r.person===meNow.name) : [];
 
     const body = $("#entryBody");
     if(!ps.length){
@@ -1827,9 +1855,7 @@
     const personCell = ro
       ? '<span class="pname">'+esc(src.person)+'</span>'
       : '<span class="pname">'+esc(meNow.name)+'</span>';
-    const dateCell = ro
-      ? '<span class="dval">'+esc(src.date)+'</span>'
-      : '<input type="date" class="date" readonly value="'+esc(src.date)+'">';
+    const dateCell = '<span class="dval">'+esc(src.date)+'</span>';
     const noteCell = ro
       ? '<span class="dval">'+esc(src.note||"")+'</span>'
       : '<input type="text" class="note" placeholder="选填" value="'+esc(src.note||"")+'">';
@@ -1895,38 +1921,7 @@
     }
     syncSaveBtn();
   });
-  $("#entryBody").addEventListener("change", function(e){
-    const tr = e.target.closest("tr"); if(!tr) return;
-    const rec = findRec(tr); if(!rec) return;
-    const u = me(); if(!u) return;
-    if(rec.person !== u.name) return;
-    if(e.target.classList.contains("date")){
-      const nd = e.target.value;
-      /* 改到的那天如果本人已经有一条记录，就不让改成两天 —— 一人一天只能一条 */
-      if(/^\d{4}-\d{2}-\d{2}$/.test(nd) && nd !== rec.date &&
-         state.records.some(r=> r.id!==rec.id && r.person===u.name && r.date===nd)){
-        e.target.value = rec.date;
-        alert(dayLabel(nd)+"你已经有一条记录了。\n同一个人同一天只有一条记录，那天要改请先切到那天再改。");
-        return;
-      }
-      const d = ensureDraft(rec); d.date = nd;
-      /* 日期是这条记录自己的属性：当场就改到记录上并同步出去，
-         否则只改草稿会出现“行归在 15 号、却显示 16 号”的错位 */
-      if(/^\d{4}-\d{2}-\d{2}$/.test(nd) && rec.date !== nd){
-        rec.date = nd; rec.u = Date.now();
-        pushRecord(rec);
-      }
-      markDirty(tr); syncSaveBtn();
-      /* 改到别的日子就等于去补录那天：自动进补录态，别让这一行从眼前消失 */
-      if(nd !== state.ui.entryDay){
-        BF = true;
-        state.ui.entryDay = nd;
-        if(!ONLINE) saveLocal();
-        renderEntry();
-        showToast("已挪到 "+dayLabel(nd)+"，填完点保存");
-      }
-    }
-  });
+  /* 行内日期是只读的：换日子只有「补录」一个入口，避免把当天数据改到别的日期上 */
   function markDirty(tr){
     if(!tr.classList.contains("unsaved")){
       tr.classList.add("unsaved");
@@ -2983,6 +2978,7 @@
     /* 每次打开页面都从“今天”开始，补录是一次性的临时动作 */
     BF = false;
     state.ui.entryDay = isoOf(new Date());
+    dedupeRecords(false);
     if(ME && userByName(ME.name) && userByName(ME.name).off){ ME = null; saveSess(); }
     renderAcct();
     const tab = state.ui.tab||"entry";
