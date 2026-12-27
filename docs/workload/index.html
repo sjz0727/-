@@ -1743,12 +1743,27 @@
     return Number(ds.slice(5,7))+"月"+Number(ds.slice(8,10))+"日";
   }
   /* 每日录入：只看“我”“这一天”，别人的数据统一到日汇总里看 */
+  /* 点「记一笔」会先落一条空记录占位；离开那天时还没填任何东西的，顺手清掉，不留垃圾行 */
+  function tidyEmptySlots(keepDay){
+    const u = me(); if(!u) return;
+    /* 草稿里真填过东西（有数量或备注）就不算空占位，不能删 */
+    const hasData = d=> !!d && (Object.keys(d.counts||{}).some(k=>Number((d.counts||{})[k])>0) || String(d.note||"").trim()!=="");
+    const drop = state.records.filter(r=> r.person===u.name && r.date!==keepDay && recCount(r)===0 &&
+      !String(r.note||"").trim() && !hasData(draft[r.id]));
+    if(!drop.length) return;
+    const ids = {};
+    drop.forEach(r=>{ ids[r.id] = 1; delete draft[r.id]; });
+    state.records = state.records.filter(r=> !ids[r.id]);
+    Object.keys(ids).forEach(id=>{ if(ONLINE) sync.send("DELETE","api/record?id="+encodeURIComponent(id)); });
+    if(!ONLINE) saveLocal();
+  }
   function renderEntry(){
     const bf = !!BF;             /* 补录态：日期可以不是今天 */
     /* 不在补录态，永远只认今天（不受上次残留的日期影响） */
     const day = bf ? entryDayStr() : isoOf(new Date());
     state.ui.entryDay = day;
     state.ui.entryMonth = day.slice(0,7);
+    tidyEmptySlots(day);
     const meNow = me();
     const ed = $("#entryDay");
     if(ed){ ed.value = day; ed.classList.toggle("bf", bf); }
@@ -1764,7 +1779,9 @@
     $("#entryHead").innerHTML = h;
 
     const people = personList();
-    const rows = meNow ? state.records.filter(r=> r.date===day && r.person===meNow.name) : [];
+    /* 一行的“归属日期”以草稿里的日期为准，保证改过日期的行不会出现在别的日子里 */
+    const dayOf = r=>{ const d = draft[r.id]; return (d && d.date) ? d.date : r.date; };
+    const rows = meNow ? state.records.filter(r=> dayOf(r)===day && r.person===meNow.name) : [];
 
     const body = $("#entryBody");
     if(!ps.length){
@@ -1893,6 +1910,12 @@
         return;
       }
       const d = ensureDraft(rec); d.date = nd;
+      /* 日期是这条记录自己的属性：当场就改到记录上并同步出去，
+         否则只改草稿会出现“行归在 15 号、却显示 16 号”的错位 */
+      if(/^\d{4}-\d{2}-\d{2}$/.test(nd) && rec.date !== nd){
+        rec.date = nd; rec.u = Date.now();
+        pushRecord(rec);
+      }
       markDirty(tr); syncSaveBtn();
       /* 改到别的日子就等于去补录那天：自动进补录态，别让这一行从眼前消失 */
       if(nd !== state.ui.entryDay){
