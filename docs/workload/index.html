@@ -270,22 +270,23 @@
     #entryTable tbody td{height:50px}
   }
   #entryTable tbody td.num{font-size:14px}
-  /* 每日录入：表下的「当天合计」——不再分格子，只留一行左对齐的摘要：
-     小标签 + 哪天 + 人次 / 分值 两个大数字 + 后面一段淡色小字列出当天各项数量 */
-  .esum{border-top:1px solid var(--line);background:#fbfefd;padding:11px 20px 12px}
-  .es-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-width:0}
-  .es-k{font-size:11px;font-weight:800;color:#0a5c53;background:#e6f3ef;border-radius:6px;padding:3px 8px;letter-spacing:.8px;white-space:nowrap}
-  .es-day{font-size:14px;font-weight:800;color:#0a3a37;font-variant-numeric:tabular-nums;white-space:nowrap}
-  .es-day em{font-style:normal;font-size:11.5px;font-weight:400;color:#9aa8b4;margin-left:5px}
-  .es-div{width:1px;height:17px;background:#e4eeec;flex:0 0 auto}
-  .es-num{display:inline-flex;align-items:baseline;gap:4px;white-space:nowrap}
-  .es-num b{font-size:21px;font-weight:800;color:#07524d;line-height:1;font-variant-numeric:tabular-nums}
-  .es-num b.zero{color:#cfdae0}
-  .es-num u{font-size:11px;color:#8a9aa4;text-decoration:none}
-  .es-detail{flex:1 1 300px;min-width:0;font-size:11.5px;color:#8d9aa4;line-height:1.65}
-  .es-detail i{font-style:normal;color:#c6d0d7;padding:0 5px}
-  .es-detail b{font-weight:700;color:#42605c;margin-left:3px}
-  .es-detail.mut{color:#a7b3bc}
+  /* 每日录入：表下的「当天合计」——一行摘要：小标签 + 哪天 + 人次/分值 两个大数字 + 后面顺着排开的小胶囊（项目·数量） */
+  .esum{border-top:1px solid var(--line);background:#fbfefd;padding:12px 20px 13px}
+  .es-row{display:flex;align-items:center;gap:13px;flex-wrap:wrap;min-width:0}
+  .es-k{font-size:11.5px;font-weight:800;color:#0a5c53;background:#e6f3ef;border-radius:6px;padding:4px 9px;letter-spacing:.8px;white-space:nowrap}
+  .es-day{font-size:15.5px;font-weight:800;color:#0a3a37;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .es-day em{font-style:normal;font-size:12px;font-weight:400;color:#9aa8b4;margin-left:5px}
+  .es-div{width:1px;height:20px;background:#e4eeec;flex:0 0 auto}
+  .es-num{display:inline-flex;align-items:baseline;gap:5px;white-space:nowrap}
+  .es-num b{font-size:27px;font-weight:800;color:#07524d;line-height:1;font-variant-numeric:tabular-nums}
+  .es-num b.zero{color:#d2dee3}
+  .es-num u{font-size:11.5px;color:#8a9aa4;text-decoration:none}
+  .es-chips{display:flex;flex-wrap:wrap;align-items:center;gap:7px;flex:1 1 360px;min-width:0}
+  .es-pt{display:inline-flex;align-items:center;gap:6px;background:#f5faf8;border:1px solid #e1eeea;border-radius:999px;
+    padding:4px 11px;font-size:12.5px;color:#55707a;white-space:nowrap}
+  .es-pt i{width:7px;height:7px;border-radius:50%;flex:0 0 auto;display:inline-block}
+  .es-pt b{font-size:14.5px;font-weight:800;color:#0a4a45;font-variant-numeric:tabular-nums}
+  .es-nil{font-size:12px;color:#a7b3bc}
   .chip{display:inline-flex;align-items:center;gap:6px;background:#f2f8f6;border:1px solid #dcebe6;border-radius:999px;
     padding:4px 11px;font-size:12px;color:#0a4a45;white-space:nowrap}
   .chip b{font-weight:800;font-size:13px;color:var(--brand-d);font-variant-numeric:tabular-nums}
@@ -344,8 +345,10 @@
     #entryStats .stat:nth-child(n+3){border-top:1px solid #e8f1ef}
     .esum{padding:10px 14px 11px}
     .es-row{gap:9px}
-    .es-num b{font-size:19px}
-    .es-detail{flex:1 1 100%;margin-top:1px}
+    .es-num b{font-size:23px}
+    .es-day{font-size:14px}
+    .es-chips{flex:1 1 100%;gap:6px;margin-top:2px}
+    .es-pt{font-size:12px;padding:3px 10px}
     .chartbody{grid-template-columns:1fr;gap:14px}
     .chartbody .mb-top{height:180px}
     .pb{display:none}
@@ -2348,15 +2351,20 @@
     });
     return {n:n, s:Math.round(s*100)/100, filled:filled, rows:trs.length, byName:byName};
   }
-  /* 表下的「当天合计」：一行左对齐的摘要（哪天 · 人次 · 分值 · 淡色小字列各项数量），不再分格子 */
+  /* 表下的「当天合计」：一行摘要（哪天 · 人次 · 分值 · 顺着右排的小胶囊「项目 数量」） */
   function renderEntrySummary(){
     const box = $("#entrySum"); if(!box) return;
     const st = entryDomStats();
     const day = state.ui.entryDay || isoOf(new Date());
     const keys = Object.keys(st.byName);
-    const detail = keys.length
-      ? keys.map(k=>esc(k)+'<b>'+fmt(st.byName[k])+'</b>').join('<i>·</i>')
-      : (st.rows ? '格子里填了数字，这里跟着变' : '这天还没有录入');
+    const GC = ["#0f7b6c","#5aa9e6","#f0a93b","#b07cc6","#e2725b"];
+    const gs = Array.isArray(state.groups) ? state.groups : [];
+    const cols = {};
+    scoringProjects().forEach(p=>{ const gi = gs.indexOf(p.group); if(gi >= 0) cols[p.name] = GC[gi % GC.length]; });
+    const chips = keys.length
+      ? keys.map(k=> '<span class="es-pt"><i style="background:'+(cols[k]||"#9dc3bb")+'"></i>'+esc(k)+
+                     '<b>'+fmt(st.byName[k])+'</b></span>').join("")
+      : '<span class="es-nil">'+(st.rows?'格子里填了数字，这里跟着出现':'这天还没有录入')+'</span>';
     box.innerHTML =
       '<div class="es-row">'+
         '<span class="es-k">当天合计</span>'+
@@ -2364,9 +2372,9 @@
         '<span class="es-div"></span>'+
         '<span class="es-num"><b'+(st.n?'':' class="zero"')+'>'+(st.n?fmt(st.n):'0')+'</b><u>人次</u></span>'+
         '<span class="es-num"><b'+(st.s?'':' class="zero"')+'>'+(st.s?fmt(st.s):'0')+'</b><u>分值</u></span>'+
-        (st.rows>1 ? '<span class="es-num"><b style="font-size:15px">'+st.filled+'<span style="font-size:11px;color:#9aa8b4">/'+st.rows+'</span></b><u>人已填</u></span>' : '')+
+        (st.rows>1 ? '<span class="es-num"><b style="font-size:16px">'+st.filled+'<span style="font-size:11.5px;color:#9aa8b4">/'+st.rows+'</span></b><u>人已填</u></span>' : '')+
         '<span class="es-div"></span>'+
-        '<span class="es-detail'+(keys.length?'':' mut')+'">'+detail+'</span>'+
+        '<span class="es-chips">'+chips+'</span>'+
       '</div>';
   }
   /* 「最近 7 天」：以当前录入的那天为终点，往前 7 天，一天一格（分值柱 + 日期星期 + 人次） */
