@@ -139,7 +139,7 @@
   #dayTable td.dcell{white-space:nowrap;color:#0a3a37}
   #dayTable td.dcell b{font-size:13.5px}
   #dayTable td.nodata{background:#fff;color:#98a7b4;font-size:12.5px;text-align:left;padding-left:14px}
-  .daybar{display:flex;gap:22px;flex-wrap:wrap;padding:14px 16px 16px;border-bottom:1px solid var(--line);background:#fbfdfd;align-items:stretch}
+  .daybar{display:flex;gap:28px;flex-wrap:wrap;padding:16px 22px 18px;border-bottom:1px solid var(--line);background:#fbfdfd;align-items:stretch;justify-content:center}
   .calwrap{flex:0 0 auto}
   .calhead{display:flex;align-items:center;gap:8px;margin-bottom:7px}
   .calhead b{font-size:13px;color:#0a3a37;min-width:88px;text-align:center}
@@ -162,10 +162,19 @@
   .calleg i.lgHas{background:#e6f3ef;border:1px solid #cfe4df}
   .calleg i.lgOn{background:#0f7b6c}
   .calleg i.lgToday{background:#f59e0b;color:#fff;font-size:8px;line-height:11px;text-align:center;width:11px;height:11px;border-radius:4px;box-shadow:none}
-  .dayright{flex:1 1 360px;min-width:300px;display:flex;flex-direction:column;justify-content:center;gap:13px}
-  .dayright .stats.inline{padding:0;border:0;background:transparent;gap:10px}
-  .dayright .stats.inline .stat{flex:1 1 0;min-width:108px}
-  .dayshint{font-size:12px;color:#7b8a99;line-height:1.6}
+  .dayright{flex:0 0 auto;display:flex;flex-direction:column;justify-content:center}
+  /* 四个数字做成一条竖排“关键指标”清单，跟日历一样高，不再是大白框 */
+  .dayright .stats.inline{display:flex;flex-direction:column;gap:0;padding:5px 3px;border:1px solid #eaf4f1;
+    border-radius:14px;background:#f7fbfa;min-width:228px}
+  .dayright .stats.inline .stat{display:flex;align-items:baseline;justify-content:space-between;gap:16px;
+    padding:8px 15px;border:0;border-radius:0;background:transparent;min-width:0}
+  .dayright .stats.inline .stat + .stat{border-top:1px solid #e3efeb}
+  .dayright .stats.inline .stat span{order:-1;font-size:12.5px;color:#6f8b86;margin:0}
+  .dayright .stats.inline .stat b{font-size:20px;line-height:1.15;font-variant-numeric:tabular-nums}
+  .dayreading{flex:0 1 auto;min-width:220px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:9px}
+  .dayreading .dayinfo{justify-content:flex-start;font-size:13px}
+  .dayreading .dayinfo .pill{padding:6px 14px;font-size:13px}
+  .dayshint{font-size:12px;color:#7b8a99;line-height:1.7;text-align:left;max-width:300px}
   .dayinfo{display:flex;flex-wrap:wrap;align-items:center;gap:7px;font-size:12.5px;color:#5f807b}
   .dayinfo .lbl{color:#8a99a8}
   .dayinfo .pill{display:inline-flex;align-items:center;gap:6px;background:#e6f3ef;border:1px solid #cfe4df;color:#0a3a37;border-radius:999px;padding:4px 11px;font-size:12px;font-weight:700}
@@ -434,8 +443,9 @@
         </div>
         <div class="dayright">
           <div class="stats inline" id="dayStats"></div>
+        </div>
+        <div class="dayreading">
           <div class="dayinfo" id="dayInfo"></div>
-          <div class="dayshint">点日历上的日子直接看那天，多选就多点几下，再点同一天即取消。</div>
         </div>
       </div>
       <div class="tablewrap">
@@ -445,7 +455,7 @@
           <tfoot><tr id="dayFoot"></tr></tfoot>
         </table>
       </div>
-      <div class="tip">右上角「<b>全科 / 只看我</b>」切换看谁：全科＝科里所有人在那几天的情况，每天先一行“X 人有记录”，下面每人一行；只看我＝<b>一天一行，日期就在行首</b>，不再单独打人员列，跟月汇总一个读法。表格里<b>每个治疗项目单独一列</b>，直接看到那天各项目的<b>人次数</b>，最右两列是合计人次和得分；全科看多天时每天补一行“当天小计”，最底下一行是所选几天的总计。点日历上的日子直接看那天，再点一次同一天就取消；浅绿底＝那天有记录，深绿＝你正在看的，今天永远带黄边和右上角“今”字角标（选中今天时黄边更粗）。整月总分和趋势请到「月汇总」看。</div>
+      <div class="tip">右上角「<b>全科 / 只看我</b>」切换看谁：全科＝科里所有人在那几天的情况，<b>日期纵跨当天那几行</b>，右面每人一行；只看我＝<b>一天一行，日期就在行首</b>，跟月汇总一个读法。表格里<b>每个治疗项目单独一列</b>，直接看到那天各项目的<b>人次数</b>，最右两列是合计人次和得分；全科看多天时每天补一行“当天小计”，最底下一行是所选几天的总计。点日历上的日子直接看那天，再点一次同一天就取消；浅绿底＝那天有记录，深绿＝你正在看的，今天永远带黄边和右上角“今”字角标（选中今天时黄边更粗）。整月总分和趋势请到「月汇总」看。</div>
     </div>
   </section>
 
@@ -2004,7 +2014,7 @@
     /* 左边日历（有记录的日子绿底），右边是统计和“正在看哪几天” */
     renderCal(set);
     $("#dayInfo").innerHTML = set.length
-      ? '<span class="lbl">正在看</span>'+set.map(ds=>'<span class="pill">'+(multiYear?ds:ds.slice(5))+'<span class="wd">'+wdOf(ds)+'</span></span>').join("")+'<span class="lbl">再点同一天就取消</span>'
+      ? '<span class="lbl">正在看</span>'+set.map(ds=>'<span class="pill">'+(multiYear?ds:ds.slice(5))+'<span class="wd">'+wdOf(ds)+'</span></span>').join("")
       : '<span class="lbl">正在看</span><span class="none">还没选日期，点左边日历上的日子</span>';
     $("#dayBadge").textContent = !set.length ? "未选日期"
       : (set.length===1
@@ -2079,21 +2089,23 @@
         return;
       }
 
-      /* 全科：一天先一行分组标题（只写这天有几个人记录），下面每人一行 */
+      /* 全科：日期纵跨当天所有人（不再单独占一行小标题），下面每人一行 */
       let dCnt = 0, dSc = 0, dPersons = 0;
       people.forEach(pn=>{
         const c = perCell[ds+"|"+pn];
         if(c && (c.n || c.sc)){ dCnt += c.n; dSc += c.sc; dPersons++; }
       });
-      const sumTxt = (dCnt || dSc) ? (dPersons+" 人有记录") : "这一天还没有记录";
-      parts.push('<tr class="grp"><td class="sticky1">'+dlab+'</td>'+
-        '<td class="grpcell" colspan="'+(ps.length+3)+'">'+sumTxt+'</td></tr>');
 
       /* 全科只列当天真有记录的人，不撑出一堆空行 */
       const list = people.filter(pn=>{
         const c = perCell[ds+"|"+pn]; return c && (c.n || c.sc);
       });
-      list.forEach(pn=>{
+      if(!list.length){
+        parts.push('<tr><td class="sticky1 dcell">'+dlab+'</td>'+
+          '<td class="nodata" colspan="'+(ps.length+3)+'">这天还没有记录</td></tr>');
+        return;
+      }
+      list.forEach((pn,idx)=>{
         const c = perCell[ds+"|"+pn] || {n:0, sc:0};
         const cells = ps.map((p,pi)=>{
           const v = cellMap[ds+"|"+pn+"|"+p.id] || 0;
@@ -2101,7 +2113,9 @@
           return '<td class="num proj">'+(v ? fmt(v) : "")+'</td>';
         }).join("");
         tCnt += c.n; tSc += c.sc;
-        parts.push('<tr><td class="sticky1 lay"></td><td class="sticky2 pcell">'+esc(pn)+'</td>'+cells+
+        parts.push('<tr>'+
+          (idx===0 ? '<td class="sticky1 dcell" rowspan="'+list.length+'">'+dlab+'</td>' : '')+
+          '<td class="sticky2 pcell">'+esc(pn)+'</td>'+cells+
           '<td class="num">'+(c.n ? fmt(c.n) : "")+'</td>'+
           '<td class="num score">'+(c.sc ? fmt(r2(c.sc)) : "")+'</td></tr>');
       });
