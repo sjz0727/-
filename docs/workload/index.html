@@ -179,6 +179,13 @@
   .dp .calgrid{grid-template-columns:repeat(7,36px);gap:3px}
   .dp .calgrid button{height:32px;font-size:12.5px;border-radius:8px}
   .dp .dpfoot{display:flex;justify-content:space-between;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid #eef4f3}
+  /* 补录：日历上“已经有记录”的日子只点一个小圆点，不铺底色 */
+  .dp .calgrid button.has{background:#fff;border-color:transparent;color:#33414a}
+  .dp .calgrid button.has::after{background:#0f7b6c}
+  .dp .calgrid button.has.on{background:#0f7b6c;border-color:#0f7b6c;color:#fff}
+  .dp .calgrid button.has.on::after{background:#fff}
+  #entryDay.bf{border-color:#f0a93b;box-shadow:0 0 0 3px rgba(240,169,59,.16);color:#8a5a00;font-weight:600}
+  #backfillBtn.on{background:#fff7e8;border-color:#f0a93b;color:#8a5a00}
   /* 年 / 月 选择框：跟右边的按钮同高，横着排一排 */
   .ymsel{display:flex;align-items:center;gap:6px}
   .ymsel select{height:35px;padding:0 8px;border-radius:10px}
@@ -391,7 +398,8 @@
         <h2>每日工作量录入</h2>
         <div class="grow"></div>
         <div class="toolbar">
-          <div class="field"><label>日期</label><input type="date" id="entryDay" readonly></div>
+          <div class="field"><label id="entryDateLabel">今天</label><input type="date" id="entryDay" readonly></div>
+          <button class="btn" id="backfillBtn" title="补录以前某一天">＋ 补录</button>
           <button class="btn" id="addRow">＋ 新增一行</button>
           <button class="btn" id="undoBtn" disabled title="撤回还没保存的输入">↶ 撤回</button>
           <button class="btn primary" id="saveBtn" disabled>保存</button>
@@ -405,7 +413,7 @@
         </table>
       </div>
       <div class="tip">
-        这里只显示<b>你自己 · 右上角所选那一天</b>的录入，别人的数据统一到「日汇总」看。点上面的<b>「日期」</b>换到要记的那天，看到的就是那天的记录，新加的一行也直接记在这天（要把某行挪到别的日子，改那一行里的日期就行）。
+        这里只显示<b>你自己 · 今天</b>的录入（默认永远是今天，别人和别的日子统一到「日汇总」看）。要补以前漏记的日子，点<b>「＋ 补录」</b>，在小月历上挑那天——有记录的日子底下带个小圆点；补完点<b>「结束补录」</b>回到今天。要把某行挪到别的日子，改那一行里的日期就行。
         数字填好后点「<b>保存</b>」才算真正录入；填错了点「撤回」——只逐字撤销<b>还没保存</b>的输入，已经保存的记录不会被撤回，要改就重新填数字再保存。
         <b>同一个人同一天只有一条记录</b>：那天已经有记录了就不会再新开一行，直接在那行里改数量；要补别的事，改日期另记一天。
       </div>
@@ -1627,6 +1635,10 @@
       state.ui.daySet = [isoOf(new Date())];
       state.ui.calYm = isoOf(new Date()).slice(0,7);
     }
+    /* 每日录入：不在补录状态时，永远回到今天 */
+    if(tab === "entry" && !BF){
+      state.ui.entryDay = isoOf(new Date());
+    }
     state.ui.tab = tab;
     if(!ONLINE) saveLocal();
     Object.keys(views).forEach(k=>{ $(views[k]).hidden = (k!==tab); });
@@ -1637,32 +1649,39 @@
   $$("#tabs button").forEach(b=> b.addEventListener("click", ()=> switchTab(b.dataset.tab)));
 
   /* ---------- 自绘日期选择面板（所有日期框共用） ---------- */
-  let dpTarget = null, dpYm = "";
+  let dpTarget = null, dpYm = "", dpOnPick = null, dpCur = "", BF = false;   /* BF：补录态，只在内存里，不写进存储 */
   function dpRender(){
     const today = isoOf(new Date());
     if(!/^\d{4}-\d{2}$/.test(dpYm)) dpYm = today.slice(0,7);
     const yy = Number(dpYm.slice(0,4)), mm = Number(dpYm.slice(5,7));
     const lead = new Date(yy, mm-1, 1).getDay();
     const dim = new Date(yy, mm, 0).getDate();
-    const cur = dpTarget ? String(dpTarget.value||"") : "";
+    const cur = dpTarget ? String(dpTarget.value||"") : String(dpCur||"");
+    /* 我在这天有记录的日子：像日汇总小月历那样打一个小圆点 */
+    const who = (me() && me().name) || "";
+    const hasSet = new Set(state.records.filter(r=> String(r.date).slice(0,7)===dpYm && recCount(r)>0 && (!who || r.person===who)).map(r=>String(r.date)));
     let html = ["日","一","二","三","四","五","六"].map(w=>'<span class="cw">'+w+'</span>').join("");
     for(let i=0;i<lead;i++) html += '<span class="blank"></span>';
     for(let d=1; d<=dim; d++){
       const ds = dpYm+"-"+String(d).padStart(2,"0");
       const fut = ds > today;
-      const cls = [ds===cur?"on":"", ds===today?"today":"", fut?"fut":""].filter(Boolean).join(" ");
+      const cls = [hasSet.has(ds)?"has":"", ds===cur?"on":"", ds===today?"today":"", fut?"fut":""].filter(Boolean).join(" ");
       html += '<button type="button" class="'+cls+'" data-d="'+ds+'"'+(fut?' disabled title="还没到这天"':'')+'>'+d+'</button>';
     }
     $("#dpGrid").innerHTML = html;
     $("#dpTitle").textContent = yy+"年"+mm+"月";
   }
-  function dpOpen(input){
-    dpTarget = input;
-    dpYm = /^\d{4}-\d{2}-\d{2}$/.test(String(input.value)) ? String(input.value).slice(0,7) : isoOf(new Date()).slice(0,7);
+  /* open(anchor, {input, cur, onPick})：给日期框用传 input，给按钮用传 cur + onPick */
+  function dpOpen(anchor, opt){
+    opt = opt || {};
+    dpTarget = opt.input || null;
+    dpOnPick = opt.onPick || null;
+    dpCur = opt.cur || (dpTarget ? String(dpTarget.value||"") : "");
+    dpYm = /^\d{4}-\d{2}-\d{2}$/.test(String(dpCur)) ? String(dpCur).slice(0,7) : isoOf(new Date()).slice(0,7);
     dpRender();
     const pop = $("#dpPop");
     pop.hidden = false;
-    const r = input.getBoundingClientRect();
+    const r = anchor.getBoundingClientRect();
     const w = pop.offsetWidth, h = pop.offsetHeight;
     let left = Math.min(r.left, window.innerWidth - w - 8); if(left < 8) left = 8;
     let top = r.bottom + 6;
@@ -1670,12 +1689,13 @@
     pop.style.left = left+"px";
     pop.style.top = top+"px";
   }
-  function dpClose(){ $("#dpPop").hidden = true; dpTarget = null; }
+  function dpClose(){ $("#dpPop").hidden = true; dpTarget = null; dpOnPick = null; }
   function dpPick(ds){
-    if(!dpTarget) return;
-    const t = dpTarget;
-    t.value = ds;
+    const cb = dpOnPick, t = dpTarget;
     dpClose();
+    if(cb){ cb(ds); return; }
+    if(!t) return;
+    t.value = ds;
     t.dispatchEvent(new Event("change", {bubbles:true}));
   }
   document.addEventListener("click", function(e){
@@ -1683,8 +1703,13 @@
     const inp = e.target.closest ? e.target.closest('input[type="date"]') : null;
     if(inp){
       e.preventDefault(); e.stopPropagation();
+      /* 日常只填今天：不点「补录」就不让翻到别的日子 */
+      if(inp.id === "entryDay" && !BF){
+        showToast("平时只填当天；要补录以前的日子，点右边「＋ 补录」");
+        return;
+      }
       if(dpTarget === inp && !$("#dpPop").hidden){ dpClose(); return; }
-      dpOpen(inp); return;
+      dpOpen(inp, {input: inp}); return;
     }
     const pop = $("#dpPop");
     if(pop.hidden) return;
@@ -1719,11 +1744,18 @@
   }
   /* 每日录入：只看“我”“这一天”，别人的数据统一到日汇总里看 */
   function renderEntry(){
-    const day = entryDayStr();
+    const bf = !!BF;             /* 补录态：日期可以不是今天 */
+    /* 不在补录态，永远只认今天（不受上次残留的日期影响） */
+    const day = bf ? entryDayStr() : isoOf(new Date());
     state.ui.entryDay = day;
     state.ui.entryMonth = day.slice(0,7);
     const meNow = me();
-    const ed = $("#entryDay"); if(ed) ed.value = day;
+    const ed = $("#entryDay");
+    if(ed){ ed.value = day; ed.classList.toggle("bf", bf); }
+    const dl = $("#entryDateLabel"); if(dl) dl.textContent = bf ? "补录日期" : "今天";
+    const bb = $("#backfillBtn");
+    if(bb){ bb.textContent = bf ? "结束补录" : "＋ 补录"; bb.classList.toggle("on", bf);
+            bb.title = bf ? "回到今天，继续正常录入" : "补录以前某一天"; }
 
     const ps = enabledProjects();
     let h = '<th class="sticky1" style="width:146px">日期</th><th class="sticky2" style="width:104px">姓名</th>';
@@ -1862,7 +1894,14 @@
       }
       const d = ensureDraft(rec); d.date = nd;
       markDirty(tr); syncSaveBtn();
-      if(nd !== state.ui.entryDay){ renderEntry(); }   // 改到别的日子，行会移走
+      /* 改到别的日子就等于去补录那天：自动进补录态，别让这一行从眼前消失 */
+      if(nd !== state.ui.entryDay){
+        BF = true;
+        state.ui.entryDay = nd;
+        if(!ONLINE) saveLocal();
+        renderEntry();
+        showToast("已挪到 "+dayLabel(nd)+"，填完点保存");
+      }
     }
   });
   function markDirty(tr){
@@ -1887,9 +1926,35 @@
     renderEntry();
   });
   $("#entryDay").addEventListener("change", function(){
-    state.ui.entryDay = /^\d{4}-\d{2}-\d{2}$/.test(this.value) ? this.value : isoOf(new Date());
+    /* 只有补录态才允许换成别的日子；平时就是今天 */
+    if(BF){
+      state.ui.entryDay = /^\d{4}-\d{2}-\d{2}$/.test(this.value) ? this.value : isoOf(new Date());
+    }else{
+      state.ui.entryDay = isoOf(new Date());
+    }
     if(!ONLINE) saveLocal();
     renderEntry();
+  });
+  /* 补录：点一下选要补哪天，选完进入补录态；再点一次回到今天 */
+  $("#backfillBtn").addEventListener("click", function(e){
+    e.stopPropagation();
+    const u = me();
+    if(!u){ alert("请先登录，再补录。"); openAuth("login"); return; }
+    if(BF){
+      BF = false;
+      state.ui.entryDay = isoOf(new Date());
+      if(!ONLINE) saveLocal();
+      renderEntry();
+      return;
+    }
+    if(!$("#dpPop").hidden){ dpClose(); return; }
+    dpOpen(this, {cur: entryDayStr(), onPick: function(ds){
+      BF = true;
+      state.ui.entryDay = ds;
+      if(!ONLINE) saveLocal();
+      renderEntry();
+      showToast("补录 "+dayLabel(ds)+"，填完记得点保存");
+    }});
   });
   /* 同一个人同一天只留一条记录：已经有了就把他带到那天去改，不再新开一行 */
   function mineOn(d, name){
@@ -2874,6 +2939,9 @@
   function boot(){
     normalize();
     loadSess(); loadUndoDump();
+    /* 每次打开页面都从“今天”开始，补录是一次性的临时动作 */
+    BF = false;
+    state.ui.entryDay = isoOf(new Date());
     if(ME && userByName(ME.name) && userByName(ME.name).off){ ME = null; saveSess(); }
     renderAcct();
     const tab = state.ui.tab||"entry";
