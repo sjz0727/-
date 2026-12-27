@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
@@ -333,6 +333,15 @@
   button.btn.warn{background:#b42318;border-color:#b42318;color:#fff;font-weight:600}
   button.btn.warn:hover{background:#98190f;border-color:#98190f}
 
+  /* 设置页顶部：保存状态 + 立即保存 */
+  .setbar{display:flex;align-items:center;gap:12px;margin-top:14px;padding:10px 14px;
+    background:#fff;border:1px solid var(--line);border-radius:12px;font-size:13px;box-shadow:0 1px 2px rgba(16,42,67,.04)}
+  .setbar b{font-weight:700;color:var(--ink)}
+  .setbar .grow{flex:1}
+  .setbar .muted{font-size:12.5px}
+  .setstate{font-size:12.5px;color:var(--muted);white-space:nowrap}
+  .setstate.ok{color:#0f7b6c;font-weight:600}
+
   /* 1024 这类小屏笔记本：日历略缩，避免把右边的小结表挤窄 */
   @media (max-width:1180px){
     .calgrid{grid-template-columns:repeat(7,38px);gap:3px}
@@ -599,6 +608,13 @@
 
   <!-- ===== 视图：设置 ===== -->
   <section id="view-setting" hidden>
+    <div class="setbar">
+      <b>设置</b>
+      <span class="muted">这里的改动会自动保存；也可以点右边按钮立即确认一次。</span>
+      <div class="grow"></div>
+      <span class="setstate" id="setState">还没改过</span>
+      <button class="btn mini primary" id="setSaveBtn">保存设置</button>
+    </div>
     <div class="grid2">
       <div class="card" style="margin-top:16px">
         <div class="card-h"><h2>治疗项目与单项分值（数量不限）</h2><div class="grow"></div>
@@ -844,7 +860,8 @@
       const c = r.counts||{};
       Object.keys(c).forEach(k=>{ if(Number(c[k])) used[k] = 1; });
     });
-    state.projects = state.projects.filter(p=> (p.name||"").trim()!=="" || used[p.id]);
+    /* tmp = 用户刚点「新增项目」还没填名字的那一行，别替他删掉 */
+    state.projects = state.projects.filter(p=> p.tmp || (p.name||"").trim()!=="" || used[p.id]);
     state.people = state.people.filter(n=> (n||"").trim()!=="");
   }
 
@@ -1948,7 +1965,7 @@
     const ps = enabledProjects();
     let h = '<th class="sticky1" style="width:146px">日期</th><th class="sticky2" style="width:104px">姓名</th>';
     ps.forEach(p=> h += '<th title="'+esc(p.name)+" "+scoreOf(p)+'分">'+esc(p.name)+'<br><span style="font-weight:400;color:#7b8a99;font-size:11px">'+scoreOf(p)+'分</span></th>');
-    h += '<th style="width:60px">次数</th><th style="width:66px">分值</th><th style="width:126px">备注</th><th style="width:42px"></th>';
+    h += '<th style="width:60px">次数</th><th style="width:66px">分值</th><th style="width:42px"></th>';
     $("#entryHead").innerHTML = h;
 
     const people = personList();
@@ -1956,9 +1973,9 @@
 
     const body = $("#entryBody");
     if(!ps.length){
-      body.innerHTML = '<tr><td class="empty" colspan="'+(ps.length+6)+'">还没有启用的治疗项目，请先到【设置】里填写项目名称与分值。</td></tr>';
+      body.innerHTML = '<tr><td class="empty" colspan="'+(ps.length+5)+'">还没有启用的治疗项目，请先到【设置】里填写项目名称与分值。</td></tr>';
     }else if(!rows.length){
-      body.innerHTML = '<tr><td colspan="'+(ps.length+6)+'" style="padding:0"><div class="emptystart">'+
+      body.innerHTML = '<tr><td colspan="'+(ps.length+5)+'" style="padding:0"><div class="emptystart">'+
         '<div class="es-t">'+(meNow? esc(meNow.name)+"，"+dayLabel(day)+"还没有你的记录" : "这里只显示你自己的录入，登录后才能填写")+'</div>'+
         '<div class="es-b">'+
           (meNow
@@ -2001,15 +2018,11 @@
       ? '<span class="pname">'+esc(src.person)+'</span>'
       : '<span class="pname">'+esc(meNow.name)+'</span>';
     const dateCell = '<span class="dval">'+esc(src.date)+'</span>';
-    const noteCell = ro
-      ? '<span class="dval">'+esc(src.note||"")+'</span>'
-      : '<input type="text" class="note" placeholder="选填" value="'+esc(src.note||"")+'">';
     return '<tr data-id="'+r.id+'" class="'+(d?"unsaved ":"")+(ro?"readonly":"")+'">'+
       '<td class="sticky1">'+dateCell+'</td>'+
       '<td class="sticky2">'+(d?'<span class="dotw" title="有改动未保存"></span>':'')+personCell+'</td>'+cells+
       '<td class="num"><span class="total-count">'+fmt(st.n)+'</span></td>'+
       '<td class="num"><span class="score total-score">'+fmt(st.s)+'</span></td>'+
-      '<td>'+noteCell+'</td>'+
       '<td>'+(ro?'':'<button class="rowdel" title="删除这一行">×</button>')+'</td></tr>';
   }
   function updateEntryStats(){
@@ -2822,15 +2835,25 @@
     download("门诊工作量年度汇总_"+Y.y+".csv", "\ufeff"+lines.join("\r\n"));
   });
 
+  /* 设置页顶部那条状态：改了就写“已保存 时间”，让人一眼知道到底存没存 */
+  function markSetSaved(){
+    const el = $("#setState"); if(!el) return;
+    const d = new Date(), p = n => String(n).padStart(2,"0");
+    el.textContent = "已保存 " + p(d.getHours())+":"+p(d.getMinutes())+":"+p(d.getSeconds());
+    el.classList.add("ok");
+  }
+
   /* ---------- 设置 ---------- */
   function saveProjects(){
     if(ONLINE){ cfgDirty = true; sync.send("PUT","api/projects",{projects:state.projects, groups:state.groups}); }
     else saveLocal();
+    markSetSaved();
   }
   function savePeople(){
     if(ONLINE){ cfgDirty = true; sync.send("PUT","api/people",{people:state.people}); }
     else saveLocal();
     if(MODE === "git") gitQueue();
+    markSetSaved();
   }
   function projUsage(p){
     let times = 0, rows = 0;
@@ -2953,9 +2976,9 @@
     if(k==="group") v = v.trim();
     state.projects[i][k] = v;
     state.projects[i].unit = "人次";
-    if(k==="name" && v.trim()) state.projects[i].off = false;
+    if(k==="name" && v.trim()){ state.projects[i].off = false; delete state.projects[i].tmp; }
     if(k==="group" && v && state.groups.indexOf(v)<0){ state.groups.push(v); }
-    if(!ONLINE) saveLocal();
+    if(!ONLINE){ saveLocal(); markSetSaved(); }
     if(ONLINE){ clearTimeout(projTimer); projTimer = setTimeout(saveProjects, 400); }
     if(k==="group") renderSetting();
   });
@@ -2980,7 +3003,8 @@
     }
   });
   $("#addProject").addEventListener("click", function(){
-    state.projects.push({id:"p"+uid(), name:"", unit:"人次", score:"", group:(state.groups[0]||""), off:false});
+    /* 刚新增、还没填名称的行打一个 tmp 标记：刷新页面时不会被当成“空槽位”清掉 */
+    state.projects.push({id:"p"+uid(), name:"", unit:"人次", score:"", group:(state.groups[0]||""), off:false, tmp:true});
     saveProjects(); renderSetting();
     const rows = $$("#setProjects tr");
     const last = rows[rows.length-1];
@@ -3061,6 +3085,16 @@
     const g = String(nv).trim(); if(!g) return;
     if(state.groups.indexOf(g) < 0) state.groups.push(g);
     saveProjects(); renderSetting();
+  });
+  /* 「保存设置」：把项目、人员、分类立刻落一次盘，并明确回执 */
+  $("#setSaveBtn").addEventListener("click", function(){
+    const u = me();
+    if(!u){ notice("请先登录，再保存设置。", "提示"); openAuth("login"); return; }
+    saveProjects(); savePeople();
+    if(!ONLINE) saveLocal();
+    if(MODE === "git") gitQueue();
+    markSetSaved();
+    showToast("设置已保存");
   });
 
   /* ---------- 数据管理 ---------- */
