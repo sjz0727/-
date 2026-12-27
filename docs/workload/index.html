@@ -71,6 +71,7 @@
   button.mini{padding:4px 9px;font-size:12px;border-radius:8px}
   button.btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
   button.btn:disabled:hover{border-color:var(--line);background:#fff}
+  button.btn.on{background:var(--brand);color:#fff;border-color:var(--brand)}
   button.btn.primary:disabled{background:#9fb6b1;border-color:#9fb6b1;color:#fff}
   button.btn.primary:disabled:hover{background:#9fb6b1;border-color:#9fb6b1}
   /* 查看态：这两个按钮保持不变形但压暗，点了会给提示 */
@@ -2622,6 +2623,13 @@
 
     /* 左边日历（有记录的日子绿底），右边是统计和“正在看哪几天” */
     renderCal(set);
+    /* “今天”按钮：正在看的只有今天时点亮，再点一下就是取消 */
+    const tb = $("#dayToday");
+    if(tb){
+      const onlyT = set.length === 1 && set[0] === todayStr;
+      tb.classList.toggle("on", onlyT);
+      tb.title = onlyT ? "再点一次取消，只看今天" : "只显示今天的数据";
+    }
     $("#dayInfo").innerHTML = set.length
       ? '<span class="lbl">正在看</span>'+set.map(ds=>'<span class="pill">'+(multiYear?ds:ds.slice(5))+'<span class="wd">'+wdOf(ds)+'</span></span>').join("")
       : '<span class="lbl">正在看</span><span class="none">还没选日期，点左边日历上的日子</span>';
@@ -2828,8 +2836,9 @@
     const t = isoOf(new Date());
     state.ui.calYm = t.slice(0,7);
     const arr = (state.ui.daySet||[]).slice();
-    if(arr.indexOf(t)<0) arr.push(t);
-    state.ui.daySet = arr.sort();
+    /* 正在看的只有今天 → 再点一下就取消；否则一律收成只今天（不再叠加别的日子） */
+    const onlyToday = arr.length === 1 && arr[0] === t;
+    state.ui.daySet = onlyToday ? [] : [t];
     if(!ONLINE) saveLocal();
     renderDay();
   });
