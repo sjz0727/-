@@ -2211,11 +2211,12 @@
     const GCOL = ["#0f7b6c","#5aa9e6","#f0a93b","#b07cc6","#e2725b"];
     function headCells(){
       if(!gList.length) return '<th class="dtot">合计</th>';
-      return gList.map((g,k)=>'<th><span class="gd" style="background:'+GCOL[k%GCOL.length]+'"></span>'+esc(g)+'</th>').join("")
-        + '<th class="dtot">合计</th>';
+      return '<th class="dtot">合计</th>'
+        + gList.map((g,k)=>'<th><span class="gd" style="background:'+GCOL[k%GCOL.length]+'"></span>'+esc(g)+'</th>').join("");
     }
     function cells(pick, tot, dec){
-      if(!gList.length) return '<td class="num2 dtot '+(tot?"":"zero")+'">'+(tot?fmt(tot):"—")+'</td>';
+      const totTd = '<td class="num2 dtot '+(tot?"":"zero")+'">'+(tot?fmt(tot):"—")+'</td>';
+      if(!gList.length) return totTd;
       let h = gList.map(g=>{
         const v = pick(g, byG[g] || {}) || 0;
         const t = dec ? (Math.round(v*100)/100) : v;
@@ -2223,8 +2224,7 @@
         const pc = tot ? Math.round(v/tot*100) : 0;
         return '<td class="num2">'+fmt(t)+(tot?'<span class="pc">'+pc+'%</span>':'')+'</td>';
       }).join("");
-      h += '<td class="num2 dtot '+(tot?"":"zero")+'">'+(tot?fmt(tot):"—")+'</td>';
-      return h;
+      return totTd + h;
     }
     const dayTot = (Array.isArray(set)&&set.length) ? set.length : 0;
     const spanAll = gList.length + 1;
@@ -2238,7 +2238,7 @@
     }
     box.innerHTML =
       '<div class="daytabwrap"><table class="daytab"><thead><tr><th>当日小结</th>'+headCells()+'</tr></thead><tbody>'+
-      '<tr><td class="lbl">得分</td>'+cells((g,o)=>o.s, Math.round(sc*100)/100, true)+'</tr>'+
+      '<tr><td class="lbl">分值</td>'+cells((g,o)=>o.s, Math.round(sc*100)/100, true)+'</tr>'+
       '<tr><td class="lbl">人次</td>'+cells((g,o)=>o.c, cnt)+'</tr>'+
       '<tr><td class="lbl">项目数</td>'+cells(g=>(projByG[g]?projByG[g].size:0), projs.size)+'</tr>'+
       '<tr><td class="lbl">有记录的天数</td><td class="dnote" colspan="'+spanAll+'">'+
