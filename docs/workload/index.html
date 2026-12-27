@@ -91,7 +91,7 @@
   .subbar .grow{flex:1}
   th.pad,td.pad{width:auto;border-bottom:1px solid var(--line)}
   tfoot td.pad{background:#eef7f4}
-  /* 汇总表：得分列与合计列更醒目 */
+  /* 汇总表：分值列与合计列更醒目 */
   thead th.colscore{background:#e7f3f0;color:var(--brand-d)}
   tbody td.score,tfoot td.score{color:var(--brand-d)}
   /* 合计行整体加粗放大，一眼能看见 */
@@ -157,6 +157,11 @@
   .calgrid button.today{box-shadow:inset 0 0 0 2px #f59e0b}
   .calgrid button.today::before{content:"今";position:absolute;top:-4px;right:-4px;background:#f59e0b;color:#fff;font-size:9px;font-weight:700;line-height:13px;padding:0 3px;border-radius:7px;box-shadow:0 1px 2px rgba(0,0,0,.18)}
   .calgrid button.today.on{box-shadow:inset 0 0 0 3px #fbbf24}
+  /* 还没到的日子：浅灰、不可点（不能提前“看”未来） */
+  .calgrid button.fut{color:#ccd8d5;cursor:not-allowed;background:#fcfdfd}
+  .calgrid button.fut:hover{background:#fcfdfd}
+  .calgrid button.fut.has{background:#f4f9f7;border-color:#e9f1ee;color:#b9cdc9}
+  .calgrid button.fut.has::after{background:#cfdedb}
   .calleg{display:flex;align-items:center;gap:6px;margin-top:7px;font-size:11px;color:#7b8a99}
   .calleg i{width:10px;height:10px;border-radius:3px;display:inline-block;margin-left:4px}
   .calleg i.lgHas{background:#e6f3ef;border:1px solid #cfe4df}
@@ -185,7 +190,7 @@
   .daytab td.num2 .pc{font-size:11.5px;font-weight:400;color:#9ab0ac;margin-left:6px}
   .daytab td.dtot.num2{color:var(--brand-d)}
   .daytab td.zero{color:#c3d2cf;font-weight:400}
-  .daytab td.dnote{font-size:12.5px;color:#6f8b86;text-align:left}
+  .daytab td.dnote{font-size:12.5px;color:#6f8b86;text-align:center}
   .daytab td.dnote b{font-size:15px;color:#173f3b;margin:0 3px}
   .dayshint{font-size:12px;color:#7b8a99;line-height:1.7;text-align:left;max-width:300px}
   .dayinfo{display:flex;flex-wrap:wrap;align-items:center;gap:7px;font-size:12.5px;color:#5f807b}
@@ -428,7 +433,7 @@
       <div class="tip">
         右上角「全科 / 只看我」切换：全科＝科里每个人一行；只看我＝只列我自己那一行（表格和分类占比都跟着变）。
         分类取自【设置】里每个项目的“分类”栏，默认“中医 / 理疗”两类（可在设置里增删改名）。
-        导出明细为逐条记录（日期/姓名/分类/项目/数量/分值/得分），可选单人，也可选“全部人员”导出当月全部明细。
+        导出明细为逐条记录（日期/姓名/分类/项目/数量/单项分值/分值/备注），可选单人，也可选“全部人员”导出当月全部明细。
       </div>
     </div>
   </section>
@@ -474,7 +479,7 @@
           <tfoot><tr id="dayFoot"></tr></tfoot>
         </table>
       </div>
-      <div class="tip">右上角「<b>全科 / 只看我</b>」切换看谁：全科＝科里所有人在那几天的情况，<b>日期纵跨当天那几行</b>，右面每人一行；只看我＝<b>一天一行，日期就在行首</b>，跟月汇总一个读法。表格里<b>每个治疗项目单独一列</b>，直接看到那天各项目的<b>人次数</b>，最右两列是合计人次和得分；全科看多天时每天补一行“当天小计”，最底下一行是所选几天的总计。点日历上的日子直接看那天，再点一次同一天就取消；浅绿底＝那天有记录，深绿＝你正在看的，今天永远带黄边和右上角“今”字角标（选中今天时黄边更粗）。整月总分和趋势请到「月汇总」看。</div>
+      <div class="tip">右上角「<b>全科 / 只看我</b>」切换看谁：全科＝科里所有人在那几天的情况，<b>日期纵跨当天那几行</b>，右面每人一行；只看我＝<b>一天一行，日期就在行首</b>，跟月汇总一个读法。表格里<b>每个治疗项目单独一列</b>，直接看到那天各项目的<b>人次数</b>，最右两列是合计人次和分值；全科看多天时每天补一行“当天小计”，最底下一行是所选几天的总计。点日历上的日子直接看那天，再点一次同一天就取消；浅绿底＝那天有记录，深绿＝你正在看的，今天永远带黄边和右上角“今”字角标（选中今天时黄边更粗）。整月总分和趋势请到「月汇总」看。</div>
     </div>
   </section>
 
@@ -503,7 +508,7 @@
           <tfoot><tr id="yrFoot"></tr></tfoot>
         </table>
       </div>
-      <div class="tip">每格是该人当月总得分，右侧为全年人次与全年得分；“填报天数”为该人全年实际有工作量的天数。右上角「全科 / 只看我」切换看全科还是只看自己。</div>
+      <div class="tip">每格是该人当月总分值，右侧为全年人次与全年分值；“填报天数”为该人全年实际有工作量的天数。右上角「全科 / 只看我」切换看全科还是只看自己。</div>
     </div>
 
     <div class="card">
@@ -518,7 +523,7 @@
     </div>
 
     <div class="card">
-      <div class="card-h"><h2>年项目汇总</h2><div class="grow"></div><span class="muted">按项目看全年人次、得分与占比</span></div>
+      <div class="card-h"><h2>年项目汇总</h2><div class="grow"></div><span class="muted">按项目看全年人次、分值与占比</span></div>
       <div class="tablewrap">
         <table id="yearProjTable">
           <thead><tr id="yrProjHead"></tr></thead>
@@ -542,7 +547,7 @@
           </table>
         </div>
         <datalist id="groupList"></datalist>
-        <div class="tip"><b>数量不限：</b>点右上角「＋ 新增项目」随便加几项，填名字和分值即可（计量统一按“人次”）。<b>空项目不占版面：</b>没填名称的行不会出现在每日录入和汇总表里。<b>停用</b>的项目保留历史得分、只是不再录入；<b>删除</b>会把这一项彻底去掉（用过的话历史合计会跟着变）。</div>
+        <div class="tip"><b>数量不限：</b>点右上角「＋ 新增项目」随便加几项，填名字和分值即可（计量统一按“人次”）。<b>空项目不占版面：</b>没填名称的行不会出现在每日录入和汇总表里。<b>停用</b>的项目保留历史分值、只是不再录入；<b>删除</b>会把这一项彻底去掉（用过的话历史合计会跟着变）。</div>
       </div>
       <div class="card" style="margin-top:16px">
         <div class="card-h"><h2>人员名单（数量不限）</h2><div class="grow"></div>
@@ -760,7 +765,7 @@
   /* ---------- 数据读取辅助 ---------- */
   /* 录入/展示用：填了名称且未停用 */
   function enabledProjects(){ return state.projects.filter(p=>(p.name||"").trim()!=="" && !p.off); }
-  /* 计分用：只要填了名称就参与，停用的项目历史得分不受影响 */
+  /* 计分用：只要填了名称就参与，停用的项目历史分值不受影响 */
   function scoringProjects(){ return state.projects.filter(p=>(p.name||"").trim()!==""); }
   /* 汇总表要显示哪些项目列：有名称，且未停用 或 在该批记录里确实有数 */
   function colsFor(recs){
@@ -880,7 +885,7 @@
     if(!tr) return null;
     return field.indexOf("qty:") === 0 ? tr.querySelector('input.qty[data-pid="'+field.slice(4)+'"]') : tr.querySelector("input.note");
   }
-  /* 把一个格子恢复到 before：同时改草稿、屏幕上那个框、该行的次数/得分 */
+  /* 把一个格子恢复到 before：同时改草稿、屏幕上那个框、该行的次数/分值 */
   function restoreCell(recId, field, val){
     const rec = state.records.find(r=>r.id===recId);
     if(!rec) return false;
@@ -1637,7 +1642,7 @@
     const ps = enabledProjects();
     let h = '<th class="sticky1" style="width:146px">日期</th><th class="sticky2" style="width:104px">姓名</th>';
     ps.forEach(p=> h += '<th title="'+esc(p.name)+" "+scoreOf(p)+'分">'+esc(p.name)+'<br><span style="font-weight:400;color:#7b8a99;font-size:11px">'+scoreOf(p)+'分</span></th>');
-    h += '<th style="width:60px">次数</th><th style="width:66px">得分</th><th style="width:126px">备注</th><th style="width:42px"></th>';
+    h += '<th style="width:60px">次数</th><th style="width:66px">分值</th><th style="width:126px">备注</th><th style="width:42px"></th>';
     $("#entryHead").innerHTML = h;
 
     const people = personList();
@@ -1707,7 +1712,7 @@
     const u = me();
     if(!u){
       box.innerHTML =
-        '<div class="stat"><b>—</b><span>我的本月得分</span></div>'+
+        '<div class="stat"><b>—</b><span>我的本月分值</span></div>'+
         '<div class="stat"><b>—</b><span>我的本月人次</span></div>'+
         '<div class="stat"><b>—</b><span>我本月填了几天</span></div>'+
         '<div class="stat"><b>—</b><span>当天我的人次</span></div>';
@@ -1720,7 +1725,7 @@
     const days = new Set(mine.map(r=>r.date)).size;
     const dayCnt = state.records.filter(r=> r.person===u.name && r.date===day).reduce((s,r)=> s+recCount(r), 0);
     box.innerHTML =
-      '<div class="stat"><b>'+fmt(Math.round(sc*100)/100)+'</b><span>我的本月得分</span></div>'+
+      '<div class="stat"><b>'+fmt(Math.round(sc*100)/100)+'</b><span>我的本月分值</span></div>'+
       '<div class="stat"><b>'+fmt(cnt)+'</b><span>我的本月人次</span></div>'+
       '<div class="stat"><b>'+days+'</b><span>我本月填了几天</span></div>'+
       '<div class="stat"><b>'+fmt(dayCnt)+'</b><span>'+dayLabel(day)+'我的人次</span></div>';
@@ -1887,7 +1892,7 @@
 
     let head = '<th class="sticky1" style="width:42px">序号</th><th class="sticky2 m" style="width:86px">姓名</th>';
     M.ps.forEach(p=> head += '<th>'+esc(p.name)+'<br><span style="font-weight:400;color:#7b8a99;font-size:11px">'+scoreOf(p)+'分</span>'+(p.off?'<br><span style="font-weight:400;color:#b06a00;font-size:10px">已停用</span>':'')+'</th>');
-    head += '<th style="width:84px">填报天数</th><th style="width:76px">总次数</th><th class="colscore" style="width:84px">总得分</th>';
+    head += '<th style="width:84px">填报天数</th><th style="width:76px">总次数</th><th class="colscore" style="width:84px">总分值</th>';
     $("#monHead").innerHTML = head;
 
     $("#monBody").innerHTML = M.rows.length ? M.rows.map(r=>
@@ -1907,7 +1912,7 @@
     /* 分类汇总 */
     let gh = '<th style="width:150px">分类</th>';
     M.people.forEach(n=> gh += '<th>'+esc(n)+'</th>');
-    gh += '<th style="width:90px">合计得分</th><th style="width:84px">合计次数</th><th style="width:78px">得分占比</th>';
+    gh += '<th style="width:90px">合计分值</th><th style="width:84px">合计次数</th><th style="width:78px">分值占比</th>';
     $("#grpHead").innerHTML = gh;
 
     $("#grpBody").innerHTML = M.groupRows.length ? M.groupRows.map(g=>
@@ -1941,13 +1946,13 @@
   $("#monCsv").addEventListener("click", function(){
     const M = buildMonth();
     const lines = [];
-    lines.push(["序号","姓名"].concat(M.ps.map(p=>p.name)).concat(["填报天数","总次数","总得分"]).join(","));
+    lines.push(["序号","姓名"].concat(M.ps.map(p=>p.name)).concat(["填报天数","总次数","总分值"]).join(","));
     M.rows.forEach(r=>{
       lines.push([r.idx, r.person].concat(r.perProj).concat([r.days,r.cnt,r.sc]).join(","));
     });
     lines.push("");
     lines.push(["分类汇总"].join(","));
-    lines.push(["分类"].concat(M.people).concat(["合计得分","合计次数","得分占比"]).join(","));
+    lines.push(["分类"].concat(M.people).concat(["合计分值","合计次数","分值占比"]).join(","));
     M.groupRows.forEach(g=>{
       const tot = Math.round(M.groupRows.reduce((s,x)=>s+x.sc,0)*100)/100;
       lines.push([g.group].concat(g.byPerson).concat([g.sc,g.cnt, tot?Math.round(g.sc/tot*1000)/10+"%":""]).join(","));
@@ -1959,7 +1964,7 @@
     const who = $("#detailPerson").value;
     const rows = M.recs.filter(r=> who==="__all__" ? true : r.person===who)
       .sort((a,b)=> a.date===b.date ? (a.person<b.person?-1:1) : (a.date<b.date?-1:1));
-    const lines = [["日期","姓名","分类","项目","数量","单项分值","得分","备注"].join(",")];
+    const lines = [["日期","姓名","分类","项目","数量","单项分值","分值","备注"].join(",")];
     let cnt=0, sc=0;
     rows.forEach(r=>{
       M.ps.forEach(p=>{
@@ -1994,14 +1999,16 @@
     for(let i=0;i<lead;i++) html += '<span class="blank"></span>';
     for(let d=1; d<=dim; d++){
       const ds = ym+"-"+String(d).padStart(2,"0");
-      const cls = [hasSet.has(ds)?"has":"", set.indexOf(ds)>=0?"on":"", ds===today?"today":""].filter(Boolean).join(" ");
-      html += '<button class="'+cls+'" data-d="'+ds+'">'+d+'</button>';
+      const fut = ds > today;                       /* 还没到的日子不给点 */
+      const cls = [hasSet.has(ds)?"has":"", set.indexOf(ds)>=0?"on":"", ds===today?"today":"", fut?"fut":""].filter(Boolean).join(" ");
+      html += '<button class="'+cls+'" data-d="'+ds+'"'+(fut?' disabled title="还没到这天"':'')+'>'+d+'</button>';
     }
     $("#calGrid").innerHTML = html;
     $("#calTitle").textContent = yy+"年"+mm+"月";
     state.ui.calYm = ym;
   }
   function toggleDay(ds){
+    if(String(ds) > isoOf(new Date())) return;      /* 未来日期不可选 */
     const arr = (state.ui.daySet||[]).slice();
     const i = arr.indexOf(ds);
     if(i>=0) arr.splice(i,1); else arr.push(ds);
@@ -2042,7 +2049,7 @@
     const people = scope === "mine" ? [meNow.name] : personList();
 
     /* 已选日期：可任意增减、不要求连续，也可以跨月；从没设置过就默认今天 */
-    let set = Array.isArray(state.ui.daySet) ? state.ui.daySet.filter(s=>/^\d{4}-\d{2}-\d{2}$/.test(String(s))) : [todayStr];
+    let set = Array.isArray(state.ui.daySet) ? state.ui.daySet.filter(s=>/^\d{4}-\d{2}-\d{2}$/.test(String(s)) && String(s) <= todayStr) : [todayStr];
     set = Array.from(new Set(set)).sort();
     state.ui.daySet = set;
     const multiYear = new Set(set.map(s=>s.slice(0,4))).size > 1;
@@ -2066,7 +2073,7 @@
     const withPerson = (scope !== "mine");
 
     if(!people.length || !ps.length){
-      $("#dayHead").innerHTML = '<th class="sticky1" style="width:130px">日期</th><th class="colscore" style="width:110px">得分</th>';
+      $("#dayHead").innerHTML = '<th class="sticky1" style="width:130px">日期</th><th class="colscore" style="width:110px">分值</th>';
       $("#dayBody").innerHTML = '<tr><td class="empty" colspan="2">'+(people.length ? "设置里还没有可用的治疗项目。" : "设置里还没有人员名单。")+'</td></tr>';
       $("#dayFoot").innerHTML = "";
       renderDayStats(set);
@@ -2074,11 +2081,11 @@
     }
 
     const r2 = v=>Math.round(v*100)/100;
-    /* 表头：日期 |（人员）| 每个治疗项目一列（显示到项目人次） | 人次 | 得分 */
+    /* 表头：日期 |（人员）| 每个治疗项目一列（显示到项目人次） | 人次 | 分值 */
     let head = '<th class="sticky1" style="width:112px">日期</th>';
     if(withPerson) head += '<th class="sticky2" style="width:150px">人员</th>';
     ps.forEach(p=> head += '<th class="projth" title="'+esc(p.name)+"（"+scoreOf(p)+' 分/人次）">'+esc(p.name)+'<br><span class="thsub">'+scoreOf(p)+'分</span></th>');
-    head += '<th style="width:62px">人次</th><th class="colscore" style="width:74px">得分</th>';
+    head += '<th style="width:62px">人次</th><th class="colscore" style="width:74px">分值</th>';
     $("#dayHead").innerHTML = head;
 
     /* 把所选日期的记录压成“哪天 · 谁 · 哪个项目 = 几次数” */
@@ -2207,7 +2214,7 @@
     scoringProjects().forEach(p=>{ if(projs.has(p.id)) names.push(p.name); });
     const noteDays = !Array.isArray(set)||!set.length ? "还没选日期"
       : (days+" / "+set.length+" 天有记录");
-    /* 一张按分类对照的小表：行＝得分 / 人次 / 项目数 / 有记录的天数，列＝各分类 + 合计 */
+    /* 一张按分类对照的小表：行＝分值 / 人次 / 项目数 / 有记录的天数，列＝各分类 + 合计 */
     const GCOL = ["#0f7b6c","#5aa9e6","#f0a93b","#b07cc6","#e2725b"];
     function headCells(){
       if(!gList.length) return '<th class="dtot">合计</th>';
@@ -2242,8 +2249,7 @@
       '<tr><td class="lbl">人次</td>'+cells((g,o)=>o.c, cnt)+'</tr>'+
       '<tr><td class="lbl">项目数</td>'+cells(g=>(projByG[g]?projByG[g].size:0), projs.size)+'</tr>'+
       '<tr><td class="lbl">有记录的天数</td><td class="dnote" colspan="'+spanAll+'">'+
-        (dayTot ? '<b>'+days+'</b>/ <b>'+dayTot+'</b> 天有记录' : '还没选日期')+
-        (names.length ? '　·　用到：'+esc(names.slice(0,4).join("、"))+(names.length>4?' 等 '+names.length+' 项':'') : '')+
+        (dayTot ? '<b>'+days+'</b> / <b>'+dayTot+'</b> 天有记录' : '还没选日期')+
       '</td></tr>'+
       '</tbody></table></div>';
   }
@@ -2332,14 +2338,14 @@
     $("#yrYear").innerHTML = yearOptions(Y.y);
     $("#yearBadge").textContent = Y.y+"年";
     $("#yearStats").innerHTML =
-      '<div class="stat"><b>'+fmt(Y.totSc)+'</b><span>全年总得分</span></div>'+
+      '<div class="stat"><b>'+fmt(Y.totSc)+'</b><span>全年总分值</span></div>'+
       '<div class="stat"><b>'+fmt(Y.totCnt)+'</b><span>全年总人次</span></div>'+
       '<div class="stat"><b>'+Y.activeDays+'</b><span>有工作量的天数</span></div>'+
       '<div class="stat"><b>'+Y.activePeople+'</b><span>参与人员</span></div>';
 
     let head = '<th class="sticky1" style="width:42px">序号</th><th class="sticky2 m" style="width:86px">姓名</th>';
     for(let m=1;m<=12;m++) head += '<th style="min-width:56px">'+m+'月</th>';
-    head += '<th style="width:76px">全年人次</th><th class="colscore" style="width:84px">全年得分</th><th style="width:80px">填报天数</th>';
+    head += '<th style="width:76px">全年人次</th><th class="colscore" style="width:84px">全年分值</th><th style="width:80px">填报天数</th>';
     $("#yrHead").innerHTML = head;
 
     $("#yrBody").innerHTML = Y.rows.length ? Y.rows.map(r=>
@@ -2361,7 +2367,7 @@
 
     let gh = '<th style="width:150px">分类</th>';
     Y.people.forEach(n=> gh += '<th>'+esc(n)+'</th>');
-    gh += '<th style="width:90px">合计得分</th><th style="width:84px">合计人次</th><th style="width:78px">得分占比</th>';
+    gh += '<th style="width:90px">合计分值</th><th style="width:84px">合计人次</th><th style="width:78px">分值占比</th>';
     $("#yrGrpHead").innerHTML = gh;
     $("#yrGrpBody").innerHTML = Y.groupRows.length ? Y.groupRows.map(g=>
       '<tr><td style="text-align:left;padding-left:12px">'+esc(g.group)+'</td>'+
@@ -2376,7 +2382,7 @@
       '<td class="num">'+(Y.totCnt?fmt(Y.totCnt):"")+'</td><td class="num">'+(Y.totSc?"100%":"")+'</td>';
 
     $("#yrProjHead").innerHTML = '<th style="width:42px">序号</th><th style="min-width:220px;text-align:left;padding-left:12px">项目</th><th style="width:110px">分类</th>'+
-      '<th style="width:86px">单项分值</th><th style="width:90px">全年人次</th><th class="colscore" style="width:96px">全年得分</th><th style="width:88px">得分占比</th>';
+      '<th style="width:86px">单项分值</th><th style="width:90px">全年人次</th><th class="colscore" style="width:96px">全年分值</th><th style="width:88px">分值占比</th>';
     $("#yrProjBody").innerHTML = Y.projRows.length ? Y.projRows.map((p,i)=>
       '<tr><td class="num">'+(i+1)+'</td><td style="text-align:left;padding-left:10px">'+esc(p.name)+(p.off?' <span class="muted">（已停用）</span>':'')+'</td>'+
       '<td>'+esc(p.group)+'</td><td class="num">'+fmt(p.score)+'</td>'+
@@ -2398,20 +2404,20 @@
     const Y = buildYear();
     const lines = [];
     lines.push([Y.y+"年 年度汇总（按人·按月）"].join(","));
-    lines.push(["序号","姓名"].concat(Array.from({length:12},(_,i)=>(i+1)+"月")).concat(["全年人次","全年得分","填报天数"]).join(","));
+    lines.push(["序号","姓名"].concat(Array.from({length:12},(_,i)=>(i+1)+"月")).concat(["全年人次","全年分值","填报天数"]).join(","));
     Y.rows.forEach(r=>{
       lines.push([r.idx, r.person].concat(r.mScore).concat([r.cnt, r.sc, r.days]).join(","));
     });
     lines.push(["合计",""].concat(new Array(12).fill("")).concat([Y.totCnt, Y.totSc, ""]).join(","));
     lines.push("");
     lines.push(["年度分类汇总"].join(","));
-    lines.push(["分类"].concat(Y.people).concat(["合计得分","合计人次","得分占比"]).join(","));
+    lines.push(["分类"].concat(Y.people).concat(["合计分值","合计人次","分值占比"]).join(","));
     Y.groupRows.forEach(g=>{
       lines.push([g.group].concat(g.byPerson).concat([g.sc, g.cnt, Y.totSc?Math.round(g.sc/Y.totSc*1000)/10+"%":""]).join(","));
     });
     lines.push("");
     lines.push(["年度项目汇总"].join(","));
-    lines.push(["序号","项目","分类","单项分值","全年人次","全年得分","得分占比"].join(","));
+    lines.push(["序号","项目","分类","单项分值","全年人次","全年分值","分值占比"].join(","));
     Y.projRows.forEach((p,i)=>{
       lines.push([i+1, p.name+(p.off?"（已停用）":""), p.group, p.score, p.cnt, p.sc, Y.totSc?Math.round(p.sc/Y.totSc*1000)/10+"%":""].join(","));
     });
@@ -2568,7 +2574,7 @@
     }else if(act === "delProj"){
       const u = projUsage(p);
       if(u.rows){
-        if(!confirm("「"+(p.name||"未命名")+"」已有 "+u.times+" 次历史记录（"+u.rows+" 条每日记录）。\n\n点“确定”＝彻底删除：这一项不再出现在任何表里，过去月份和年度的合计会跟着变小。\n若只是想以后不再录入、历史得分保留，请点“取消”，改用「停用」。")) return;
+        if(!confirm("「"+(p.name||"未命名")+"」已有 "+u.times+" 次历史记录（"+u.rows+" 条每日记录）。\n\n点“确定”＝彻底删除：这一项不再出现在任何表里，过去月份和年度的合计会跟着变小。\n若只是想以后不再录入、历史分值保留，请点“取消”，改用「停用」。")) return;
       }else{
         if(!confirm("删除「"+(p.name||"未命名")+"」这一项？")) return;
       }
