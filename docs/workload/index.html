@@ -108,6 +108,7 @@
   #dayTable tbody td.sticky1{font-weight:600;padding-left:12px}
   #dayTable .thsub{font-weight:400;color:#7b8a99;font-size:11px}
   #dayTable .wd{color:#8a99a8;font-size:11.5px;margin-left:5px;font-weight:400}
+  .rangeSep{color:#7b8a99;font-size:12.5px;padding:0 1px}
 
   .stats{display:flex;gap:10px;flex-wrap:wrap;padding:12px 16px;background:#fbfdfd;border-bottom:1px solid var(--line)}
   .stat{background:#fff;border:1px solid var(--line);border-radius:11px;padding:8px 14px;min-width:112px}
@@ -325,13 +326,15 @@
   <section id="view-day" hidden>
     <div class="card">
       <div class="card-h">
-        <h2>日汇总（每人每日得分）</h2>
+        <h2>日汇总</h2>
         <span class="badge" id="dayBadge"></span>
         <div class="grow"></div>
         <div class="toolbar">
           <div class="field"><label>年</label><select id="dayYear"></select></div>
           <div class="field"><label>月</label><select id="dayMonth"></select></div>
-          <label class="chk"><input type="checkbox" id="dayAll"> 显示全月每一天</label>
+          <div class="field"><label>看哪天</label><select id="dayFrom"></select></div>
+          <span class="rangeSep">至</span>
+          <div class="field"><select id="dayTo"></select></div>
           <button class="btn" id="dayPrint">🖨 打印</button>
         </div>
       </div>
@@ -343,7 +346,7 @@
           <tfoot><tr id="dayFoot"></tr></tfoot>
         </table>
       </div>
-      <div class="tip">一行一天、一列一个人。左边是日期（带星期），中间每人一格是当天得分，右边两列是当天全科的「当日人次 / 当日得分」；最后一行为「全月合计」，给出每个人整月的得分和全月总数。默认只列有记录的日子，勾「显示全月每一天」看整月——表格只往下延伸，不用左右拖。</div>
+      <div class="tip">默认只看当天；选到以前的月份时，默认看那个月最后有记录的一天。想多看几天就把右边「至」再选一个日子，只选一天就是当日汇总，选两天以上就是这几天合起来的汇总（下拉里带 ● 的日子是有记录的）。左边日期、中间每人一格是当天得分、右侧是当天全科的「人次 / 得分」，最后一行是所选日期的合计。整月总分和趋势请到「月度汇总」看。</div>
     </div>
   </section>
 
@@ -1786,38 +1789,59 @@
     const m = Number(state.ui.month)||(now.getMonth()+1);
     $("#dayYear").innerHTML = yearOptions(y);
     $("#dayMonth").innerHTML = monthNumOptions(m);
-    $("#dayBadge").textContent = y+"年"+m+"月";
     const people = personList();
     const daysInMonth = new Date(y,m,0).getDate();
     const recs = state.records.filter(r=>inMonth(r.date,y,m));
-    const showAllDays = !!state.ui.dayAll;
-    $("#dayAll").checked = showAllDays;
-
-    /* 要列出的日期：默认只列有记录的那几天 */
     const WD = ["周日","周一","周二","周三","周四","周五","周六"];
-    const rowsDay = [];
-    for(let d=1; d<=daysInMonth; d++){
-      const ds = y+"-"+String(m).padStart(2,"0")+"-"+String(d).padStart(2,"0");
-      if(!showAllDays && !recs.some(r=>r.date===ds)) continue;
-      rowsDay.push({d, ds, wd: WD[new Date(y, m-1, d).getDay()]});
-    }
+    const dsOf = d=> y+"-"+String(m).padStart(2,"0")+"-"+String(d).padStart(2,"0");
 
-    if(!rowsDay.length){
-      $("#dayHead").innerHTML = '<th class="sticky1" style="width:118px">日期</th><th class="colscore" style="width:110px">当日得分</th>';
-      $("#dayBody").innerHTML = '<tr><td class="empty" colspan="2">这个月还没有记录。</td></tr>';
+    /* 默认只看“最新的一天”：本月看今天；其它月份看该月最后一个有记录的日子，没有记录就看月末 */
+    let defDay;
+    if(y===now.getFullYear() && m===now.getMonth()+1) defDay = now.getDate();
+    else{
+      const dsList = recs.map(r=>r.date).sort();
+      defDay = dsList.length ? Number(dsList[dsList.length-1].slice(8)) : daysInMonth;
+    }
+    let from = Number(state.ui.dayFrom) || defDay;
+    let to = Number(state.ui.dayTo) || from;
+    from = Math.min(Math.max(1, from), daysInMonth);
+    to = Math.min(Math.max(1, to), daysInMonth);
+    if(from>to){ const t=from; from=to; to=t; }
+    state.ui.dayFrom = from; state.ui.dayTo = to;
+
+    /* 日期下拉：有记录的日子后面带 ●，方便挑选 */
+    const dayOpts = (sel)=>{
+      let h = "";
+      for(let d=1; d<=daysInMonth; d++){
+        const has = recs.some(r=>r.date===dsOf(d));
+        h += '<option value="'+d+'"'+(d===sel?" selected":"")+'>'+d+' 日'+(has?" ●":"")+'</option>';
+      }
+      return h;
+    };
+    $("#dayFrom").innerHTML = dayOpts(from);
+    $("#dayTo").innerHTML = dayOpts(to);
+    $("#dayBadge").textContent = (from===to)
+      ? (y+"年"+m+"月"+from+"日 "+WD[new Date(y,m-1,from).getDay()])
+      : (y+"年"+m+"月"+from+"—"+to+"日 · "+(to-from+1)+" 天");
+
+    /* 要列出的日期：所选范围里的每一天 */
+    const rowsDay = [];
+    for(let d=from; d<=to; d++) rowsDay.push({d, ds:dsOf(d), wd: WD[new Date(y, m-1, d).getDay()]});
+
+    if(!people.length){
+      $("#dayHead").innerHTML = '<th class="sticky1" style="width:118px">日期</th><th class="colscore" style="width:110px">得分</th>';
+      $("#dayBody").innerHTML = '<tr><td class="empty" colspan="2">设置里还没有人员名单。</td></tr>';
       $("#dayFoot").innerHTML = "";
-      renderDayStats(y, m);
+      renderDayStats(y, m, from, to);
       return;
     }
 
     const r2 = v=>Math.round(v*100)/100;
-    /* 每人本月合计，写在姓名下面当小字 */
-    const personTotal = people.map(p=> r2(recs.filter(r=>r.person===p).reduce((s,r)=>s+recScore(r),0)));
     let head = '<th class="sticky1" style="width:118px">日期</th>';
-    people.forEach((p,pi)=>{
-      head += '<th style="width:88px">'+esc(p)+'<br><span class="thsub">本月 '+fmt(personTotal[pi])+' 分</span></th>';
+    people.forEach((p)=>{
+      head += '<th style="width:88px">'+esc(p)+'</th>';
     });
-    head += '<th style="width:92px">当日人次</th><th class="colscore" style="width:104px">当日得分</th>';
+    head += '<th style="width:92px">人次</th><th class="colscore" style="width:104px">得分</th>';
     $("#dayHead").innerHTML = head;
 
     let grandSc = 0, grandCnt = 0;
@@ -1838,31 +1862,52 @@
     }).join("");
     $("#dayBody").innerHTML = body;
 
-    $("#dayFoot").innerHTML = '<td class="sticky1">全月合计</td>'+
+    const footLabel = (from===to) ? "当日合计" : ("第 "+from+"–"+to+" 日合计");
+    if(!grandCnt && !grandSc){
+      const spanTxt = (from===to) ? (m+"月"+from+"日") : (m+"月"+from+"–"+to+"日");
+      $("#dayFoot").innerHTML = '<td class="empty" colspan="'+(people.length+3)+'">'+spanTxt+'还没有记录。</td>';
+      renderDayStats(y, m, from, to);
+      return;
+    }
+    $("#dayFoot").innerHTML = '<td class="sticky1">'+footLabel+'</td>'+
       perPerson.map((v,pi)=>'<td class="num score">'+(v?fmt(r2(v)):"")+'</td>').join("")+
       '<td class="num">'+(grandCnt?fmt(grandCnt):"")+'</td>'+
       '<td class="num score">'+(grandSc?fmt(r2(grandSc)):"")+'</td>';
-    renderDayStats(y, m);
+    renderDayStats(y, m, from, to);
   }
-  /* 日汇总顶部四个数字，一眼看全月 */
-  function renderDayStats(y, m){
+  /* 日汇总顶部四个数字：只看所选这段日子 */
+  function renderDayStats(y, m, from, to){
     const box = $("#dayStats");
     if(!box) return;
-    const rs = state.records.filter(r=>inMonth(r.date,y,m) && recCount(r)>0);
+    const pad2 = n=>String(n).padStart(2,"0");
+    const ds0 = y+"-"+pad2(m)+"-"+pad2(from||1);
+    const ds1 = y+"-"+pad2(m)+"-"+pad2(to||from||1);
+    const rs = state.records.filter(r=>r.date>=ds0 && r.date<=ds1 && recCount(r)>0);
     let cnt=0, sc=0;
     rs.forEach(r=>{ cnt+=recCount(r); sc+=recScore(r); });
     const days = new Set(rs.map(r=>r.date)).size;
     const persons = new Set(rs.map(r=>r.person)).size;
     box.innerHTML =
-      '<div class="stat"><b>'+fmt(Math.round(sc*100)/100)+'</b><span>本月总得分</span></div>'+
-      '<div class="stat"><b>'+fmt(cnt)+'</b><span>本月总人次</span></div>'+
+      '<div class="stat"><b>'+fmt(Math.round(sc*100)/100)+'</b><span>得分</span></div>'+
+      '<div class="stat"><b>'+fmt(cnt)+'</b><span>人次</span></div>'+
       '<div class="stat"><b>'+days+'</b><span>有记录的天数</span></div>'+
       '<div class="stat"><b>'+persons+'</b><span>有人次的人员</span></div>';
   }
-  $("#dayYear").addEventListener("change", function(){ state.ui.year=Number(this.value); if(!ONLINE) saveLocal(); renderDay(); });
-  $("#dayMonth").addEventListener("change", function(){ state.ui.month=Number(this.value); if(!ONLINE) saveLocal(); renderDay(); });
+  $("#dayYear").addEventListener("change", function(){ state.ui.year=Number(this.value); state.ui.dayFrom=null; state.ui.dayTo=null; if(!ONLINE) saveLocal(); renderDay(); });
+  $("#dayMonth").addEventListener("change", function(){ state.ui.month=Number(this.value); state.ui.dayFrom=null; state.ui.dayTo=null; if(!ONLINE) saveLocal(); renderDay(); });
   $("#dayPrint").addEventListener("click", ()=>window.print());
-  $("#dayAll").addEventListener("change", function(){ state.ui.dayAll = this.checked; if(!ONLINE) saveLocal(); renderDay(); });
+  $("#dayFrom").addEventListener("change", function(){
+    const v = Number(this.value);
+    state.ui.dayFrom = v;
+    if(Number(state.ui.dayTo) < v) state.ui.dayTo = v;
+    if(!ONLINE) saveLocal(); renderDay();
+  });
+  $("#dayTo").addEventListener("change", function(){
+    const v = Number(this.value);
+    state.ui.dayTo = v;
+    if(Number(state.ui.dayFrom) > v) state.ui.dayFrom = v;
+    if(!ONLINE) saveLocal(); renderDay();
+  });
 
   /* ---------- 年度汇总 ---------- */
   function buildYear(){
