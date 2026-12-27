@@ -447,7 +447,7 @@
         </div>
         <button class="btn" id="backfillBtn" title="补录以前某一天">＋ 补录</button>
         <button class="btn ghost" id="todayBtn" hidden title="回到今天的数据">今天</button>
-        <button class="btn ghost" id="allBtn" hidden title="管理员：一次列出全科所有人的行，可代录/补录">＋ 全科</button>
+        <button class="btn ghost" id="allBtn" hidden title="管理员/开发者：一次列出全科所有人的行，可代录/补录">＋ 全科</button>
         <div class="grow"></div>
         <div class="toolbar">
           <button class="btn" id="undoBtn" disabled title="撤回还没保存的输入">↶ 撤回</button>
@@ -845,11 +845,16 @@
     if(typeof state.logCut !== "number") state.logCut = 0;
     state.users.forEach(u=>{
       if(!u.id) u.id = "u"+uid();
-      if(u.role !== "admin") u.role = "user";
+      if(u.role !== "admin" && u.role !== "dev") u.role = "user";
       if(u.off == null) u.off = false;
       if(!u.created) u.created = Date.now();
       if(!u.u) u.u = u.created;
     });
+    /* 老数据升级：以前“第一个注册的人就是管理员”，现在分的三级里改成开发者——没有任何开发者时，把最早注册的管理员提上来 */
+    if(state.users.length && !state.users.some(u=>u.role === "dev")){
+      const cand = state.users.slice().sort((a,b)=>(a.created||0)-(b.created||0)).filter(u=>u.role === "admin")[0];
+      if(cand){ cand.role = "dev"; cand.u = Date.now(); }
+    }
     /* 同名账号（不同浏览器/不同域名各注册过一次）并成一条，避免账号表里出现两个同名管理员 */
     if(state.users.length > 1) state.users = dedupeUsersByName(state.users);
     state.log.forEach(l=>{ if(!l.id) l.id = "l"+uid(); if(!l.u) l.u = l.ts||Date.now(); });
@@ -931,7 +936,11 @@
     if(!u || u.off){ return null; }
     return u;
   }
-  function isAdmin(){ const u = me(); return !!(u && u.role==="admin"); }
+  /* 权限分三级：dev（开发者：设置页 + 全科代录）> admin（管理员：只能全科代录，看不到设置）> user（普通：只录自己） */
+  function isDev(){ const u = me(); return !!(u && u.role === "dev"); }
+  function isAdmin(){ const u = me(); return !!(u && (u.role === "admin" || u.role === "dev")); }
+  function roleRank(r){ return r === "dev" ? 2 : (r === "admin" ? 1 : 0); }
+  function roleName(r){ return r === "dev" ? "开发者" : (r === "admin" ? "管理员" : "普通"); }
   function loadSess(){
     try{
       const r = JSON.parse(localStorage.getItem(LS_SESS)||"null");
@@ -1002,6 +1011,7 @@
     const sub = $("#cfSub");
     if(sub){ sub.textContent = opt.sub || ""; sub.hidden = !opt.sub; }
     const ok = $("#cfOk"), no = $("#cfCancel");
+    const tt = $("#toast"); if(tt) tt.classList.remove("on");   /* 轻提示会盖住弹窗文字，先收掉 */
     ok.textContent = opt.okText || "确定";
     no.textContent = opt.cancelText || "取消";
     ok.className = "btn " + (opt.danger ? "warn" : "primary");
@@ -1184,7 +1194,7 @@
     const u = me();
     if(box){
       if(u){
-        box.innerHTML = '<span class="who">👤 <b>'+esc(u.name)+'</b>'+(u.role==="admin"?' · 管理员':'')+'</span>'+
+        box.innerHTML = '<span class="who">👤 <b>'+esc(u.name)+'</b>'+(u.role==="dev"?' · 开发者':(u.role==="admin"?' · 管理员':''))+'</span>'+
           '<button class="btn tiny" id="acctOut">退出</button>';
         const b = $("#acctOut"); if(b) b.onclick = doLogout;
       }else{
@@ -1193,7 +1203,7 @@
       }
     }
     const us = $("#userState");
-    if(us) us.textContent = u ? ("当前：" + u.name + (u.role==="admin" ? "（管理员）" : "")) : "未登录";
+    if(us) us.textContent = u ? ("当前：" + u.name + (u.role==="dev" ? "（开发者）" : (u.role==="admin" ? "（管理员）" : ""))) : "未登录";
     const ba = $("#btnAuth");
     if(ba){ ba.textContent = u ? "切换账号" : "登录 / 注册"; ba.onclick = ()=> u ? doLogout() : openAuth("login"); }
   }
@@ -1223,7 +1233,7 @@
     $("#authPin2Wrap").hidden = !reg;
     $$("#authMask .seg").forEach(b=> b.classList.toggle("on", b.dataset.seg === authMode));
     $("#authHint").innerHTML = reg
-      ? "忘记密码可以联系管理员重置"
+      ? "忘记密码可以联系开发者重置"
       : "没注册过就先点上面的“注册新账号”。";
   }
   async function doAuth(){
@@ -1234,19 +1244,19 @@
     if(authMode === "reg"){
       const pin2 = ($("#authPin2").value||"").trim();
       if(pin !== pin2){ alert("两次密码不一样，请重输。"); return; }
-      if(userByName(name)){ alert("「"+name+"」已经注册过了，直接登录；忘记密码请联系管理员重置。"); return; }
+      if(userByName(name)){ alert("「"+name+"」已经注册过了，直接登录；忘记密码请联系开发者重置。"); return; }
       const first = !(state.users||[]).length;
-      state.users.push({id:"u"+uid()+uid(), name, pin: await pinHash(pin), role: first ? "admin" : "user", off:false, created:Date.now(), u:Date.now()});
+      state.users.push({id:"u"+uid()+uid(), name, pin: await pinHash(pin), role: first ? "dev" : "user", off:false, created:Date.now(), u:Date.now()});
       if(!state.people.includes(name)) state.people.push(name);
       ME = {name}; saveSess();
-      addLog("注册", "注册账号" + (first ? "（第一位注册者，自动成为管理员）" : ""));
+      addLog("注册", "注册账号" + (first ? "（第一位注册者，自动成为开发者）" : ""));
       touchDoc();
       closeAuth(); afterAuthChange();
-      alert("注册成功，已用「"+name+"」登录。" + (first ? "\n你是第一位注册的人，自动成为管理员（设置页只有管理员能进）。" : ""));
+      alert("注册成功，已用「"+name+"」登录。" + (first ? "\n你是第一位注册的人，自动成为开发者（设置页只有开发者能进）。" : ""));
     }else{
       const u = userByName(name);
       if(!u){ alert("「"+name+"」还没注册，先点上面的“注册新账号”。"); return; }
-      if(u.off){ alert("这个账号已停用，请联系管理员。"); return; }
+      if(u.off){ alert("这个账号已停用，请联系开发者。"); return; }
       if(await pinHash(pin) !== u.pin){ alert("密码不对，请再试一次。"); return; }
       ME = {name}; saveSess();
       draft = {};
@@ -1421,7 +1431,7 @@
       const older = (newer === u) ? p : u;
       newer.name = n;
       newer.created = Math.min(newer.created||0, older.created||0) || newer.created || older.created;
-      newer.role = (p.role === "admin" || u.role === "admin") ? "admin" : "user";
+      newer.role = roleRank(p.role) >= roleRank(u.role) ? p.role : u.role;
       newer.off = !!(p.off && u.off);
       by[n] = newer;
     });
@@ -1673,7 +1683,7 @@
     }else if(PUB && me() && !isAdmin()){
       cls = "warn";
       html = '<b>这台设备还没连通共享仓库</b>' +
-        '<span class="muted">　现在录入只存在本机，别人看不到，刷新后可能被最新数据覆盖。用「在线入口」里那条很长的收藏链接打开本页，或让管理员在设置里填一次令牌。</span>';
+        '<span class="muted">　现在录入只存在本机，别人看不到，刷新后可能被最新数据覆盖。用「在线入口」里那条很长的收藏链接打开本页，或让开发者（管理员改不了这项）在设置里填一次令牌。</span>';
       btn = "怎么连";
     }else if(PUB && !me()){
       cls = "info";
@@ -1710,8 +1720,8 @@
     if(go) go.onclick = function(){
       if(ON_PREVIEW_HOST && !FOUND && !SYNC_ERR){ location.href = APP_HOME; return; }
       if(PUB && !me()){ openAuth("login"); return; }
-      if(PUB && me() && !isAdmin()){ alert("请用「门诊工作量统计-在线入口」里那条很长的收藏链接打开本页（链接里带着令牌），或者让管理员登录后在设置里填一次令牌。"); return; }
-      if(!isAdmin()){ alert("连接设置只有管理员能改：请先用管理员账号登录（第一个注册的人自动是管理员）。"); if(!me()) openAuth("login"); return; }
+      if(PUB && me() && !isAdmin()){ alert("请用「门诊工作量统计-在线入口」里那条很长的收藏链接打开本页（链接里带着令牌），或者让开发者登录后在设置里填一次令牌。"); return; }
+      if(!isDev()){ alert("连接设置只有开发者能改：请用开发者账号登录（第一个注册的人自动是开发者）。"); if(!me()) openAuth("login"); return; }
       switchTab("setting");
       if(FOUND) prefillGit(FOUND);
       const t = $("#gitToken");
@@ -1770,10 +1780,10 @@
   /* ---------- 视图切换 ---------- */
   const views = {entry:"#view-entry", day:"#view-day", month:"#view-month", year:"#view-year", setting:"#view-setting"};
   function applyRoleUI(){
-    const admin = isAdmin();
+    const dev = isDev();                       /* 设置页只给开发者看，管理员也看不到 */
     const btn = $$("#tabs button").find(b=>b.dataset.tab === "setting");
-    if(btn) btn.hidden = !admin;
-    if(!admin && state.ui.tab === "setting"){
+    if(btn) btn.hidden = !dev;
+    if(!dev && state.ui.tab === "setting"){
       state.ui.tab = "entry";
       Object.keys(views).forEach(k=>{ $(views[k]).hidden = (k!=="entry"); });
       $$("#tabs button").forEach(b=> b.classList.toggle("active", b.dataset.tab==="entry"));
@@ -1796,7 +1806,7 @@
     }
     if(gate) gate.hidden = true;
     let tab = state.ui.tab||"entry";
-    if(tab==="setting" && !isAdmin()) tab = state.ui.tab = "entry";
+    if(tab==="setting" && !isDev()) tab = state.ui.tab = "entry";
     if(!views[tab]) tab = state.ui.tab = "entry";
     Object.keys(views).forEach(k=>{ $(views[k]).hidden = (k!==tab); });
     $$("#tabs button").forEach(b=> b.classList.toggle("active", b.dataset.tab===tab));
@@ -1811,9 +1821,9 @@
   }
   function switchTab(tab){
     if(!me()){ openAuth("login"); return; }
-    if(tab === "setting" && !isAdmin()){
+    if(tab === "setting" && !isDev()){
       if(!me()) openAuth("login");
-      else alert("设置页只有管理员能进。需要改项目、人员或连接请找管理员。");
+      else alert("设置页只有开发者能进。需要改项目、人员或连接请找开发者。");
       if(state.ui.tab === "setting") return;
       tab = "entry";
     }
@@ -2064,7 +2074,7 @@
       }else if(vw){
         tip.innerHTML = '正在<b>查看 '+dayLabel(day)+'</b>（只读）。要改或补这天的数据点<b>「＋ 补录」</b>；点<b>「今天」</b>回到今天。';
       }else if(ALLM && isAdmin()){
-        tip.innerHTML = '正在<b>全科模式</b>（管理员）：表里是 '+dayLabel(day)+' <b>所有人</b>的行（名单里没注册的人也在），可以直接替他们录入或改数字，点「<b>保存</b>」后按各自姓名入账；点「只看我的」切回来。';
+        tip.innerHTML = '正在<b>全科模式</b>（管理员/开发者）：表里是 '+dayLabel(day)+' <b>所有人</b>的行（名单里没注册的人也在），可以直接替他们录入或改数字，点「<b>保存</b>」后按各自姓名入账；点「只看我的」切回来。';
       }else{
         tip.innerHTML = t0 + '<br>' + t1;
       }
@@ -2205,15 +2215,23 @@
       if(cell && !cell.querySelector(".dotw")) cell.insertAdjacentHTML("afterbegin", '<span class="dotw" title="有改动未保存"></span>');
     }
   }
-  $("#entryBody").addEventListener("click", function(e){
+  $("#entryBody").addEventListener("click", async function(e){
     if(!e.target.classList.contains("rowdel")) return;
     const u = me(); if(!u){ alert("请先登录。"); return; }
     const tr = e.target.closest("tr");
     const rec = findRec(tr); if(!rec) return;
     const other = rec.person !== u.name;
     if(other && !(ALLM && isAdmin())){ alert("只能删除你自己的记录。"); return; }
-    const tipMine = confirm("删除 " + (other ? "「"+rec.person+"」" : "") + rec.date + " 这一行？\n\n删除后不能靠「撤回」找回（撤回只退还没保存的输入），需要时请重新录一次。");
-    if(!tipMine) return;
+    const parts = scoringProjects().filter(p=> Number((rec.counts||{})[p.id]) > 0).map(p=> p.name + " " + fmt(rec.counts[p.id]));
+    const st = countsStat(rec.counts);
+    const detail = (parts.length ? parts.join("、") : "没有填数") + " · 共 " + fmt(st.n) + " 人次 / " + fmt(st.s) + " 分";
+    const ok = await askConfirm({
+      title: other ? "删除「"+rec.person+"」的这行" : "删除这一行",
+      text: "将删除 " + rec.date + " 这一行（" + detail + "）。",
+      sub: "删除后不能靠「撤回」找回，需要时请重新录一次。",
+      okText: "删除", cancelText: "取消", danger: true
+    });
+    if(!ok) return;
     addLog("删除", (other ? "代「"+rec.person+"」删除：" : "") + recSummary(rec.date, rec.counts, rec.note), rec.id);
     state.records = state.records.filter(r=>r.id!==rec.id);
     delete draft[rec.id];
@@ -3106,20 +3124,20 @@
 
   /* ---------- 账号表 & 操作日志 ---------- */
   function renderUsers(){
-    const u = me(), admin = isAdmin();
+    const u = me(), dev = isDev();
     const list = (state.users||[]).slice().sort((a,b)=>(a.created||0)-(b.created||0));
     const tb = $("#setUsers"); if(!tb) return;
     tb.innerHTML = list.length ? list.map((x,i)=>
       '<tr'+(x.off?' class="offrow"':'')+'><td class="idx">'+(i+1)+'</td>'+
       '<td><b>'+esc(x.name)+'</b>'+(u && u.name===x.name?' <span class="muted">（我）</span>':'')+'</td>'+
-      '<td>'+(x.role==="admin"?'管理员':'普通')+'</td>'+
+      '<td>'+roleName(x.role)+'</td>'+
       '<td class="num">'+tsFull(x.created)+'</td>'+
       '<td class="ops">'+
-        (admin && !x.off ? '<button class="btn mini" data-uact="pin" data-uid="'+esc(x.id)+'">重置密码</button>' : '')+
-        (admin && u && x.name!==u.name ? '<button class="btn mini" data-uact="'+(x.role==="admin"?"user":"admin")+'" data-uid="'+esc(x.id)+'">'+(x.role==="admin"?"降为普通":"设为管理员")+'</button>' : '')+
-        (admin && u && x.name!==u.name ? '<button class="btn mini danger" data-uact="'+(x.off?"on":"off")+'" data-uid="'+esc(x.id)+'">'+(x.off?"启用":"停用")+'</button>' : '')+
+        (dev && !x.off ? '<button class="btn mini" data-uact="pin" data-uid="'+esc(x.id)+'">重置密码</button>' : '')+
+        (dev && u && x.name!==u.name && x.role!=="dev" ? '<button class="btn mini" data-uact="'+(x.role==="admin"?"user":"admin")+'" data-uid="'+esc(x.id)+'">'+(x.role==="admin"?"降为普通":"设为管理员")+'</button>' : '')+
+        (dev && u && x.name!==u.name && x.role!=="dev" ? '<button class="btn mini danger" data-uact="'+(x.off?"on":"off")+'" data-uid="'+esc(x.id)+'">'+(x.off?"启用":"停用")+'</button>' : '')+
       '</td></tr>'
-    ).join("") : '<tr><td class="empty" colspan="5">还没有人注册。点右上角「登录 / 注册」先建自己的账号（第一个是管理员）。</td></tr>';
+    ).join("") : '<tr><td class="empty" colspan="5">还没有人注册。点右上角「登录 / 注册」先建自己的账号（第一个是开发者）。</td></tr>';
 
     /* 日志全部保留；表格最多列最近 800 条（再多会拖慢老电脑），全部仍可从「导出日志 CSV」拿到 */
     const allLog = (state.log||[]).slice().sort((a,b)=>(b.ts||0)-(a.ts||0));
@@ -3135,7 +3153,7 @@
   function findUser(id){ return (state.users||[]).find(x=>x.id===id); }
   $("#setUsers").addEventListener("click", async function(e){
     const b = e.target.closest("button[data-uact]"); if(!b) return;
-    if(!isAdmin()){ alert("只有管理员能管理账号。"); return; }
+    if(!isDev()){ alert("只有开发者能管理账号。"); return; }
     const x = findUser(b.dataset.uid); if(!x) return;
     const act = b.dataset.uact;
     if(act === "pin"){
@@ -3148,8 +3166,9 @@
       touchDoc(); renderUsers(); return;
     }
     if(act === "admin" || act === "user"){
+      if(x.role === "dev"){ alert("开发者不能在这里降级。"); return; }
       x.role = act; x.u = Date.now();
-      addLog("账号", (act==="admin"?"把「":"取消了「")+x.name+(act==="admin"?"」设为管理员":"」的管理员"));
+      addLog("账号", (act==="admin"?"把「":"取消了「")+x.name+(act==="admin"?"」设为管理员（可全科代录）":"」的管理员"));
       touchDoc(); renderUsers(); return;
     }
     if(act === "off" || act === "on"){
