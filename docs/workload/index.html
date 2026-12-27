@@ -49,6 +49,12 @@
   .field[hidden]{display:none}
   .modal-b .field[hidden]{display:none}
   .field label{font-size:11.5px;color:var(--muted)}
+  /* 每日录入：日期紧跟在标题右边，标签横向排列 */
+  .card-h .dfield{display:flex;align-items:center;gap:8px;margin-left:6px;padding-left:13px;border-left:1px solid #e4ecee}
+  .card-h .dfield label{font-size:12px;color:var(--muted);white-space:nowrap}
+  .card-h .dfield input[type="date"]{width:152px;height:34px;padding:5px 8px}
+  button.btn.ghost{background:#eef5f4;border-color:#d5e5e2;color:#0f7b6c;font-weight:600}
+  button.btn.ghost:hover{background:#e2efec;border-color:#c3dcd7}
   input,select,button{font-family:inherit;font-size:13.5px}
   input[type="date"],input[type="text"],input[type="number"],input[type="password"],select{
     border:1px solid var(--line);border-radius:9px;padding:7px 9px;background:#fff;color:var(--ink);outline:none}
@@ -404,10 +410,14 @@
     <div class="card">
       <div class="card-h">
         <h2>每日工作量录入</h2>
+        <div class="dfield">
+          <label id="entryDateLabel" for="entryDay">今天</label>
+          <input type="date" id="entryDay" readonly>
+        </div>
+        <button class="btn" id="backfillBtn" title="补录以前某一天">＋ 补录</button>
+        <button class="btn ghost" id="todayBtn" hidden title="回到今天的数据">今天</button>
         <div class="grow"></div>
         <div class="toolbar">
-          <div class="field"><label id="entryDateLabel">今天</label><input type="date" id="entryDay" readonly></div>
-          <button class="btn" id="backfillBtn" title="补录以前某一天">＋ 补录</button>
           <button class="btn" id="addRow">＋ 新增一行</button>
           <button class="btn" id="undoBtn" disabled title="撤回还没保存的输入">↶ 撤回</button>
           <button class="btn primary" id="saveBtn" disabled>保存</button>
@@ -1830,18 +1840,20 @@
     const dl = $("#entryDateLabel"); if(dl) dl.textContent = bf ? "补录日期" : (vw ? "查看日期" : "今天");
     const bb = $("#backfillBtn");
     if(bb){ bb.textContent = bf ? "结束补录" : "＋ 补录"; bb.classList.toggle("on", bf);
-            bb.title = bf ? "保存后回到今天" : (vw ? "改 / 补这天的数据" : "补录以前某一天"); }
+            bb.title = bf ? "改完点这里结束" : (vw ? "改 / 补这天的数据" : "补录以前某一天"); }
+    const tdb = $("#todayBtn");
+    if(tdb) tdb.hidden = (day === isoOf(new Date()));    /* 只有不在今天时才给“今天”这个快捷按钮 */
     const ar = $("#addRow"), ub = $("#undoBtn");
     if(ar) ar.classList.toggle("locked", vw);
     if(ub) ub.classList.toggle("locked", vw);
     const tip = $("#entryTip");
     if(tip){
-      const t0 = '这里只显示<b>你自己 · 今天</b>的录入，别人的数据统一到「日汇总」看。点右上角的<b>日期</b>可以翻看以前某一天（只读）；要<b>改或补</b>那天的数据，必须点<b>「＋ 补录」</b>进去。';
+      const t0 = '这里只显示<b>你自己 · 今天</b>的录入，别人的数据统一到「日汇总」看。点标题右边的<b>日期</b>可以翻看以前某一天（只读）；要<b>改或补</b>那天的数据，必须点<b>「＋ 补录」</b>进去。';
       const t1 = '数字填好后点「<b>保存</b>」才算真正录入；填错了点「撤回」——只逐字撤销<b>还没保存</b>的输入，已保存的记录不会被撤回。<b>同一个人同一天只有一条记录</b>，那天已有记录就在那行里改数量。';
       if(bf){
-        tip.innerHTML = '正在<b>补录 '+dayLabel(day)+'</b>（可编辑）。有记录的日子在小月历里带个小圆点。改完点「<b>保存</b>」才入账，然后点「结束补录」回到今天；不想留的改动点「撤回」退掉。';
+        tip.innerHTML = '正在<b>补录 '+dayLabel(day)+'</b>（可编辑）。改完点「<b>保存</b>」才入账；点「结束补录」后停在这天的只读视图，随时点「今天」回去。';
       }else if(vw){
-        tip.innerHTML = '正在<b>查看 '+dayLabel(day)+'</b>：这里只是<b>只读</b>展示。要修改或补这天的数据，点<b>「＋ 补录」</b>，会直接以这天进入补录状态；点日期选回今天即可退出查看。';
+        tip.innerHTML = '正在<b>查看 '+dayLabel(day)+'</b>（只读）。要改或补这天的数据点<b>「＋ 补录」</b>；点<b>「今天」</b>回到今天。';
       }else{
         tip.innerHTML = t0 + '<br>' + t1;
       }
@@ -2034,20 +2046,19 @@
           const lb = dayLabel(((d && d.date) || (r && r.date) || ""));
           if(lb && days.indexOf(lb) < 0) days.push(lb);
         });
-        const ok = confirm("还有 "+ids.length+" 行改动没保存"+(days.length ? "（"+days.join("、")+"）" : "")+"。\n\n"+
-          "点「确定」＝先保存，再回到今天\n"+
-          "点「取消」＝先留在这天，把改动处理掉（点「保存」才生效；不想留就点「撤回」撤掉）");
-        if(!ok){ showToast("这些改动还没生效：点「保存」才入账，不想留就点「撤回」"); return; }
+        const ok = confirm("还有 "+ids.length+" 行改动没保存"+(days.length ? "（"+days.join("、")+"）" : "")+"。\n先保存再结束补录？");
+        if(!ok){ showToast("改动还没生效：点「保存」入账，或点「撤回」撤掉"); return; }
         doSave();
         if(Object.keys(draft).length){ return; }   /* 保存被拦下（同日重复等），先留在补录态 */
       }
       const dropped = dropFreshEmpty();            /* 点了「记一笔」却没填数的空行，不留痕 */
+      const keep = entryDayStr();
       BF = false;
-      VIEW = false;
-      state.ui.entryDay = isoOf(new Date());
+      VIEW = (keep !== isoOf(new Date()));         /* 结束补录后停在这天的只读视图，不跳回今天 */
+      state.ui.entryDay = keep;
       if(!ONLINE) saveLocal();
       renderEntry();
-      showToast(dropped ? "已回到今天（没填数的空行没有留下）" : "已回到今天");
+      showToast(dropped ? "已结束补录（空行已丢弃）" : "已结束补录");
       return;
     }
     /* 正在看某一天：点补录就直接以那天进入可编辑的补录态 */
@@ -2075,6 +2086,23 @@
       renderEntry();
       showToast("补录 "+dayLabel(ds)+"，填完记得点保存");
     }});
+  });
+  /* 快捷回今天：正在看别的日子或在补录时，一点就回到今天的数据 */
+  $("#todayBtn").addEventListener("click", function(){
+    if(!BF && !VIEW && entryDayStr() === isoOf(new Date())) return;
+    if(BF && draftCount()){
+      const ok = confirm("还有 "+draftCount()+" 行改动没保存。\n先保存再回今天？");
+      if(!ok){ showToast("改动还没生效：点「保存」入账，或点「撤回」撤掉"); return; }
+      doSave();
+      if(draftCount()) return;
+    }
+    dropFreshEmpty();
+    BF = false;
+    VIEW = false;
+    state.ui.entryDay = isoOf(new Date());
+    if(!ONLINE) saveLocal();
+    renderEntry();
+    showToast("已回到今天");
   });
   /* 同一个人同一天只留一条记录：已经有了就把他带到那天去改，不再新开一行 */
   function mineOn(d, name){
