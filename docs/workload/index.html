@@ -1026,6 +1026,7 @@
     saveUndoDump();
     if(!ONLINE) saveLocal();
     if(n) inputUndo = [];            // 保存后这些输入已入账，逐格撤回的历史清掉
+    if(n) dropFreshEmpty();          // 顺手丢掉“点了记一笔却没填数”的空行，别在表里留一天
     renderEntry();
     if(n) showToast("保存成功" + (n>1 ? "（"+n+" 行）" : ""));
     if(blocked.length) alert("同一个人同一天只有一条记录，" + blocked.join("、") + " 那天你已经有一行了，\n这些改动没有保存，请切到那天直接改那一行。");
@@ -1648,6 +1649,8 @@
       VIEW = false;
       state.ui.entryDay = isoOf(new Date());
     }
+    /* 离开每日录入：点了「记一笔」却没填数的空行不要留着 */
+    if(state.ui.tab === "entry" && tab !== "entry") dropFreshEmpty();
     state.ui.tab = tab;
     if(!ONLINE) saveLocal();
     Object.keys(views).forEach(k=>{ $(views[k]).hidden = (k!==tab); });
@@ -1738,7 +1741,28 @@
     if(day){ dpPick(day.dataset.d); return; }
   });
 
-  /* ---------- 每日录入 ---------- */
+  /* 本次点「记一笔」新建、还没填任何数的行（只记 id）。离开那天/结束补录时如果还是空的，
+     就直接丢掉——空占位不该在表格里留下“那一天的一行”。 */
+  let freshIds = [];
+  function dropFreshEmpty(){
+    let n = 0;
+    freshIds = freshIds.filter(id=>{
+      const r = state.records.find(x=>x.id===id);
+      if(!r) return false;
+      const d = draft[id];
+      const hasVal = (d ? recCount(d) : 0) > 0 || recCount(r) > 0;
+      const hasNote = String((d && d.note) || r.note || "").trim() !== "";
+      if(hasVal || hasNote) return false;          /* 填过东西就当正常记录留着 */
+      state.records = state.records.filter(x=>x.id!==id);
+      delete draft[id];
+      if(ONLINE) sync.send("DELETE","api/record?id="+encodeURIComponent(id));
+      n++;
+      return false;
+    });
+    if(n && !ONLINE) saveLocal();
+    return n;
+  }
+  /* 每日录入 ---------- */
   function entryDayStr(){
     const v = state.ui.entryDay;
     return /^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? v : isoOf(new Date());
@@ -1962,6 +1986,7 @@
     addLog("删除", recSummary(rec.date, rec.counts, rec.note), rec.id);
     state.records = state.records.filter(r=>r.id!==rec.id);
     delete draft[rec.id];
+    freshIds = freshIds.filter(x=>x!==rec.id);
     if(ONLINE) sync.send("DELETE","api/record?id="+encodeURIComponent(rec.id));
     else saveLocal();
     renderEntry();
@@ -1969,8 +1994,10 @@
   $("#entryDay").addEventListener("change", function(){
     const today = isoOf(new Date());
     const want = /^\d{4}-\d{2}-\d{2}$/.test(this.value) ? this.value : today;
+    const leaving = want !== entryDayStr();      /* 真的换了日子才清理空行 */
     if(BF){
       /* 补录态：换要补的那天（仍可改） */
+      if(leaving) dropFreshEmpty();
       state.ui.entryDay = want;
     }else if(want === today){
       /* 选回今天：退出查看，回到可编辑的今天 */
@@ -1984,6 +2011,7 @@
         doSave();
         if(draftCount()){ this.value = entryDayStr(); return; }
       }
+      if(leaving) dropFreshEmpty();              /* 点了「记一笔」没填数的空行，翻走就别留着 */
       VIEW = true;
       state.ui.entryDay = want;
     }
@@ -2013,12 +2041,13 @@
         doSave();
         if(Object.keys(draft).length){ return; }   /* 保存被拦下（同日重复等），先留在补录态 */
       }
+      const dropped = dropFreshEmpty();            /* 点了「记一笔」却没填数的空行，不留痕 */
       BF = false;
       VIEW = false;
       state.ui.entryDay = isoOf(new Date());
       if(!ONLINE) saveLocal();
       renderEntry();
-      showToast("已回到今天");
+      showToast(dropped ? "已回到今天（没填数的空行没有留下）" : "已回到今天");
       return;
     }
     /* 正在看某一天：点补录就直接以那天进入可编辑的补录态 */
@@ -2038,6 +2067,7 @@
     }
     if(!$("#dpPop").hidden){ dpClose(); return; }
     dpOpen(this, {cur: entryDayStr(), onPick: function(ds){
+      if(ds !== entryDayStr()) dropFreshEmpty();     /* 换到别的日子：原来那条没填数的空行别带走 */
       BF = true;
       VIEW = false;
       state.ui.entryDay = ds;
@@ -2069,6 +2099,7 @@
     }
     const rec = {id:uid()+uid(), date:d, person:u.name, counts:{}, note:"", u:Date.now()};
     state.records.push(rec);
+    freshIds.push(rec.id);            /* 记下来：这条还没填数，离开这天时若仍空的就丢掉 */
     state.ui.entryDay = d;
     pushRecord(rec); renderEntry();
   });
