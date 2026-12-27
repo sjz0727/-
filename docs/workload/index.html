@@ -254,8 +254,8 @@
   #entryTable thead th{padding:10px 8px}
   #entryTable tbody td{height:54px}
   /* 日期 + 姓名 合起来当“一块身份牌”：日期列收窄、左对齐，中间不再留一条空 */
-  #entryTable th.sticky1,#entryTable td.sticky1{width:78px;text-align:center;box-shadow:none}
-  #entryTable th.sticky2,#entryTable td.sticky2{left:78px;width:128px;text-align:left;padding-left:12px}
+  #entryTable th.sticky1,#entryTable td.sticky1{width:72px;text-align:center;box-shadow:none}
+  #entryTable th.sticky2,#entryTable td.sticky2{left:72px;width:88px;text-align:left;padding-left:12px}
   #entryTable thead th.sticky2{text-align:left;padding-left:12px}
   #entryTable td.sticky1 .dval{display:block;font-size:13px;font-weight:700;color:#0a4a45;line-height:1.15;letter-spacing:.2px}
   #entryTable td.sticky1 .dwd{display:block;font-size:10.5px;color:#9aa8b4;line-height:1.25;margin-top:1px}
@@ -271,9 +271,11 @@
   }
   #entryTable tbody td.num{font-size:14px}
   /* 每日录入：表下的「当天合计」条（左边：哪天/几个项目/几个人的小标签，右边：人次·分值两个大数字） */
-  .esum{display:flex;align-items:center;gap:24px;padding:13px 20px 14px;border-top:1px solid var(--line);background:#fbfefd}
+  .esum{display:flex;align-items:center;gap:22px;padding:13px 20px 14px;border-top:1px solid var(--line);background:#fbfefd}
   .esum-l{flex:1 1 auto;min-width:0}
+  .esum-row{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
   .esum-t{display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-size:12.5px;color:#5f807b;margin-bottom:10px}
+  .esum-row .esum-t{margin-bottom:0}
   .esum-t .k{font-size:11px;font-weight:800;color:#0a5c53;background:#e6f3ef;border:1px solid #cfe4df;border-radius:6px;padding:3px 8px;letter-spacing:.8px}
   .esum-t b{font-size:13.5px;color:#0a3a37;font-weight:800}
   .esum-t i{font-style:normal;color:#cfdae0}
@@ -283,11 +285,30 @@
   .chip b{font-weight:800;font-size:13px;color:var(--brand-d);font-variant-numeric:tabular-nums}
   .chip.mut{background:#f8fafb;border-color:#e9eff4;color:#8a99a8}
   .esum-r{flex:0 0 auto;display:flex;align-items:center}
-  .esum-r .er{display:flex;align-items:baseline;gap:6px;padding:0 22px;border-left:1px solid #e6f0ee}
+  .esum-row .esum-r{padding-left:4px}
+  .esum-r .er{display:flex;align-items:baseline;gap:6px;padding:0 20px;border-left:1px solid #e6f0ee}
   .esum-r .er:first-child{border-left:0;padding-left:0}
-  .esum-r .er b{font-size:28px;font-weight:800;color:#07524d;line-height:1;font-variant-numeric:tabular-nums}
+  .esum-r .er b{font-size:26px;font-weight:800;color:#07524d;line-height:1;font-variant-numeric:tabular-nums}
   .esum-r .er span{font-size:11.5px;color:#8a99a8}
   .esum-r .er.zero b{color:#cddae0}
+  /* 「最近 7 天」卡：一天一格，柱 + 日期星期 + 人次 */
+  .wkbody{padding:16px 18px 18px}
+  .wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}
+  .wk-c{display:flex;flex-direction:column;gap:7px;min-width:0;background:#fbfdfd;border:1px solid #eef4f3;border-radius:12px;padding:10px 8px 9px}
+  .wk-c.now{background:#f1faf7;border-color:#bfe2d9}
+  .wk-plot{height:132px;position:relative;display:flex;align-items:flex-end;justify-content:center}
+  .wk-plot .bar{width:100%;max-width:44px;border-radius:7px 7px 2px 2px;background:linear-gradient(180deg,#a9ded1,#5cb3a1)}
+  .wk-c.zero .wk-plot .bar{background:#eaf1f2}
+  .wk-c.now .wk-plot .bar{background:linear-gradient(180deg,#6fbdab,#0f7b6c)}
+  .wk-plot .v{position:absolute;left:0;right:0;text-align:center;font-size:11px;font-weight:800;color:#5f807b;font-variant-numeric:tabular-nums}
+  .wk-plot .v.hide{visibility:hidden}
+  .wk-d{display:flex;align-items:baseline;gap:5px;justify-content:center;font-size:12.5px;color:#4a6b66}
+  .wk-d b{font-weight:800;color:#0a3a37;font-variant-numeric:tabular-nums}
+  .wk-d span{font-size:10.5px;color:#9aa8b4}
+  .wk-d span.we{color:#c3ced6}
+  .wk-c.today .wk-d b{color:#8a5a00}
+  .wk-n{text-align:center;font-size:10.5px;color:#9aa8b4}
+  .wk-c.now .wk-n{color:#5f807b;font-weight:700}
   #view-entry{display:flex;flex-direction:column;min-height:0}
   #view-entry .card{display:flex;flex-direction:column}
   /* 图表卡（日 / 月 / 年汇总共用）：左边柱状图 + 右边横条排行，高度固定，不随内容乱跑 */
@@ -329,10 +350,13 @@
     #entryStats .stat:nth-child(3){border-left:0}
     #entryStats .stat:nth-child(n+3){border-top:1px solid #e8f1ef}
     .esum{padding:12px 14px;gap:14px}
+    .esum-row{gap:12px}
     .esum-r .er{padding:0 14px}
     .esum-r .er b{font-size:22px}
     .chartbody{grid-template-columns:1fr;gap:14px}
     .chartbody .mb-top{height:180px}
+    .wk{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .wk-plot{height:92px}
     .pb{display:none}
     .mb-chart{gap:3px}
   }
@@ -564,6 +588,16 @@
       </div>
       <div class="esum" id="entrySum"></div>
       <div class="tip small" id="entryTip" hidden></div>
+    </div>
+
+    <div class="card chartcard" id="entryWeekCard">
+      <div class="card-h">
+        <h2>最近 7 天</h2>
+        <span class="badge" id="wkBadge"></span>
+        <div class="grow"></div>
+        <span class="muted" id="wkNote"></span>
+      </div>
+      <div class="wkbody" id="wkBody"></div>
     </div>
   </section>
 
@@ -1213,7 +1247,7 @@
     }
     syncSaveBtn();
     if(typeof renderEntrySummary === "function"){
-      updateEntryStats(); renderEntrySummary(); refreshLastVals();
+      updateEntryStats(); renderEntrySummary(); renderEntryWeek(); refreshLastVals();
     }
     return true;
   }
@@ -2212,7 +2246,7 @@
     }
 
     const ps = enabledProjects();
-    let h = '<th class="sticky1" style="width:78px">日期</th><th class="sticky2" style="width:128px">姓名</th>';
+    let h = '<th class="sticky1" style="width:72px">日期</th><th class="sticky2" style="width:88px">姓名</th>';
     ps.forEach(p=> h += '<th title="'+esc(p.name)+" "+scoreOf(p)+'分">'+esc(p.name)+'<br><span style="font-weight:400;color:#7b8a99;font-size:11px">'+scoreOf(p)+'分</span></th>');
     h += '<th style="width:42px"></th>';
     $("#entryHead").innerHTML = h;
@@ -2248,7 +2282,7 @@
     }else{
       body.innerHTML = rows.map(r=>rowHtml(r,ps,people,meNow,ro)).join("");
     }
-    updateEntryStats(); renderEntrySummary(); refreshLastVals(); syncSaveBtn();
+    updateEntryStats(); renderEntrySummary(); renderEntryWeek(); refreshLastVals(); syncSaveBtn();
   }
   /* 重新渲染后记一遍每个格子当前的值，撤回时据此逐格往回退 */
   function refreshLastVals(){
@@ -2323,25 +2357,84 @@
     });
     return {n:n, s:Math.round(s*100)/100, filled:filled, rows:trs.length, byName:byName};
   }
-  /* 表下的「当天合计」条：左边小标签（哪天 · 几个项目 · 几个人），右边人次/分值两个大数字 */
+  /* 表下的「当天合计」条：第一行 小标签（哪天 · 几个项目 · 几个人）+ 紧跟着人次/分值，
+     第二行按项目的小胶囊；数字不再甩到最右边，免得中间空一大截 */
   function renderEntrySummary(){
     const box = $("#entrySum"); if(!box) return;
     const st = entryDomStats();
     const day = state.ui.entryDay || isoOf(new Date());
-    const adminAll = ALLM && !!isAdmin();
     const chips = Object.keys(st.byName).map(k=> '<span class="chip">'+esc(k)+' <b>'+fmt(st.byName[k])+'</b></span>');
     const meta = ['<b>'+dayLabel(day)+'</b>'];
     if(st.n) meta.push('<span>'+chips.length+' 个项目</span>');
     if(st.rows>1) meta.push('<span>'+st.filled+' / '+st.rows+' 人已填</span>');
     box.innerHTML = '<div class="esum-l">'+
-        '<div class="esum-t"><span class="k">当天合计</span>'+
-          meta.join('<i>·</i>')+(st.n?'':'<span>还没有录入</span>')+'</div>'+
+        '<div class="esum-row">'+
+          '<div class="esum-t"><span class="k">当天合计</span>'+
+            meta.join('<i>·</i>')+(st.n?'':'<span>还没有录入</span>')+'</div>'+
+          '<div class="esum-r">'+
+            '<div class="er'+(st.n?"":" zero")+'"><b>'+(st.n?fmt(st.n):"0")+'</b><span>人次</span></div>'+
+            '<div class="er'+(st.s?"":" zero")+'"><b>'+(st.s?fmt(st.s):"0")+'</b><span>分值</span></div>'+
+          '</div>'+
+        '</div>'+
         '<div class="esum-chips">'+(chips.length ? chips.join("")
-          : '<span class="chip mut">'+(st.rows?"在格子里填数字，这里跟着变":"这天还没有录入")+'</span>')+'</div></div>'+
-      '<div class="esum-r">'+
-        '<div class="er'+(st.n?"":" zero")+'"><b>'+(st.n?fmt(st.n):"0")+'</b><span>人次</span></div>'+
-        '<div class="er'+(st.s?"":" zero")+'"><b>'+(st.s?fmt(st.s):"0")+'</b><span>分值</span></div>'+
+          : '<span class="chip mut">'+(st.rows?"在格子里填数字，这里跟着变":"这天还没有录入")+'</span>')+'</div>'+
       '</div>';
+  }
+  /* 「最近 7 天」：以当前录入的那天为终点，往前 7 天，一天一格（分值柱 + 日期星期 + 人次） */
+  function renderEntryWeek(){
+    const body = $("#wkBody"); if(!body) return;
+    const day = entryDayStr();
+    const adminAll = ALLM && !!isAdmin();
+    const meNow = me();
+    const today = isoOf(new Date());
+    const days = [];
+    for(let i=6;i>=0;i--){
+      const d = new Date(day+"T00:00:00");
+      d.setDate(d.getDate()-i);
+      days.push(isoOf(d));
+    }
+    const per = {};
+    state.records.forEach(r=>{
+      const ds = String(r.date);
+      if(days.indexOf(ds) < 0) return;
+      if(!adminAll && (!meNow || r.person !== meNow.name)) return;
+      const c = (draft[r.id] || r).counts || {};
+      let n=0, s=0;
+      scoringProjects().forEach(p=>{
+        const v = Number(c[p.id])||0; if(!v) return;
+        n += v; s += v*scoreOf(p);
+      });
+      if(!n) return;
+      const o = per[ds] || (per[ds] = {n:0, s:0});
+      o.n += n; o.s += s;
+    });
+    let maxS = 1;
+    Object.keys(per).forEach(k=>{ if(per[k].s > maxS) maxS = per[k].s; });
+    let totN = 0, totS = 0, filled = 0;
+    const cells = days.map(ds=>{
+      const o = per[ds] || {n:0, s:0};
+      const sv = Math.round(o.s*100)/100;
+      totN += o.n; totS += sv; if(sv>0) filled++;
+      const h = sv>0 ? Math.max(8, Math.round(100*sv/maxS)) : 2;
+      const wd = wdOf(ds);
+      const wkend = (wd === "周六" || wd === "周日");
+      const isNow = ds === day;
+      return '<div class="wk-c'+(sv>0?"":" zero")+(isNow?" now":"")+(ds===today?" today":"")+'"'+
+          ' title="'+dayLabel(ds)+" "+wd+"："+(sv>0?(fmt(sv)+" 分 / "+fmt(o.n)+" 人次"):"没记录")+'">'+
+        '<div class="wk-plot">'+
+          '<div class="v'+(sv>0?"":" hide")+'" style="bottom:calc('+h+'% + 4px)">'+(sv>0?fmt(sv):"")+'</div>'+
+          '<i class="bar" style="height:'+h+'%"></i>'+
+        '</div>'+
+        '<div class="wk-d"><b>'+Number(ds.slice(5,7))+"/"+Number(ds.slice(8,10))+'</b>'+
+          '<span'+(wkend?' class="we"':'')+'>'+wd+'</span></div>'+
+        '<div class="wk-n">'+(o.n ? (fmt(o.n)+" 人次") : "—")+'</div>'+
+      '</div>';
+    }).join("");
+    body.innerHTML = '<div class="wk">'+cells+'</div>';
+    const bd = $("#wkBadge");
+    if(bd) bd.textContent = filled ? (fmt(Math.round(totS*100)/100)+" 分 · "+fmt(totN)+" 人次") : "这 7 天还没有记录";
+    const nt = $("#wkNote");
+    if(nt) nt.textContent = adminAll ? "全科合计" : (meNow ? ("只算 "+meNow.name) : "");
   }
   /* ---------- 汇总页通用图表卡：左边柱状图（含日均虚线），右边横条排行 ---------- */
   /* opt: {cols:[{label,v,now,fut,we,title}], avgLabel, side:{项目名:人次}, sideTitle, empty} */
@@ -2529,7 +2622,7 @@
       lastVals[key] = e.target.value;
       d.note = e.target.value; markDirty(tr);
     }
-    renderEntrySummary();
+    renderEntrySummary(); renderEntryWeek();
     syncSaveBtn();
   });
   /* 行内日期是只读的：换日子只有「补录」一个入口，避免把当天数据改到别的日期上 */
@@ -2983,7 +3076,7 @@
     const r2 = v=>Math.round(v*100)/100;
     /* 表头：日期 |（人员）| 每个治疗项目一列（显示到项目人次） | 人次 | 分值 */
     let head = '<th class="sticky1" style="width:112px">日期</th>';
-    if(withPerson) head += '<th class="sticky2" style="width:150px">人员</th>';
+    if(withPerson) head += '<th class="sticky2" style="width:88px">人员</th>';
     ps.forEach(p=> head += '<th class="projth" title="'+esc(p.name)+"（"+scoreOf(p)+' 分/人次）">'+esc(p.name)+'<br><span class="thsub">'+scoreOf(p)+'分</span></th>');
     head += '<th style="width:62px">人次</th><th class="colscore" style="width:74px">分值</th>';
     $("#dayHead").innerHTML = head;
