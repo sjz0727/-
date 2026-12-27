@@ -104,8 +104,10 @@
   /* 日汇总：格子留白更宽松，不再挤在一起 */
   #dayTable th,#dayTable td{padding:4px 8px}
   #dayTable thead th{padding:10px 8px;font-size:12.5px}
-  #dayTable tbody td{height:42px;font-size:13.5px}
+  #dayTable tbody td{height:38px;font-size:13.5px}
   #dayTable tbody td.sticky1{font-weight:600;padding-left:12px}
+  #dayTable .thsub{font-weight:400;color:#7b8a99;font-size:11px}
+  #dayTable .wd{color:#8a99a8;font-size:11.5px;margin-left:5px;font-weight:400}
 
   .stats{display:flex;gap:10px;flex-wrap:wrap;padding:12px 16px;background:#fbfdfd;border-bottom:1px solid var(--line)}
   .stat{background:#fff;border:1px solid var(--line);border-radius:11px;padding:8px 14px;min-width:112px}
@@ -119,6 +121,7 @@
   .setting-table input.unit{width:74px;text-align:center}
   .setting-table input.score{width:68px;text-align:center}
   .setting-table input.group{width:110px;text-align:center}
+  .setting-table select.group{width:110px;text-align:center;text-align-last:center;padding:6px 6px}
   .setting-table td.idx{color:var(--muted);font-size:12px;width:38px}
   .setting-table td.ops{white-space:nowrap;text-align:center}
   .setting-table td.ops .btn{margin:0 2px}
@@ -340,7 +343,7 @@
           <tfoot><tr id="dayFoot"></tr></tfoot>
         </table>
       </div>
-      <div class="tip">一个人一行、一天一列。默认只列有记录的日子，勾选右上「显示全月每一天」可看整月。每格是该人当天的得分；最后两列是这个人本月的人次和得分；最后一行为当天全科合计。</div>
+      <div class="tip">一行一天、一列一个人。左边是日期（带星期），中间每人一格是当天得分，右边两列是当天全科的「当日人次 / 当日得分」；最后一行为「全月合计」，给出每个人整月的得分和全月总数。默认只列有记录的日子，勾「显示全月每一天」看整月——表格只往下延伸，不用左右拖。</div>
     </div>
   </section>
 
@@ -506,7 +509,7 @@
         <input type="text" id="authName" list="authNames">
         <datalist id="authNames"></datalist>
       </div>
-      <div class="field"><label>密码（4–20 位，字母、数字、符号都行）</label>
+      <div class="field"><label>密码</label>
         <input type="password" id="authPin" maxlength="20">
       </div>
       <div class="field" id="authPin2Wrap" hidden><label>再输一次密码</label>
@@ -1316,8 +1319,8 @@
     }else if(PUB && !me()){
       cls = "info";
       html = '<b>只读浏览：正在看仓库里的最新数据</b>' +
-        '<span class="muted">　每 20 秒自动刷新。要录入自己的数据，点右上角登录 / 注册。</span>';
-      btn = "登录 / 注册";
+        '<span class="muted">　每 20 秒自动刷新。要录入自己的数据，点右上角“登录 / 注册”。</span>';
+      btn = "";                      // 右上角已有「登录 / 注册」，这里不再重复放按钮
     }else if(FOUND && isAdmin()){
       cls = "warn";
       html = '<b>已找到共享仓库 ' + esc(FOUND.owner + "/" + FOUND.repo) + '（分支 ' + esc(FOUND.branch||"main") + '）</b>' +
@@ -1331,9 +1334,10 @@
       return;
     }
     bar.className = "netbar " + cls;
+    const goTxt = (ON_PREVIEW_HOST && !FOUND && !SYNC_ERR ? "打开正式入口" : btn);
     bar.innerHTML = '<span class="grow">' + html + '</span>' +
-      '<button class="btn mini" id="netBarGo">' + (ON_PREVIEW_HOST && !FOUND && !SYNC_ERR ? "打开正式入口" : btn) + '</button>' +
-      (PUB && !isAdmin() ? '<button class="btn mini" id="netBarReload">刷新</button>' : '') +
+      (goTxt ? '<button class="btn mini" id="netBarGo">' + goTxt + '</button>' : '') +
+      (PUB && !me() ? '<button class="btn mini" id="netBarReload">刷新</button>' : '') +
       (retry ? '<button class="btn mini" id="netBarRetry">重试连接</button>' : '');
     bar.hidden = false;
     const rl = $("#netBarReload");
@@ -1775,7 +1779,7 @@
     download("工作量明细_"+name+"_"+M.y+"-"+String(M.m).padStart(2,"0")+".csv", "\ufeff"+lines.join("\r\n"));
   });
 
-  /* ---------- 按日汇总（人员为行、日期为列，跟月度表一个读法） ---------- */
+  /* ---------- 按日汇总（一行一天、一列一个人：全月 31 天也只往下滚，不用左右拖） ---------- */
   function renderDay(){
     const now = new Date();
     const y = Number(state.ui.year)||now.getFullYear();
@@ -1789,49 +1793,55 @@
     const showAllDays = !!state.ui.dayAll;
     $("#dayAll").checked = showAllDays;
 
-    /* 列＝日期：默认只留有记录的那几天 */
-    const cols = [];
+    /* 要列出的日期：默认只列有记录的那几天 */
+    const WD = ["周日","周一","周二","周三","周四","周五","周六"];
+    const rowsDay = [];
     for(let d=1; d<=daysInMonth; d++){
       const ds = y+"-"+String(m).padStart(2,"0")+"-"+String(d).padStart(2,"0");
       if(!showAllDays && !recs.some(r=>r.date===ds)) continue;
-      cols.push({d, ds});
+      rowsDay.push({d, ds, wd: WD[new Date(y, m-1, d).getDay()]});
     }
 
-    if(!cols.length){
-      $("#dayHead").innerHTML = '<th class="sticky1" style="width:110px">姓名</th><th class="colscore" style="width:104px">本月得分</th>';
+    if(!rowsDay.length){
+      $("#dayHead").innerHTML = '<th class="sticky1" style="width:118px">日期</th><th class="colscore" style="width:110px">当日得分</th>';
       $("#dayBody").innerHTML = '<tr><td class="empty" colspan="2">这个月还没有记录。</td></tr>';
       $("#dayFoot").innerHTML = "";
       renderDayStats(y, m);
       return;
     }
 
-    let head = '<th class="sticky1" style="width:110px">姓名</th>';
-    cols.forEach(o=> head += '<th style="width:72px">'+o.d+'日</th>');
-    head += '<th style="width:96px">本月人次</th><th class="colscore" style="width:104px">本月得分</th><th class="pad"></th>';
+    const r2 = v=>Math.round(v*100)/100;
+    /* 每人本月合计，写在姓名下面当小字 */
+    const personTotal = people.map(p=> r2(recs.filter(r=>r.person===p).reduce((s,r)=>s+recScore(r),0)));
+    let head = '<th class="sticky1" style="width:118px">日期</th>';
+    people.forEach((p,pi)=>{
+      head += '<th style="width:88px">'+esc(p)+'<br><span class="thsub">本月 '+fmt(personTotal[pi])+' 分</span></th>';
+    });
+    head += '<th style="width:92px">当日人次</th><th class="colscore" style="width:104px">当日得分</th>';
     $("#dayHead").innerHTML = head;
 
     let grandSc = 0, grandCnt = 0;
-    const colTotals = cols.map(()=>0);
-    const body = people.map(person=>{
-      let cnt = 0, total = 0;
-      const cells = cols.map((o,ci)=>{
-        const mine = recs.filter(r=>r.person===person && r.date===o.ds);
+    const perPerson = people.map(()=>0);
+    const body = rowsDay.map(o=>{
+      let daySc = 0, dayCnt = 0;
+      const cells = people.map((p,pi)=>{
+        const mine = recs.filter(r=>r.person===p && r.date===o.ds);
         const sc = mine.reduce((s,r)=> s+recScore(r),0);
         const cn = mine.reduce((s,r)=> s+recCount(r),0);
-        if(sc || cn){ cnt += cn; total += sc; colTotals[ci] += sc; }
-        return '<td class="num">'+(sc?fmt(Math.round(sc*100)/100):"")+'</td>';
+        daySc += sc; dayCnt += cn; perPerson[pi] += sc;
+        return '<td class="num">'+(sc?fmt(r2(sc)):"")+'</td>';
       }).join("");
-      total = Math.round(total*100)/100;
-      grandSc += total; grandCnt += cnt;
-      return '<tr><td class="sticky1">'+esc(person)+'</td>'+cells+
-        '<td class="num">'+(cnt?fmt(cnt):"")+'</td><td class="num score">'+(total?fmt(total):"")+'</td><td class="pad"></td></tr>';
+      grandSc += daySc; grandCnt += dayCnt;
+      return '<tr><td class="sticky1"><b>'+o.d+'日</b><span class="wd">'+o.wd+'</span></td>'+cells+
+        '<td class="num">'+(dayCnt?fmt(dayCnt):"")+'</td>'+
+        '<td class="num score">'+(daySc?fmt(r2(daySc)):"")+'</td></tr>';
     }).join("");
     $("#dayBody").innerHTML = body;
 
-    $("#dayFoot").innerHTML = '<td class="sticky1">当日合计</td>'+
-      colTotals.map(v=>'<td class="num">'+(v?fmt(Math.round(v*100)/100):"")+'</td>').join("")+
+    $("#dayFoot").innerHTML = '<td class="sticky1">全月合计</td>'+
+      perPerson.map((v,pi)=>'<td class="num score">'+(v?fmt(r2(v)):"")+'</td>').join("")+
       '<td class="num">'+(grandCnt?fmt(grandCnt):"")+'</td>'+
-      '<td class="num score">'+(grandSc?fmt(Math.round(grandSc*100)/100):"")+'</td><td class="pad"></td>';
+      '<td class="num score">'+(grandSc?fmt(r2(grandSc)):"")+'</td>';
     renderDayStats(y, m);
   }
   /* 日汇总顶部四个数字，一眼看全月 */
@@ -2006,11 +2016,18 @@
   }
   function renderSetting(){
     const pj = state.projects;
+    const groupOpts = function(cur){
+      const gs = (state.groups||[]).slice();
+      let h = gs.map(g=>'<option value="'+esc(g)+'"'+(g===cur?" selected":"")+'>'+esc(g)+'</option>').join("");
+      if(cur && gs.indexOf(cur)<0) h += '<option value="'+esc(cur)+'" selected>'+esc(cur)+'</option>';
+      if(!cur) h = '<option value="" selected>未分类</option>' + h;
+      return h;
+    };
     $("#setProjects").innerHTML = pj.length ? pj.map((p,i)=>
       '<tr'+(p.off?' class="offrow"':'')+'><td class="idx">'+(i+1)+'</td>'+
       '<td><input class="name" data-i="'+i+'" data-k="name" value="'+esc(p.name)+'" placeholder="未启用（留空即可）"></td>'+
       '<td><input class="score" type="number" min="0" step="0.5" data-i="'+i+'" data-k="score" value="'+esc(p.score)+'" placeholder="0"></td>'+
-      '<td><input class="group" list="groupList" data-i="'+i+'" data-k="group" value="'+esc(p.group)+'" placeholder="'+esc(state.groups[0]||"中医")+'"></td>'+
+      '<td><select class="group" data-i="'+i+'" data-k="group" title="选这一项算哪个分类">'+groupOpts(p.group)+'</select></td>'+
       '<td class="ops">'+
         (p.off
           ? '<button class="btn mini" data-act="on" data-i="'+i+'">启用</button>'
@@ -2105,7 +2122,7 @@
   });
   let projTimer = null;
   $("#setProjects").addEventListener("change", function(e){
-    const inp = e.target.closest("input"); if(!inp) return;
+    const inp = e.target.closest("input,select"); if(!inp) return;
     const i = Number(inp.dataset.i), k = inp.dataset.k;
     if(!state.projects[i]) return;
     let v = inp.value;
