@@ -19,7 +19,7 @@
     font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans SC","Segoe UI",sans-serif;
     font-size:14px; line-height:1.5; -webkit-font-smoothing:antialiased;
   }
-  .app{max-width:1360px; margin:0 auto; padding:18px 18px 40px}
+  .app{max-width:1360px; margin:0 auto; padding:18px 18px 40px; display:flex; flex-direction:column; min-height:100vh}
 
   .topbar{
     background:linear-gradient(120deg,#0b4f4f 0%,#0d6e6e 55%,#128383 100%);
@@ -243,6 +243,65 @@
   .stat{background:#fff;border:1px solid var(--line);border-radius:11px;padding:8px 14px;min-width:112px}
   .stat b{display:block;font-size:19px;font-weight:700;color:var(--brand-d);font-variant-numeric:tabular-nums}
   .stat span{font-size:11.5px;color:var(--muted)}
+  /* ---------- 每日录入：整条指标带（4 段铺满，不再挤在左边） ---------- */
+  #entryStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;padding:0;background:#f7fbfa;border-bottom:1px solid var(--line)}
+  #entryStats .stat{background:transparent;border:0;border-left:1px solid #e8f1ef;border-radius:0;min-width:0;
+    display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;padding:15px 20px 14px}
+  #entryStats .stat:first-child{border-left:0}
+  #entryStats .stat b{font-size:24px;line-height:1.05;letter-spacing:.2px}
+  #entryStats .stat span{font-size:11.5px;color:var(--muted);white-space:nowrap}
+  /* 每日录入：表格更舒展、输入框更大好点 */
+  #entryTable thead th{padding:10px 8px}
+  #entryTable tbody td{height:54px}
+  #entryTable tbody td.sticky1{font-size:12.5px;color:#4a6b66}
+  #entryTable tbody td.sticky2 .pname{font-weight:700;color:#0a3a37}
+  #entryTable input.qty{width:78px;height:36px;font-size:15px;font-weight:700;color:#0a3a37;
+    background:#fbfdfe;border:1px solid #e3ebf3;border-radius:8px}
+  #entryTable input.qty:hover{border-color:#cfe0ea}
+  #entryTable input.qty:focus{background:#fff}
+  #entryTable input.qty::placeholder{color:#c6d4de;font-weight:400}
+  @media (max-width:1180px){
+    #entryTable input.qty{width:62px;height:33px;font-size:14px}
+    #entryTable tbody td{height:50px}
+  }
+  #entryTable tbody td.num{font-size:14px}
+  #entryTable tfoot td.sticky1{text-align:left;padding-left:16px;font-size:12.5px;color:#0a5c53}
+  #entryTable tfoot td{font-size:13.5px}
+  /* 每日录入：表下的“当天小结 + 近 7 天” */
+  .esum{display:flex;align-items:center;gap:26px;padding:14px 18px;border-top:1px solid var(--line);background:#fff}
+  .esum-l{flex:1 1 auto;min-width:0}
+  .esum-t{font-size:12.5px;color:#4a6b66;margin-bottom:9px}
+  .esum-t b{font-size:15.5px;color:#0a3a37;font-weight:800}
+  .esum-t i{font-style:normal;color:#b9c6cf;margin:0 6px}
+  .esum-chips{display:flex;flex-wrap:wrap;gap:7px}
+  .chip{display:inline-flex;align-items:center;gap:6px;background:#f2f8f6;border:1px solid #dcebe6;border-radius:999px;
+    padding:4px 11px;font-size:12px;color:#0a4a45;white-space:nowrap}
+  .chip b{font-weight:800;font-size:13px;color:var(--brand-d);font-variant-numeric:tabular-nums}
+  .chip.mut{background:#f8fafb;border-color:#e9eff4;color:#8a99a8}
+  /* 每日录入：卡片按内容收口，页脚贴到视口底部（小屏正好填满，大屏不硬撑出空白） */
+  #view-entry .card{display:flex;flex-direction:column}
+  /* 「最近 7 天」速览卡：把每天的分数画成柱，跟日汇总互补 */
+  .week7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:9px;padding:12px 18px 14px}
+  .wk{border:1px solid #e6eef2;border-radius:12px;background:#fbfdfd;padding:8px 6px 9px;text-align:center;
+    display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+  .wk.on{border-color:#bfe0d8;background:#f3faf8}
+  .wk-d{font-size:11.5px;color:#5f7a76;font-weight:700;line-height:1.25}
+  .wk-d span{display:block;font-size:10.5px;color:#9aa8b4;font-weight:400}
+  .wk-bar{height:54px;display:flex;align-items:flex-end}
+  .wk-bar i{display:block;width:22px;border-radius:5px 5px 2px 2px;background:linear-gradient(180deg,#8fd0c2,#3f9c8b)}
+  .wk.on .wk-bar i{background:linear-gradient(180deg,#43a394,var(--brand))}
+  .wk-v{font-size:14.5px;color:#0a3a37;font-weight:800;font-variant-numeric:tabular-nums}
+  .wk.zero .wk-v{color:#b3c0ca;font-weight:700}
+  .wk.zero .wk-bar i{background:#e8eff2}
+  .wk-v span{font-size:10.5px;font-weight:400;color:#9aa8b4;margin-left:2px}
+  .wk-n{font-size:11px;color:#8a99a8}
+  @media (max-width:900px){ .week7{grid-template-columns:repeat(7,minmax(84px,1fr));overflow-x:auto} }
+  @media (max-width:900px){
+    #entryStats{grid-template-columns:repeat(2,minmax(0,1fr))}
+    #entryStats .stat:nth-child(3){border-left:0}
+    #entryStats .stat:nth-child(n+3){border-top:1px solid #e8f1ef}
+    .esum{padding:12px 14px}
+  }
 
   .grid2{display:grid;grid-template-columns:1.3fr .7fr;gap:16px}
   @media (max-width:960px){.grid2{grid-template-columns:1fr}}
@@ -296,10 +355,14 @@
   .logtable td.u{font-weight:600;white-space:nowrap}
   .tip{font-size:12.5px;color:var(--ink2);background:#fffaf0;border:1px solid #f2e2bf;border-radius:10px;padding:10px 12px;margin:12px 16px}
   .tip b{color:#8a5a00}
+  /* 每日录入的提示更轻：一行小字，不抢表格的视觉重量 */
+  .tip.small{font-size:12px;line-height:1.7;padding:9px 12px;margin:12px 16px 14px;border-radius:9px;
+    background:#fbfaf5;border-color:#eee6d3;color:#6f7b80}
+  .tip.small b{color:#8a6a1f}
   .rowbtns{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px;align-items:center}
   .muted{color:var(--muted);font-size:12.5px}
   .badge{display:inline-block;background:var(--brand-l);color:var(--brand-d);border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:600}
-  footer{text-align:center;color:var(--muted);font-size:12px;margin-top:22px;line-height:1.7}
+  footer{text-align:center;color:var(--muted);font-size:12px;margin-top:auto;padding-top:22px;line-height:1.7}
 
   .netbar{margin-top:12px;border-radius:12px;padding:11px 14px;font-size:13px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;line-height:1.55}
   .netbar.warn{background:#fff8e6;border:1px solid #f0d79a;color:#7a5200}
@@ -460,9 +523,21 @@
         <table id="entryTable">
           <thead><tr id="entryHead"></tr></thead>
           <tbody id="entryBody"></tbody>
+          <tfoot><tr id="entryFoot"></tr></tfoot>
         </table>
       </div>
-      <div class="tip" id="entryTip"></div>
+      <div class="esum" id="entrySum"></div>
+      <div class="tip small" id="entryTip"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-h">
+        <h2>最近 7 天</h2>
+        <span class="badge" id="weekBadge"></span>
+        <div class="grow"></div>
+        <span class="muted">只算我自己 · 看某天点上面标题右边的日期</span>
+      </div>
+      <div class="week7" id="week7"></div>
     </div>
   </section>
 
@@ -1088,7 +1163,7 @@
     return true;
   }
   function ensureDraft(rec){
-    if(!draft[rec.id]) draft[rec.id] = {date:rec.date, note:rec.note||"", counts:Object.assign({}, rec.counts||{})};
+    if(!draft[rec.id]) draft[rec.id] = {date:rec.date, person:rec.person, note:rec.note||"", counts:Object.assign({}, rec.counts||{})};
     return draft[rec.id];
   }
   function sameSnap(a,b){
@@ -2066,8 +2141,8 @@
     if(ub) ub.classList.toggle("locked", vw);
     const tip = $("#entryTip");
     if(tip){
-      const t0 = '这里只显示<b>你自己 · 今天</b>的录入，别人的数据统一到「日汇总」看。点标题右边的<b>日期</b>可以翻看以前某一天（只读）；要<b>改或补</b>那天的数据，必须点<b>「＋ 补录」</b>进去。';
-      const t1 = '数字填好后点「<b>保存</b>」才算真正录入；填错了点「撤回」——只逐字撤销<b>还没保存</b>的输入，已保存的记录不会被撤回。<b>同一个人同一天只有一条记录</b>，那天已有记录就在那行里改数量。';
+      const t0 = '只显示<b>你 · 今天</b>的录入，别人的数据到「日汇总」看；翻看以前某天点标题右边的<b>日期</b>，要改要补点<b>「＋ 补录」</b>。';
+      const t1 = '填好点「<b>保存</b>」才入账，填错点「撤回」只退<b>还没保存</b>的输入；每人每天只有一条记录，已有就在那行改数量。';
       if(bf){
         tip.innerHTML = ALLM && isAdmin()
           ? '正在<b>补录 '+dayLabel(day)+'</b>，全科模式：表里是<b>当天所有人</b>的行，可以直接替他们补数字，保存后各自入账。点「结束补录」后停在这天的只读视图。'
@@ -2077,7 +2152,7 @@
       }else if(ALLM && isAdmin()){
         tip.innerHTML = '正在<b>全科模式</b>（管理员/开发者）：表里是 '+dayLabel(day)+' <b>所有人</b>的行（名单里没注册的人也在），可以直接替他们录入或改数字，点「<b>保存</b>」后按各自姓名入账；点「只看我的」切回来。';
       }else{
-        tip.innerHTML = t0 + '<br>' + t1;
+        tip.innerHTML = t0 + ' ' + t1;
       }
     }
 
@@ -2118,7 +2193,7 @@
     }else{
       body.innerHTML = rows.map(r=>rowHtml(r,ps,people,meNow,ro)).join("");
     }
-    updateEntryStats(); refreshLastVals(); syncSaveBtn();
+    updateEntryStats(); renderEntryFoot(); renderEntrySummary(); renderWeek7(); refreshLastVals(); syncSaveBtn();
   }
   /* 重新渲染后记一遍每个格子当前的值，撤回时据此逐格往回退 */
   function refreshLastVals(){
@@ -2143,10 +2218,10 @@
     let cells = "";
     ps.forEach(p=>{
       const val = c[p.id];
-      cells += '<td><input class="qty" inputmode="numeric" data-pid="'+esc(p.id)+'" value="'+(val==null?"":esc(val))+'"'+(ro?" disabled":"")+'></td>';
+      cells += '<td><input class="qty" inputmode="numeric" placeholder="'+(ro?"":"0")+'" data-pid="'+esc(p.id)+'" value="'+(val==null?"":esc(val))+'"'+(ro?" disabled":"")+'></td>';
     });
-    const personCell = '<span class="pname">'+esc(src.person)+'</span>';
-    const dateCell = '<span class="dval">'+esc(src.date)+'</span>';
+    const personCell = '<span class="pname">'+esc(src.person || r.person)+'</span>';
+    const dateCell = '<span class="dval">'+esc(src.date || r.date)+'</span>';
     return '<tr data-id="'+r.id+'" class="'+(d?"unsaved ":"")+(ro?"readonly":"")+'">'+
       '<td class="sticky1">'+dateCell+'</td>'+
       '<td class="sticky2">'+(d?'<span class="dotw" title="有改动未保存"></span>':'')+personCell+'</td>'+cells+
@@ -2178,6 +2253,81 @@
       '<div class="stat"><b>'+days+'</b><span>我本月填了几天</span></div>'+
       '<div class="stat"><b>'+fmt(dayCnt)+'</b><span>'+dayLabel(day)+'我的人次</span></div>';
   }
+  /* 表下「当天合计」与「今日小结」：都从表格当前的值算，输入数字时实时跟着变 */
+  function entryDomStats(){
+    const pmap = {}; scoringProjects().forEach(p=>{ pmap[p.id] = p; });
+    const trs = $$('#entryBody tr[data-id]');
+    let n=0, s=0, filled=0; const byName = {};
+    trs.forEach(tr=>{
+      let rn=0, rs=0;
+      tr.querySelectorAll("input.qty").forEach(i=>{
+        const v = Number(i.value)||0; if(!v) return;
+        const p = pmap[i.dataset.pid]; if(!p) return;
+        rn += v; rs += v*scoreOf(p); byName[p.name] = (byName[p.name]||0)+v;
+      });
+      n += rn; s += rs; if(rn>0) filled++;
+    });
+    return {n:n, s:Math.round(s*100)/100, filled:filled, rows:trs.length, byName:byName};
+  }
+  function renderEntryFoot(){
+    const foot = $("#entryFoot"); if(!foot) return;
+    const ps = enabledProjects(), st = entryDomStats();
+    if(!ps.length || !st.rows){ foot.innerHTML = ""; return; }
+    const adminAll = ALLM && !!isAdmin();
+    foot.innerHTML = '<td class="sticky1">当天合计</td>'+
+      '<td class="sticky2" style="font-size:11.5px">'+(adminAll ? (st.filled+" / "+st.rows+" 人已填") : "已填")+'</td>'+
+      '<td colspan="'+ps.length+'"></td>'+
+      '<td class="num">'+fmt(st.n)+'</td>'+
+      '<td class="num score">'+fmt(st.s)+'</td>'+
+      '<td></td>';
+  }
+  function renderEntrySummary(){
+    const box = $("#entrySum"); if(!box) return;
+    const st = entryDomStats();
+    const day = state.ui.entryDay || isoOf(new Date());
+    const adminAll = ALLM && !!isAdmin();
+    const chips = Object.keys(st.byName).map(k=> '<span class="chip">'+esc(k)+' <b>'+fmt(st.byName[k])+'</b></span>');
+    const head = '<b>'+(adminAll ? "全科 " : "")+dayLabel(day)+'</b><i>·</i>'+
+      (st.n ? (chips.length+' 个项目<i>·</i>'+fmt(st.n)+' 人次<i>·</i>'+fmt(st.s)+' 分') : '还没有录入');
+    box.innerHTML = '<div class="esum-l"><div class="esum-t">'+head+'</div>'+
+      '<div class="esum-chips">'+(chips.length ? chips.join("") : '<span class="chip mut">在格子里填数字，这里自动汇总</span>')+'</div></div>';
+  }
+  /* 「最近 7 天」速览：每天一根柱（分值），柱下补人次，当前看的这天加深 */
+  function renderWeek7(){
+    const box = $("#week7"); if(!box) return;
+    const u = me();
+    const day = state.ui.entryDay || isoOf(new Date());
+    const base = new Date(day+"T00:00:00");
+    const days = [];
+    for(let i=6;i>=0;i--){ const d = new Date(base.getTime()); d.setDate(d.getDate()-i); days.push(isoOf(d)); }
+    const rows = days.map(d=>{
+      let n=0, s=0;
+      if(u) state.records.forEach(r=>{
+        if(r.person!==u.name || r.date!==d) return;
+        const c = (draft[r.id]||r).counts || {};
+        scoringProjects().forEach(p=>{ const v=Number(c[p.id])||0; n += v; s += v*scoreOf(p); });
+      });
+      return {d:d, n:n, s:Math.round(s*100)/100};
+    });
+    let max = 1; rows.forEach(r=>{ if(r.s>max) max = r.s; });
+    box.innerHTML = rows.map(r=>{
+      const h = r.s ? Math.max(8, Math.round(50*r.s/max)) : 4;
+      const on = r.d===day;
+      const val = r.s ? (fmt(r.s)+'<span>分</span>') : '—';
+      const cnt = r.n ? (fmt(r.n)+' 人次') : '没填';
+      return '<div class="wk'+(on?" on":"")+(r.s?"":" zero")+'">'+
+        '<div class="wk-d">'+Number(r.d.slice(5,7))+'/'+Number(r.d.slice(8,10))+'<span>'+wdOf(r.d)+'</span></div>'+
+        '<div class="wk-bar"><i style="height:'+h+'px"></i></div>'+
+        '<div class="wk-v">'+val+'</div>'+
+        '<div class="wk-n">'+cnt+'</div>'+
+      '</div>';
+    }).join("");
+    const wb = $("#weekBadge");
+    if(wb){
+      const tn = rows.reduce((a,b)=>a+b.n,0), ts = Math.round(rows.reduce((a,b)=>a+b.s,0)*100)/100;
+      wb.textContent = tn ? (ts+" 分 · "+tn+" 人次") : "这 7 天还没有记录";
+    }
+  }
   function findRec(tr){ return state.records.find(r=>r.id===tr.dataset.id); }
   function pushRecord(rec){ if(ONLINE) sync.send("PUT","api/record",rec); else saveLocal(); }
 
@@ -2206,6 +2356,7 @@
       lastVals[key] = e.target.value;
       d.note = e.target.value; markDirty(tr);
     }
+    renderEntryFoot(); renderEntrySummary(); renderWeek7();
     syncSaveBtn();
   });
   /* 行内日期是只读的：换日子只有「补录」一个入口，避免把当天数据改到别的日期上 */
