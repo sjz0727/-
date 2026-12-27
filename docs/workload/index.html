@@ -162,27 +162,31 @@
   .calleg i.lgHas{background:#e6f3ef;border:1px solid #cfe4df}
   .calleg i.lgOn{background:#0f7b6c}
   .calleg i.lgToday{background:#f59e0b;color:#fff;font-size:8px;line-height:11px;text-align:center;width:11px;height:11px;border-radius:4px;box-shadow:none}
-  /* 右侧是一整块“当日小结”面板：上面一行正在看哪天，下面 2×2 无缝指标格（每格主数字 + 一行小注），
-     宽度铺满日历右边的全部空间，不再左右留白，也不是四个孤立的大白框 */
+  /* 右侧是一整块“当日小结”表：上面一行正在看哪天，下面一张按分类对照的小表，
+     表格自己带行列线，宽度铺满日历右边全部空间，既不左右留白，也不出现大片空白 */
   .daypanel{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:10px;justify-content:center}
   .daypanel .dayinfo{font-size:12.5px;min-height:22px}
   .daypanel .dayinfo .pill{padding:4px 12px;font-size:12px}
   .daypanel .daybar-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-height:24px}
-  .daypanel .dayleg{margin-left:auto;display:flex;align-items:center;gap:12px;font-size:11.5px;color:#7b8a99}
-  .daypanel .dayleg span{display:inline-flex;align-items:center;gap:5px}
-  .daypanel .dayleg i{width:9px;height:9px;border-radius:3px;display:inline-block}
-  .daypanel .stats.inline{flex:1 1 auto;display:flex;flex-direction:column;
-    padding:0;border:1px solid #e3efeb;border-radius:14px;background:#fff;overflow:hidden}
-  .daypanel .stats.inline .stat{flex:1 1 0;display:flex;align-items:center;gap:9px;
-    padding:6px 18px;border:0;border-radius:0;background:#fff;min-width:0}
-  .daypanel .stats.inline .stat + .stat{border-top:1px solid #eaf2f0}
-  .daypanel .stats.inline .stat:nth-child(even){background:#fbfefd}
-  .daypanel .stats.inline .stat .dots{display:inline-flex;align-items:center;gap:3px;flex:0 0 auto}
-  .daypanel .stats.inline .stat .dots i{display:block;width:9px;height:9px;border-radius:2.5px}
-  .daypanel .stats.inline .stat b{font-size:24px;line-height:1.1;color:var(--brand-d);font-variant-numeric:tabular-nums;flex:0 0 auto}
-  .daypanel .stats.inline .stat span.stlbl{font-size:12.5px;color:#6f8b86;white-space:nowrap;flex:0 0 auto}
-  .daypanel .stats.inline .stat i.snote{margin-left:auto;font-style:normal;font-size:12px;
-    color:#8fa8a3;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .daypanel .stats.inline{flex:1 1 auto;display:block;padding:0;border:0;background:transparent;min-width:0}
+  .daytabwrap{height:100%;border:1px solid #e3efeb;border-radius:14px;overflow:hidden;background:#fff}
+  .daytab-empty{height:100%;min-height:120px;display:flex;align-items:center;justify-content:center;
+    border:1px dashed #d7e7e3;border-radius:14px;background:#fbfefd;color:#93a9a4;font-size:12.5px}
+  .daytab{width:100%;height:100%;border-collapse:collapse;table-layout:fixed}
+  .daytab th,.daytab td{border-bottom:1px solid #eef4f3;padding:2px 14px;text-align:center}
+  .daytab tr:last-child th,.daytab tr:last-child td{border-bottom:0}
+  .daytab th{font-size:12px;font-weight:700;color:#5f807b;background:#f4faf8;height:32px}
+  .daytab th .gd{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;vertical-align:1px}
+  .daytab th:first-child,.daytab td:first-child{text-align:left;width:150px;padding-left:16px}
+  .daytab th.dtot,.daytab td.dtot{width:150px}
+  .daytab td.lbl{font-size:12.5px;color:#6f8b86;background:#fbfefd}
+  .daytab th.dtot,.daytab td.dtot{background:#f0f8f6;color:var(--brand-d);font-weight:700}
+  .daytab td.num2{font-size:21px;font-weight:700;color:#173f3b;font-variant-numeric:tabular-nums}
+  .daytab td.num2 .pc{font-size:11.5px;font-weight:400;color:#9ab0ac;margin-left:6px}
+  .daytab td.dtot.num2{color:var(--brand-d)}
+  .daytab td.zero{color:#c3d2cf;font-weight:400}
+  .daytab td.dnote{font-size:12.5px;color:#6f8b86;text-align:left}
+  .daytab td.dnote b{font-size:15px;color:#173f3b;margin:0 3px}
   .dayshint{font-size:12px;color:#7b8a99;line-height:1.7;text-align:left;max-width:300px}
   .dayinfo{display:flex;flex-wrap:wrap;align-items:center;gap:7px;font-size:12.5px;color:#5f807b}
   .dayinfo .lbl{color:#8a99a8}
@@ -282,9 +286,10 @@
     .stat b{font-size:17px}
     .daybar{flex-direction:column;gap:12px;padding:12px}
     .calwrap{align-self:center}
-    .daypanel .stats.inline .stat{padding:6px 10px;gap:7px}
-    .daypanel .stats.inline .stat b{font-size:20px}
-    .daypanel .stats.inline .stat i.snote{min-width:0;flex:0 1 auto;font-size:11px}
+    .daytab th:first-child,.daytab td:first-child{width:112px;padding-left:10px}
+    .daytab th.dtot,.daytab td.dtot{width:88px}
+    .daytab th,.daytab td{padding:2px 6px}
+    .daytab td.num2{font-size:18px}
     .tip{margin:10px 12px;font-size:12px}
     th,td{font-size:12.5px}
     thead th{padding:7px 6px}
@@ -458,7 +463,6 @@
         <div class="daypanel">
           <div class="daybar-top">
             <div class="dayinfo" id="dayInfo"></div>
-            <div class="dayleg" id="dayLeg"></div>
           </div>
           <div class="stats inline" id="dayStats"></div>
         </div>
@@ -2196,43 +2200,52 @@
       o.c += n; o.s += n*scoreOf(p);
       (projByG[g] || (projByG[g] = new Set())).add(p.id);
     }); });
-    const gOrder = (Array.isArray(state.groups)&&state.groups.length ? state.groups : Object.keys(byG)).filter(g=>byG[g]);
-    const noteCnt = gOrder.length ? gOrder.map(g=>g+" "+fmt(byG[g].c)).join(" · ") : "所选日期还没有记录";
-    const noteSc  = gOrder.length ? gOrder.map(g=>g+" "+fmt(Math.round(byG[g].s*100)/100)).join(" · ") : "所选日期还没有记录";
+    /* 列固定成设置里的全部分类，不随所选日期跳动；某类那天没做就显示“—” */
+    const gList = (Array.isArray(state.groups)&&state.groups.length) ? state.groups.slice() : Object.keys(byG);
+    const gOrder = gList.filter(g=>byG[g]);
     const names = [];
     scoringProjects().forEach(p=>{ if(projs.has(p.id)) names.push(p.name); });
     const noteDays = !Array.isArray(set)||!set.length ? "还没选日期"
       : (days+" / "+set.length+" 天有记录");
-    /* 数字左边的一小段色块：颜色＝中医 / 理疗（与右上角图例一致）；天数那条是“有记录 / 没记录” */
+    /* 一张按分类对照的小表：行＝得分 / 人次 / 项目数 / 有记录的天数，列＝各分类 + 合计 */
     const GCOL = ["#0f7b6c","#5aa9e6","#f0a93b","#b07cc6","#e2725b"];
-    function dots(parts){
-      const list = parts.filter(p=>p.v>0);
-      if(!list.length) return '<span class="dots"></span>';
-      return '<span class="dots">'+list.map(p=>'<i style="background:'+p.color+'"></i>').join("")+'</span>';
+    function headCells(){
+      if(!gList.length) return '<th class="dtot">合计</th>';
+      return gList.map((g,k)=>'<th><span class="gd" style="background:'+GCOL[k%GCOL.length]+'"></span>'+esc(g)+'</th>').join("")
+        + '<th class="dtot">合计</th>';
     }
-    const gDots = f=>(gOrder.length ? dots(gOrder.map((g,k)=>({v:f(byG[g]),color:GCOL[k%GCOL.length]})))
-      : '<span class="dots"></span>');
+    function cells(pick, tot, dec){
+      if(!gList.length) return '<td class="num2 dtot '+(tot?"":"zero")+'">'+(tot?fmt(tot):"—")+'</td>';
+      let h = gList.map(g=>{
+        const v = pick(g, byG[g] || {}) || 0;
+        const t = dec ? (Math.round(v*100)/100) : v;
+        if(!t) return '<td class="num2 zero">—</td>';
+        const pc = tot ? Math.round(v/tot*100) : 0;
+        return '<td class="num2">'+fmt(t)+(tot?'<span class="pc">'+pc+'%</span>':'')+'</td>';
+      }).join("");
+      h += '<td class="num2 dtot '+(tot?"":"zero")+'">'+(tot?fmt(tot):"—")+'</td>';
+      return h;
+    }
     const dayTot = (Array.isArray(set)&&set.length) ? set.length : 0;
-    const dayDots = dots([{v:days,color:"#7fb3aa"},{v:Math.max(dayTot-days,0),color:"#dbe6e3"}]);
-    const projAll = enabledProjects().length || scoringProjects().length || 1;
-    const projDots = gOrder.length ? dots(gOrder.map((g,k)=>({v:(projByG[g]?projByG[g].size:0),color:GCOL[k%GCOL.length]})))
-      : dots([{v:projs.size,color:"#5aa9e6"}]);
-    const noteProj = gOrder.length ? gOrder.map(g=>g+" "+(projByG[g]?projByG[g].size:0)+" 项").join(" · ")
-      : "用到 "+projs.size+" / 共 "+projAll+" 个可用项目";
-    /* 右上角图例：色块颜色＝中医 / 理疗 */
-    const leg = $("#dayLeg");
-    if(leg) leg.innerHTML = gOrder.length
-      ? gOrder.map((g,k)=>'<span><i style="background:'+GCOL[k%GCOL.length]+'"></i>'+esc(g)+'</span>').join("")
-      : "";
+    const spanAll = gList.length + 1;
+    if(!dayTot){
+      box.innerHTML = '<div class="daytab-empty">还没选日期　·　点左边日历上的日子，这里就显示那天的汇总</div>';
+      return;
+    }
+    if(!rs.length){
+      box.innerHTML = '<div class="daytab-empty">所选的 '+dayTot+' 天里还没有记录</div>';
+      return;
+    }
     box.innerHTML =
-      '<div class="stat">'+gDots(o=>Math.round(o.s*100)/100)+'<b>'+fmt(Math.round(sc*100)/100)+'</b><span class="stlbl">得分</span>'+
-        '<i class="snote">'+esc(noteSc)+'</i></div>'+
-      '<div class="stat">'+gDots(o=>o.c)+'<b>'+fmt(cnt)+'</b><span class="stlbl">人次</span>'+
-        '<i class="snote">'+esc(noteCnt)+'</i></div>'+
-      '<div class="stat">'+dayDots+'<b>'+days+'</b><span class="stlbl">有记录的天数</span>'+
-        '<i class="snote">'+esc(noteDays)+'</i></div>'+
-      '<div class="stat">'+projDots+'<b>'+projs.size+'</b><span class="stlbl">项目</span>'+
-        '<i class="snote" title="'+esc(names.join(" · "))+'">'+esc(noteProj)+'</i></div>';
+      '<div class="daytabwrap"><table class="daytab"><thead><tr><th>当日小结</th>'+headCells()+'</tr></thead><tbody>'+
+      '<tr><td class="lbl">得分</td>'+cells((g,o)=>o.s, Math.round(sc*100)/100, true)+'</tr>'+
+      '<tr><td class="lbl">人次</td>'+cells((g,o)=>o.c, cnt)+'</tr>'+
+      '<tr><td class="lbl">项目数</td>'+cells(g=>(projByG[g]?projByG[g].size:0), projs.size)+'</tr>'+
+      '<tr><td class="lbl">有记录的天数</td><td class="dnote" colspan="'+spanAll+'">'+
+        (dayTot ? '<b>'+days+'</b>/ <b>'+dayTot+'</b> 天有记录' : '还没选日期')+
+        (names.length ? '　·　用到：'+esc(names.slice(0,4).join("、"))+(names.length>4?' 等 '+names.length+' 项':'') : '')+
+      '</td></tr>'+
+      '</tbody></table></div>';
   }
   $$("#dayScope button").forEach(b=> b.addEventListener("click", function(){
     if(b.dataset.scope === "mine" && !me()){ openAuth("login"); return; }
