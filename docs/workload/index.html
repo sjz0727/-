@@ -63,6 +63,12 @@
   button.danger{color:#b42318;border-color:#f3c6c1}
   button.danger:hover{background:#fdf3f2}
   button.mini{padding:4px 9px;font-size:12px;border-radius:8px}
+  button.btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+  button.btn:disabled:hover{border-color:var(--line);background:#fff}
+  button.btn.primary:disabled{background:#9fb6b1;border-color:#9fb6b1;color:#fff}
+  button.btn.primary:disabled:hover{background:#9fb6b1;border-color:#9fb6b1}
+  /* 查看态：这两个按钮保持不变形但压暗，点了会给提示 */
+  button.btn.locked{opacity:.5}
 
   .tablewrap{overflow:auto}
   table{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}
@@ -185,6 +191,8 @@
   .dp .calgrid button.has.on{background:#0f7b6c;border-color:#0f7b6c;color:#fff}
   .dp .calgrid button.has.on::after{background:#fff}
   #entryDay.bf{border-color:#f0a93b;box-shadow:0 0 0 3px rgba(240,169,59,.16);color:#8a5a00;font-weight:600}
+  #entryDay.vw{border-color:#5aa9e6;box-shadow:0 0 0 3px rgba(90,169,230,.18);color:#1f5f86;font-weight:600}
+  tr.viewonly input{background:#f8fafb;color:var(--ink2)}
   #backfillBtn.on{background:#fff7e8;border-color:#f0a93b;color:#8a5a00}
   /* 年 / 月 选择框：跟右边的按钮同高，横着排一排 */
   .ymsel{display:flex;align-items:center;gap:6px}
@@ -412,11 +420,7 @@
           <tbody id="entryBody"></tbody>
         </table>
       </div>
-      <div class="tip">
-        这里只显示<b>你自己 · 今天</b>的录入（默认永远是今天，别人和别的日子统一到「日汇总」看）。要补以前漏记的日子，点<b>「＋ 补录」</b>，在小月历上挑那天——有记录的日子底下带个小圆点；补完点<b>「结束补录」</b>回到今天。每行左边的日期是这条记录所属的日子（只读），要记到别的日子只能通过「补录」进去。
-        数字填好后点「<b>保存</b>」才算真正录入；填错了点「撤回」——只逐字撤销<b>还没保存</b>的输入，已经保存的记录不会被撤回，要改就重新填数字再保存。
-        <b>同一个人同一天只有一条记录</b>：那天已经有记录了就不会再新开一行，直接在那行里改数量；要补别的事，改日期另记一天。
-      </div>
+      <div class="tip" id="entryTip"></div>
     </div>
   </section>
 
@@ -976,7 +980,8 @@
   function syncSaveBtn(){
     const n = draftCount(), u = me();
     const b = $("#saveBtn");
-    if(b){ b.disabled = !n || !u; b.textContent = n ? ("保存（"+n+" 行改动）") : "保存"; }
+    const locked = VIEW && !BF;                 /* 查看态只读，不能保存 */
+    if(b){ b.disabled = !n || !u || locked; b.textContent = n ? ("保存（"+n+" 行改动）") : "保存"; }
     const un = $("#undoBtn");
     if(un){
       un.disabled = !u || !inputUndo.length;
@@ -990,6 +995,7 @@
   function doSave(){
     const u = me();
     if(!u){ alert("请先登录，再保存。"); openAuth("login"); return; }
+    if(VIEW && !BF){ showToast("现在只是查看；要改点「＋ 补录」"); return; }
     const ids = Object.keys(draft);
     if(!ids.length){ alert("还没有改动需要保存。"); return; }
     const now = Date.now();
@@ -1029,6 +1035,7 @@
   function doUndo(){
     const u = me();
     if(!u){ alert("请先登录。"); openAuth("login"); return; }
+    if(VIEW && !BF){ showToast("现在只是查看，撤回不可用；要改点「＋ 补录」"); return; }
     /* 只撤“刚敲进去、还没保存的数字”：36 → 3 → 空，一次退一格。
        已经点过保存的数据不再撤回——要改就重新填数字再保存。 */
     if(inputUndo.length){
@@ -1636,8 +1643,9 @@
       state.ui.daySet = [isoOf(new Date())];
       state.ui.calYm = isoOf(new Date()).slice(0,7);
     }
-    /* 每日录入：不在补录状态时，永远回到今天 */
+    /* 每日录入：不在补录状态时，永远回到今天（查看态也一起收起） */
     if(tab === "entry" && !BF){
+      VIEW = false;
       state.ui.entryDay = isoOf(new Date());
     }
     state.ui.tab = tab;
@@ -1650,7 +1658,7 @@
   $$("#tabs button").forEach(b=> b.addEventListener("click", ()=> switchTab(b.dataset.tab)));
 
   /* ---------- 自绘日期选择面板（所有日期框共用） ---------- */
-  let dpTarget = null, dpYm = "", dpOnPick = null, dpCur = "", BF = false, dedupeSig = "";   /* BF：补录态，只在内存里，不写进存储 */
+  let dpTarget = null, dpYm = "", dpOnPick = null, dpCur = "", BF = false, VIEW = false, dedupeSig = "";   /* BF=补录态（可改）、VIEW=查看态（只读），都只在内存里 */
   function dpRender(){
     const today = isoOf(new Date());
     if(!/^\d{4}-\d{2}$/.test(dpYm)) dpYm = today.slice(0,7);
@@ -1704,11 +1712,7 @@
     const inp = e.target.closest ? e.target.closest('input[type="date"]') : null;
     if(inp){
       e.preventDefault(); e.stopPropagation();
-      /* 日常只填今天：不点「补录」就不让翻到别的日子 */
-      if(inp.id === "entryDay" && !BF){
-        showToast("平时只填当天；要补录以前的日子，点右边「＋ 补录」");
-        return;
-      }
+      /* 右上角日期随时可以点开翻看某天（只读）；想改必须先点「补录」 */
       if(dpTarget === inp && !$("#dpPop").hidden){ dpClose(); return; }
       dpOpen(inp, {input: inp}); return;
     }
@@ -1788,19 +1792,36 @@
     return drop.length;
   }
   function renderEntry(){
-    const bf = !!BF;             /* 补录态：日期可以不是今天 */
-    /* 不在补录态，永远只认今天（不受上次残留的日期影响） */
-    const day = bf ? entryDayStr() : isoOf(new Date());
+    const bf = !!BF;             /* 补录态：可改 */
+    const vw = !bf && VIEW;      /* 查看态：能看到那天的数据，但只读 */
+    /* 今天以外只有两种身份：查看（只读）或补录（可改），不会“无名可改” */
+    const day = (bf || vw) ? entryDayStr() : isoOf(new Date());
     state.ui.entryDay = day;
     state.ui.entryMonth = day.slice(0,7);
     dedupeRecords(true);
     const meNow = me();
+    const ro = !meNow || vw;
     const ed = $("#entryDay");
-    if(ed){ ed.value = day; ed.classList.toggle("bf", bf); }
-    const dl = $("#entryDateLabel"); if(dl) dl.textContent = bf ? "补录日期" : "今天";
+    if(ed){ ed.value = day; ed.classList.toggle("bf", bf); ed.classList.toggle("vw", vw); }
+    const dl = $("#entryDateLabel"); if(dl) dl.textContent = bf ? "补录日期" : (vw ? "查看日期" : "今天");
     const bb = $("#backfillBtn");
     if(bb){ bb.textContent = bf ? "结束补录" : "＋ 补录"; bb.classList.toggle("on", bf);
-            bb.title = bf ? "回到今天，继续正常录入" : "补录以前某一天"; }
+            bb.title = bf ? "保存后回到今天" : (vw ? "改 / 补这天的数据" : "补录以前某一天"); }
+    const ar = $("#addRow"), ub = $("#undoBtn");
+    if(ar) ar.classList.toggle("locked", vw);
+    if(ub) ub.classList.toggle("locked", vw);
+    const tip = $("#entryTip");
+    if(tip){
+      const t0 = '这里只显示<b>你自己 · 今天</b>的录入，别人的数据统一到「日汇总」看。点右上角的<b>日期</b>可以翻看以前某一天（只读）；要<b>改或补</b>那天的数据，必须点<b>「＋ 补录」</b>进去。';
+      const t1 = '数字填好后点「<b>保存</b>」才算真正录入；填错了点「撤回」——只逐字撤销<b>还没保存</b>的输入，已保存的记录不会被撤回。<b>同一个人同一天只有一条记录</b>，那天已有记录就在那行里改数量。';
+      if(bf){
+        tip.innerHTML = '正在<b>补录 '+dayLabel(day)+'</b>（可编辑）。有记录的日子在小月历里带个小圆点。改完点「<b>保存</b>」才入账，然后点「结束补录」回到今天；不想留的改动点「撤回」退掉。';
+      }else if(vw){
+        tip.innerHTML = '正在<b>查看 '+dayLabel(day)+'</b>：这里只是<b>只读</b>展示。要修改或补这天的数据，点<b>「＋ 补录」</b>，会直接以这天进入补录状态；点日期选回今天即可退出查看。';
+      }else{
+        tip.innerHTML = t0 + '<br>' + t1;
+      }
+    }
 
     const ps = enabledProjects();
     let h = '<th class="sticky1" style="width:146px">日期</th><th class="sticky2" style="width:104px">姓名</th>';
@@ -1819,11 +1840,13 @@
         '<div class="es-t">'+(meNow? esc(meNow.name)+"，"+dayLabel(day)+"还没有你的记录" : "这里只显示你自己的录入，登录后才能填写")+'</div>'+
         '<div class="es-b">'+
           (meNow
-            ? '<button class="btn primary" data-empty="mine">＋ 记一笔（'+dayLabel(day)+'）</button>'
+            ? (vw
+                ? '<button class="btn primary" data-empty="view">＋ 补录记这一笔（'+dayLabel(day)+'）</button>'
+                : '<button class="btn primary" data-empty="mine">＋ 记一笔（'+dayLabel(day)+'）</button>')
             : '<button class="btn primary" data-empty="login">先登录再录入</button>')+
         '</div></div></td></tr>';
     }else{
-      body.innerHTML = rows.map(r=>rowHtml(r,ps,people,meNow)).join("");
+      body.innerHTML = rows.map(r=>rowHtml(r,ps,people,meNow,ro)).join("");
     }
     updateEntryStats(); refreshLastVals(); syncSaveBtn();
   }
@@ -1841,11 +1864,11 @@
     scoringProjects().forEach(p=>{ const v=Number((c||{})[p.id])||0; n+=v; s+=v*scoreOf(p); });
     return {n, s:Math.round(s*100)/100};
   }
-  function rowHtml(r,ps,people,meNow){
+  function rowHtml(r,ps,people,meNow,roFlag){
     const d = draft[r.id] || null;
     const src = d || r;
     const c = src.counts || {};
-    const ro = !meNow;
+    const ro = (roFlag !== undefined) ? (roFlag || !meNow) : !meNow;
     const st = countsStat(c);
     let cells = "";
     ps.forEach(p=>{
@@ -1944,11 +1967,25 @@
     renderEntry();
   });
   $("#entryDay").addEventListener("change", function(){
-    /* 只有补录态才允许换成别的日子；平时就是今天 */
+    const today = isoOf(new Date());
+    const want = /^\d{4}-\d{2}-\d{2}$/.test(this.value) ? this.value : today;
     if(BF){
-      state.ui.entryDay = /^\d{4}-\d{2}-\d{2}$/.test(this.value) ? this.value : isoOf(new Date());
+      /* 补录态：换要补的那天（仍可改） */
+      state.ui.entryDay = want;
+    }else if(want === today){
+      /* 选回今天：退出查看，回到可编辑的今天 */
+      VIEW = false;
+      state.ui.entryDay = today;
     }else{
-      state.ui.entryDay = isoOf(new Date());
+      /* 看别的日子 = 只读查看；先把手上的未保存改动处理掉 */
+      if(draftCount()){
+        const ok = confirm("今天还有 "+draftCount()+" 行改动没保存。\n\n点「确定」＝先保存，再去看 "+dayLabel(want)+"\n点「取消」＝留在这里，先处理改动");
+        if(!ok){ this.value = entryDayStr(); showToast("改动还没生效：点「保存」才入账"); return; }
+        doSave();
+        if(draftCount()){ this.value = entryDayStr(); return; }
+      }
+      VIEW = true;
+      state.ui.entryDay = want;
     }
     if(!ONLINE) saveLocal();
     renderEntry();
@@ -1977,15 +2014,32 @@
         if(Object.keys(draft).length){ return; }   /* 保存被拦下（同日重复等），先留在补录态 */
       }
       BF = false;
+      VIEW = false;
       state.ui.entryDay = isoOf(new Date());
       if(!ONLINE) saveLocal();
       renderEntry();
       showToast("已回到今天");
       return;
     }
+    /* 正在看某一天：点补录就直接以那天进入可编辑的补录态 */
+    if(VIEW && entryDayStr() !== isoOf(new Date())){
+      if(draftCount()){
+        const ok = confirm("还有 "+draftCount()+" 行改动没保存。\n\n点「确定」＝先保存，再补录 "+dayLabel(entryDayStr())+"\n点「取消」＝留在这里，先处理改动");
+        if(!ok) return;
+        doSave();
+        if(draftCount()) return;
+      }
+      BF = true;
+      VIEW = false;
+      if(!ONLINE) saveLocal();
+      renderEntry();
+      showToast("已进入 "+dayLabel(entryDayStr())+" 的补录，改完点保存");
+      return;
+    }
     if(!$("#dpPop").hidden){ dpClose(); return; }
     dpOpen(this, {cur: entryDayStr(), onPick: function(ds){
       BF = true;
+      VIEW = false;
       state.ui.entryDay = ds;
       if(!ONLINE) saveLocal();
       renderEntry();
@@ -1999,6 +2053,7 @@
   $("#addRow").addEventListener("click", function(){
     const u = me();
     if(!u){ alert("请先登录，再录入自己的数据。"); openAuth("login"); return; }
+    if(VIEW && !BF){ showToast("现在只是查看，不能改：点「＋ 补录」才能改这天的数据"); return; }
     if(!enabledProjects().length){ alert("请先到【设置】里填写治疗项目名称与分值。"); return; }
     const d = entryDayStr();
     const had = mineOn(d, u.name);
@@ -2020,6 +2075,14 @@
   $("#entryBody").addEventListener("click", function(e){
     const b = e.target.closest("button[data-empty]"); if(!b) return;
     if(b.dataset.empty === "login"){ openAuth("login"); return; }
+    if(b.dataset.empty === "view"){
+      /* 查看态下想记这笔：直接以这天进入补录 */
+      BF = true; VIEW = false;
+      if(!ONLINE) saveLocal();
+      renderEntry();
+      showToast("已进入 "+dayLabel(entryDayStr())+" 的补录，填完点保存");
+      return;
+    }
     $("#addRow").click();
   });
   $("#saveBtn").addEventListener("click", doSave);
