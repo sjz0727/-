@@ -141,14 +141,14 @@
   #dayTable td.nodata{background:#fff;color:#98a7b4;font-size:12.5px;text-align:left;padding-left:14px}
   .daybar{display:flex;gap:20px;padding:16px 22px 18px;border-bottom:1px solid var(--line);background:#fbfdfd;align-items:stretch}
   .calwrap{flex:0 0 auto;display:flex;flex-direction:column;justify-content:center}
-  .calhead{display:flex;align-items:center;gap:8px;margin-bottom:7px}
-  .calhead b{font-size:13px;color:#0a3a37;min-width:88px;text-align:center}
-  .calnav{border:1px solid #cfe4df;background:#fff;color:#33605a;width:24px;height:24px;border-radius:7px;cursor:pointer;line-height:1;font-size:14px;padding:0}
+  .calhead{display:flex;align-items:center;gap:10px;margin-bottom:9px}
+  .calhead b{font-size:14.5px;color:#0a3a37;min-width:104px;text-align:center}
+  .calnav{border:1px solid #cfe4df;background:#fff;color:#33605a;width:28px;height:28px;border-radius:8px;cursor:pointer;line-height:1;font-size:15px;padding:0}
   .calnav:hover{background:#eaf5f2}
-  .calgrid{display:grid;grid-template-columns:repeat(7,34px);gap:3px}
-  .calgrid .cw{font-size:11px;color:#8a99a8;text-align:center;height:18px;line-height:18px}
+  .calgrid{display:grid;grid-template-columns:repeat(7,44px);gap:4px}
+  .calgrid .cw{font-size:11.5px;color:#8a99a8;text-align:center;height:20px;line-height:20px}
   .calgrid span.blank{visibility:hidden}
-  .calgrid button{padding:0;height:30px;border:1px solid transparent;background:#fff;border-radius:8px;font-size:12.5px;color:#33414a;cursor:pointer;position:relative}
+  .calgrid button{padding:0;height:38px;border:1px solid transparent;background:#fff;border-radius:9px;font-size:13.5px;color:#33414a;cursor:pointer;position:relative}
   .calgrid button:hover{background:#eef6f4}
   .calgrid button.has{background:#e6f3ef;color:#0a5c53;font-weight:700;border-color:#cfe4df}
   .calgrid button.has::after{content:"";position:absolute;left:50%;transform:translateX(-50%);bottom:3px;width:3px;height:3px;border-radius:50%;background:#0f7b6c}
@@ -162,7 +162,7 @@
   .calgrid button.fut:hover{background:#fcfdfd}
   .calgrid button.fut.has{background:#f4f9f7;border-color:#e9f1ee;color:#b9cdc9}
   .calgrid button.fut.has::after{background:#cfdedb}
-  .calleg{display:flex;align-items:center;gap:6px;margin-top:7px;font-size:11px;color:#7b8a99}
+  .calleg{display:flex;align-items:center;gap:6px;margin-top:9px;font-size:11.5px;color:#7b8a99}
   .calleg i{width:10px;height:10px;border-radius:3px;display:inline-block;margin-left:4px}
   .calleg i.lgHas{background:#e6f3ef;border:1px solid #cfe4df}
   .calleg i.lgOn{background:#0f7b6c}
@@ -275,6 +275,13 @@
   .toast.on{opacity:1;transform:translate(-50%,0)}
   .toast i{font-style:normal;font-size:18px;color:#7fe0c8}
 
+  /* 1024 这类小屏笔记本：日历略缩，避免把右边的小结表挤窄 */
+  @media (max-width:1180px){
+    .calgrid{grid-template-columns:repeat(7,38px);gap:3px}
+    .calgrid button{height:34px;font-size:13px}
+    .calhead b{min-width:92px;font-size:13.5px}
+  }
+
   @media (max-width:720px){
     .app{padding:12px 10px 28px}
     .topbar{padding:12px 14px;gap:12px;border-radius:13px}
@@ -369,7 +376,7 @@
           <div class="field"><label>查看日期</label><input type="date" id="entryDay"></div>
           <div class="field"><label>新增记录用的日期</label><input type="date" id="newDate"></div>
           <button class="btn" id="addRow">＋ 新增一行</button>
-          <button class="btn" id="undoBtn" disabled title="撤回我上一次的保存">↶ 撤回</button>
+          <button class="btn" id="undoBtn" disabled title="撤回还没保存的输入">↶ 撤回</button>
           <button class="btn primary" id="saveBtn" disabled>保存</button>
         </div>
       </div>
@@ -382,7 +389,7 @@
       </div>
       <div class="tip">
         这里只显示<b>你自己 · 右上角所选那一天</b>的录入，别人的数据统一到「日汇总」看。换日期用「查看日期」，要补录别的日子就先把日期改过去。
-        数字填好后点「<b>保存</b>」才算真正录入；填错了点「撤回」——先逐字撤销还没保存的输入，退完了再撤上一次保存。
+        数字填好后点「<b>保存</b>」才算真正录入；填错了点「撤回」——只逐字撤销<b>还没保存</b>的输入，已经保存的记录不会被撤回，要改就重新填数字再保存。
         <b>同一个人同一天只有一条记录</b>：那天已经有记录了就不会再新开一行，直接在那行里改数量；要补别的事，改日期另记一天。
       </div>
     </div>
@@ -937,11 +944,9 @@
     if(b){ b.disabled = !n || !u; b.textContent = n ? ("保存（"+n+" 行改动）") : "保存"; }
     const un = $("#undoBtn");
     if(un){
-      const typing = inputUndo.length > 0;
-      const last = myUndoTop();
-      un.disabled = !u || (!typing && !last);
-      un.title = typing ? "撤回上一次输入的数字（只撤输入，还没保存的那部分）"
-                        : (last ? ("撤回 "+tsLabel(last.ts)+" 的那次保存") : "没有可撤回的内容");
+      un.disabled = !u || !inputUndo.length;
+      un.title = inputUndo.length ? "撤回上一次输入的数字（只撤还没保存的输入）"
+                                  : "没有可撤回的输入：已保存的记录不能撤回";
     }
   }
   function saveUndoDump(){ try{ localStorage.setItem(LS_UNDO, JSON.stringify(undoStack.slice(-10))); }catch(e){} }
@@ -989,7 +994,8 @@
   function doUndo(){
     const u = me();
     if(!u){ alert("请先登录。"); openAuth("login"); return; }
-    /* ① 先撤“刚敲进去的数字”：36 → 3 → 空，一次退一格 */
+    /* 只撤“刚敲进去、还没保存的数字”：36 → 3 → 空，一次退一格。
+       已经点过保存的数据不再撤回——要改就重新填数字再保存。 */
     if(inputUndo.length){
       const it = inputUndo.pop();
       if(restoreCell(it.recId, it.field, it.before)){
@@ -998,26 +1004,8 @@
       syncSaveBtn();
       return;
     }
-    /* ② 没有未保存的输入了，才撤“上一次点保存” */
-    let item = null;
-    while(undoStack.length){
-      const t = undoStack[undoStack.length-1];
-      const rec = state.records.find(r=>r.id===t.recId);
-      if(!rec || rec.person !== u.name){ undoStack.pop(); continue; }
-      item = t; break;
-    }
-    if(!item){ alert("没有可以撤回的内容了（刚输入的数字已退完，也撤不到更早的保存）。"); syncSaveBtn(); return; }
-    const rec = state.records.find(r=>r.id===item.recId);
-    const backTxt = recSummary(item.before.date, item.before.counts, item.before.note);
-    if(!confirm("撤回 "+tsLabel(item.ts)+" 的那次保存？\n\n会恢复成：" + backTxt)) return;
-    rec.date = item.before.date; rec.note = item.before.note||""; rec.counts = Object.assign({}, item.before.counts||{});
-    rec.u = Date.now(); pushRecord(rec);
-    undoStack.pop(); saveUndoDump();
-    delete draft[rec.id];
-    addLog("撤回", "撤回 "+tsLabel(item.ts)+" 的保存，恢复为 "+backTxt, rec.id);
-    if(!ONLINE) saveLocal();
-    renderEntry();
-    showToast("已撤回那次保存");
+    alert("没有可以撤回的输入。\n\n「撤回」只退还没保存的数字；已经点过保存的记录不会被动，想改就重新填数字再点保存。");
+    syncSaveBtn();
   }
 
   /* ---- 登录界面 ---- */
@@ -1792,7 +1780,7 @@
     const tr = e.target.closest("tr");
     const rec = findRec(tr); if(!rec) return;
     if(rec.person !== u.name){ alert("只能删除你自己的记录。"); return; }
-    if(!confirm("删除 "+rec.date+" 这一行？删掉后可以用“撤回”找回上一次保存，但不一定能找回删除。")) return;
+    if(!confirm("删除 "+rec.date+" 这一行？\n\n删除后不能靠「撤回」找回（撤回只退还没保存的输入），需要时请重新录一次。")) return;
     addLog("删除", recSummary(rec.date, rec.counts, rec.note), rec.id);
     state.records = state.records.filter(r=>r.id!==rec.id);
     delete draft[rec.id];
@@ -1945,7 +1933,13 @@
   $("#monPrint").addEventListener("click", ()=>window.print());
   $("#monCsv").addEventListener("click", function(){
     const M = buildMonth();
+    const scName = (uiScope("monScope")==="mine" && me()) ? ("只看我（"+me().name+"）") : "全科";
+    const monStr = M.y+"-"+String(M.m).padStart(2,"0");
     const lines = [];
+    /* 导出文件里先写清“这是哪个月、谁的、什么时候导出的” */
+    lines.push(["门诊工作量月度汇总","统计月份",monStr,"统计范围",scName].join(","));
+    lines.push(["导出时间",tsFull(Date.now())].join(","));
+    lines.push("");
     lines.push(["序号","姓名"].concat(M.ps.map(p=>p.name)).concat(["填报天数","总次数","总分值"]).join(","));
     M.rows.forEach(r=>{
       lines.push([r.idx, r.person].concat(r.perProj).concat([r.days,r.cnt,r.sc]).join(","));
@@ -1964,7 +1958,13 @@
     const who = $("#detailPerson").value;
     const rows = M.recs.filter(r=> who==="__all__" ? true : r.person===who)
       .sort((a,b)=> a.date===b.date ? (a.person<b.person?-1:1) : (a.date<b.date?-1:1));
-    const lines = [["日期","姓名","分类","项目","数量","单项分值","分值","备注"].join(",")];
+    const lines = [];
+    const monStr = M.y+"-"+String(M.m).padStart(2,"0");
+    /* 明细文件先写清统计月份、是谁的、导出时间；下面每行都带具体日期 */
+    lines.push(["工作量明细","统计月份",monStr,"人员",(who==="__all__" ? "全部人员" : who)].join(","));
+    lines.push(["导出时间",tsFull(Date.now())].join(","));
+    lines.push("");
+    lines.push(["日期","姓名","分类","项目","数量","单项分值","分值","备注"].join(","));
     let cnt=0, sc=0;
     rows.forEach(r=>{
       M.ps.forEach(p=>{
@@ -2403,6 +2403,11 @@
   $("#yrCsv").addEventListener("click", function(){
     const Y = buildYear();
     const lines = [];
+    const scName = (uiScope("yrScope")==="mine" && me()) ? ("只看我（"+me().name+"）") : "全科";
+    /* 文件里写清统计年份、范围、导出时间 */
+    lines.push(["门诊工作量年度汇总","统计年份",Y.y+"年","统计范围",scName].join(","));
+    lines.push(["导出时间",tsFull(Date.now())].join(","));
+    lines.push("");
     lines.push([Y.y+"年 年度汇总（按人·按月）"].join(","));
     lines.push(["序号","姓名"].concat(Array.from({length:12},(_,i)=>(i+1)+"月")).concat(["全年人次","全年分值","填报天数"]).join(","));
     Y.rows.forEach(r=>{
