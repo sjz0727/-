@@ -109,16 +109,16 @@
   #dayTable .thsub{font-weight:400;color:#7b8a99;font-size:11px}
   #dayTable .wd{color:#8a99a8;font-size:11.5px;margin-left:5px;font-weight:400}
   /* 日汇总：日历 + 已选日期条 */
-  .daybar{display:flex;gap:20px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--line);background:#fbfdfd}
+  .daybar{display:flex;gap:22px;flex-wrap:wrap;padding:14px 16px 16px;border-bottom:1px solid var(--line);background:#fbfdfd;align-items:stretch}
   .calwrap{flex:0 0 auto}
   .calhead{display:flex;align-items:center;gap:8px;margin-bottom:7px}
   .calhead b{font-size:13px;color:#0a3a37;min-width:88px;text-align:center}
   .calnav{border:1px solid #cfe4df;background:#fff;color:#33605a;width:24px;height:24px;border-radius:7px;cursor:pointer;line-height:1;font-size:14px;padding:0}
   .calnav:hover{background:#eaf5f2}
-  .calgrid{display:grid;grid-template-columns:repeat(7,32px);gap:3px}
+  .calgrid{display:grid;grid-template-columns:repeat(7,34px);gap:3px}
   .calgrid .cw{font-size:11px;color:#8a99a8;text-align:center;height:18px;line-height:18px}
   .calgrid span.blank{visibility:hidden}
-  .calgrid button{padding:0;height:28px;border:1px solid transparent;background:#fff;border-radius:8px;font-size:12.5px;color:#33414a;cursor:pointer;position:relative}
+  .calgrid button{padding:0;height:30px;border:1px solid transparent;background:#fff;border-radius:8px;font-size:12.5px;color:#33414a;cursor:pointer;position:relative}
   .calgrid button:hover{background:#eef6f4}
   .calgrid button.has{background:#e6f3ef;color:#0a5c53;font-weight:700;border-color:#cfe4df}
   .calgrid button.has::after{content:"";position:absolute;left:50%;transform:translateX(-50%);bottom:3px;width:3px;height:3px;border-radius:50%;background:#0f7b6c}
@@ -130,14 +130,15 @@
   .calleg i.lgHas{background:#e6f3ef;border:1px solid #cfe4df}
   .calleg i.lgOn{background:#0f7b6c}
   .calleg i.lgToday{background:#fff;box-shadow:inset 0 0 0 2px #eab308}
-  .dayside{flex:1 1 260px;min-width:240px;display:flex;flex-direction:column;gap:8px;justify-content:flex-start;padding-top:40px}
+  .dayright{flex:1 1 360px;min-width:300px;display:flex;flex-direction:column;justify-content:center;gap:13px}
+  .dayright .stats.inline{padding:0;border:0;background:transparent;gap:10px}
+  .dayright .stats.inline .stat{flex:1 1 0;min-width:108px}
   .dayshint{font-size:12px;color:#7b8a99;line-height:1.6}
-  .daychips{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
-  .daychips .none{color:#8a99a8;font-size:12.5px;line-height:1.7}
-  .daychips .chip{display:inline-flex;align-items:center;gap:7px;background:#e6f3ef;border:1px solid #cfe4df;color:#0a3a37;border-radius:999px;padding:5px 8px 5px 12px;font-size:12.5px;font-weight:600}
-  .daychips .chip .wd{color:#5f807b;font-weight:400;font-size:11.5px}
-  .daychips .chip button{border:0;background:#cfe4df;color:#33605a;width:17px;height:17px;border-radius:50%;cursor:pointer;font-size:11px;line-height:1;padding:0}
-  .daychips .chip button:hover{background:#b7d6ce;color:#0a3a37}
+  .dayinfo{display:flex;flex-wrap:wrap;align-items:center;gap:7px;font-size:12.5px;color:#5f807b}
+  .dayinfo .lbl{color:#8a99a8}
+  .dayinfo .pill{display:inline-flex;align-items:center;gap:6px;background:#e6f3ef;border:1px solid #cfe4df;color:#0a3a37;border-radius:999px;padding:4px 11px;font-size:12px;font-weight:700}
+  .dayinfo .pill .wd{color:#5f807b;font-weight:400;font-size:11px}
+  .dayinfo .none{color:#8a99a8}
 
   .stats{display:flex;gap:10px;flex-wrap:wrap;padding:12px 16px;background:#fbfdfd;border-bottom:1px solid var(--line)}
   .stat{background:#fff;border:1px solid var(--line);border-radius:11px;padding:8px 14px;min-width:112px}
@@ -374,12 +375,12 @@
           <div class="calgrid" id="calGrid"></div>
           <div class="calleg"><i class="lgHas"></i>有记录 <i class="lgOn"></i>正在看 <i class="lgToday"></i>今天</div>
         </div>
-        <div class="dayside">
-          <div class="dayshint">点日历上的日子直接看那天，多选就多点几下（再点一次取消）</div>
-          <div class="daychips" id="dayChips"></div>
+        <div class="dayright">
+          <div class="stats inline" id="dayStats"></div>
+          <div class="dayinfo" id="dayInfo"></div>
+          <div class="dayshint">点日历上的日子直接看那天，多选就多点几下，再点同一天即取消。</div>
         </div>
       </div>
-      <div class="stats" id="dayStats"></div>
       <div class="tablewrap">
         <table id="dayTable">
           <thead><tr id="dayHead"></tr></thead>
@@ -387,7 +388,7 @@
           <tfoot><tr id="dayFoot"></tr></tfoot>
         </table>
       </div>
-      <div class="tip">直接点左边日历里的日子，下面的表格就显示那一天，不用再确认；再点一次就取消。要看别的日子（不用连着、跨月也行）就再点几下，右边日期条里会排出来，点 ✕ 也能去掉。绿底的日子是有记录的，深绿是你正在看的。打开时默认只有今天。整月总分和趋势请到「月度汇总」看。</div>
+      <div class="tip">直接点左边日历里的日子，下面的表格就显示那一天，不用再确认；再点一次同一天就取消。要看别的日子（不用连着、跨月也行）就再点几下。绿底的日子是有记录的，深绿是你正在看的，黄框是今天。打开时默认只有今天。整月总分和趋势请到「月度汇总」看。</div>
     </div>
   </section>
 
@@ -1875,11 +1876,11 @@
     const multiYear = new Set(set.map(s=>s.slice(0,4))).size > 1;
     const recs = state.records.filter(r=> set.indexOf(String(r.date)) >= 0);
 
-    /* 左边日历（有记录的日子绿底）+ 右边已选日期条 */
+    /* 左边日历（有记录的日子绿底），右边是统计和“正在看哪几天” */
     renderCal(set);
-    $("#dayChips").innerHTML = set.length
-      ? set.map(ds=>'<span class="chip">'+(multiYear?ds:ds.slice(5))+'<span class="wd">'+wdOf(ds)+'</span><button data-del="'+ds+'" title="去掉这天">✕</button></span>').join("")
-      : '<span class="none">还没选日期：点左边日历里的日子就能直接看那天，再点一次取消。</span>';
+    $("#dayInfo").innerHTML = set.length
+      ? '<span class="lbl">正在看</span>'+set.map(ds=>'<span class="pill">'+(multiYear?ds:ds.slice(5))+'<span class="wd">'+wdOf(ds)+'</span></span>').join("")+'<span class="lbl">再点同一天就取消</span>'
+      : '<span class="lbl">正在看</span><span class="none">还没选日期，点左边日历上的日子</span>';
     $("#dayBadge").textContent = !set.length ? "未选日期"
       : (set.length===1
           ? (set[0].slice(0,4)+"年"+Number(set[0].slice(5,7))+"月"+Number(set[0].slice(8,10))+"日 "+wdOf(set[0]))
@@ -1967,13 +1968,6 @@
   });
   $("#dayClear").addEventListener("click", function(){
     state.ui.daySet = [];
-    if(!ONLINE) saveLocal();
-    renderDay();
-  });
-  $("#dayChips").addEventListener("click", function(e){
-    const b = e.target.closest("button[data-del]");
-    if(!b) return;
-    state.ui.daySet = (state.ui.daySet||[]).filter(d=> d!==b.dataset.del);
     if(!ONLINE) saveLocal();
     renderDay();
   });
