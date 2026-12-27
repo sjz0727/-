@@ -243,13 +243,13 @@
   .stat{background:#fff;border:1px solid var(--line);border-radius:11px;padding:8px 14px;min-width:112px}
   .stat b{display:block;font-size:19px;font-weight:700;color:var(--brand-d);font-variant-numeric:tabular-nums}
   .stat span{font-size:11.5px;color:var(--muted)}
-  /* ---------- 每日录入：整条指标带（4 段铺满，不再挤在左边） ---------- */
-  #entryStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;padding:0;background:#f7fbfa;border-bottom:1px solid var(--line)}
-  #entryStats .stat{background:transparent;border:0;border-left:1px solid #e8f1ef;border-radius:0;min-width:0;
+  /* ---------- 月汇总：顶上那条「本月」指标带（原来挂在每日录入页的那几个数） ---------- */
+  #monStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;padding:0;background:#f7fbfa;border-bottom:1px solid var(--line)}
+  #monStats .stat{background:transparent;border:0;border-left:1px solid #e8f1ef;border-radius:0;min-width:0;
     display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;padding:15px 20px 14px}
-  #entryStats .stat:first-child{border-left:0}
-  #entryStats .stat b{font-size:24px;line-height:1.05;letter-spacing:.2px}
-  #entryStats .stat span{font-size:11.5px;color:var(--muted);white-space:nowrap}
+  #monStats .stat:first-child{border-left:0}
+  #monStats .stat b{font-size:24px;line-height:1.05;letter-spacing:.2px}
+  #monStats .stat span{font-size:11.5px;color:var(--muted);white-space:nowrap}
   /* 每日录入：表格更舒展、输入框更大好点 */
   #entryTable thead th{padding:10px 8px}
   #entryTable tbody td{height:54px}
@@ -270,18 +270,28 @@
     #entryTable tbody td{height:50px}
   }
   #entryTable tbody td.num{font-size:14px}
-  /* 每日录入：表下的「当天合计」——一行摘要：小标签 + 哪天 + 人次/分值 两个大数字 + 后面顺着排开的小胶囊（项目·数量） */
-  .esum{border-top:1px solid var(--line);background:#fbfefd;padding:12px 20px 13px}
-  .es-row{display:flex;align-items:center;gap:13px;flex-wrap:wrap;min-width:0}
+  /* 每日录入：表下的「当天合计」——人次 / 分值做成两个浅绿底的大数字块（视觉重心），后面接项目小胶囊 */
+  .esum{border-top:1px solid var(--line);background:#fbfefd;padding:13px 20px 14px}
+  .es-row{display:flex;align-items:center;gap:11px;flex-wrap:wrap;min-width:0}
   .es-k{font-size:11.5px;font-weight:800;color:#0a5c53;background:#e6f3ef;border-radius:6px;padding:4px 9px;letter-spacing:.8px;white-space:nowrap}
-  .es-day{font-size:15.5px;font-weight:800;color:#0a3a37;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .es-day{font-size:15px;font-weight:800;color:#0a3a37;font-variant-numeric:tabular-nums;white-space:nowrap}
   .es-day em{font-style:normal;font-size:12px;font-weight:400;color:#9aa8b4;margin-left:5px}
-  .es-div{width:1px;height:20px;background:#e4eeec;flex:0 0 auto}
-  .es-num{display:inline-flex;align-items:baseline;gap:5px;white-space:nowrap}
-  .es-num b{font-size:27px;font-weight:800;color:#07524d;line-height:1;font-variant-numeric:tabular-nums}
-  .es-num b.zero{color:#d2dee3}
-  .es-num u{font-size:11.5px;color:#8a9aa4;text-decoration:none}
-  .es-chips{display:flex;flex-wrap:wrap;align-items:center;gap:7px;flex:1 1 360px;min-width:0}
+  .es-div{width:1px;height:26px;background:#e4eeec;flex:0 0 auto;margin:0 2px}
+  .es-b{display:inline-flex;align-items:baseline;gap:6px;background:#e9f6f2;border-radius:11px;padding:6px 15px 7px;white-space:nowrap}
+  .es-b b{font-size:30px;font-weight:800;color:#07524d;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+  .es-b u{font-size:11.5px;color:#5c8079;text-decoration:none}
+  .es-b.zero{background:#f4f7f8}
+  .es-b.zero b{color:#d2dee3}
+  .es-b.zero u{color:#aab7bf}
+  .es-vs{font-size:11.5px;color:#8a9aa4}
+  .es-vs b{font-weight:700;color:#42605c;font-variant-numeric:tabular-nums}
+  .es-vs i{font-style:normal;font-weight:700}
+  .es-vs i.up{color:#0f7b6c}
+  .es-vs i.dn{color:#c08a2a}
+  .es-side{margin-left:auto;display:flex;align-items:center;gap:9px;white-space:nowrap}
+  .es-side .es-filled{font-size:11.5px;color:#93a3ac}
+  .es-side .es-filled b{font-weight:800;color:#5b7a75;font-variant-numeric:tabular-nums}
+  .es-chips{display:flex;flex-wrap:wrap;align-items:center;gap:7px;flex:1 1 0;min-width:0}
   .es-pt{display:inline-flex;align-items:center;gap:6px;background:#f5faf8;border:1px solid #e1eeea;border-radius:999px;
     padding:4px 11px;font-size:12.5px;color:#55707a;white-space:nowrap}
   .es-pt i{width:7px;height:7px;border-radius:50%;flex:0 0 auto;display:inline-block}
@@ -340,12 +350,13 @@
   .pb-r.zero .vv{color:#c3d2cf;font-weight:400}
   .pb-empty{font-size:12px;color:#9aa8b4;border:1px dashed #e3eef0;border-radius:10px;padding:14px;text-align:center}
   @media (max-width:900px){
-    #entryStats{grid-template-columns:repeat(2,minmax(0,1fr))}
-    #entryStats .stat:nth-child(3){border-left:0}
-    #entryStats .stat:nth-child(n+3){border-top:1px solid #e8f1ef}
+    #monStats{grid-template-columns:repeat(2,minmax(0,1fr))}
+    #monStats .stat:nth-child(3){border-left:0}
+    #monStats .stat:nth-child(n+3){border-top:1px solid #e8f1ef}
     .esum{padding:10px 14px 11px}
     .es-row{gap:9px}
-    .es-num b{font-size:23px}
+    .es-b{padding:5px 12px}
+    .es-b b{font-size:26px}
     .es-day{font-size:14px}
     .es-chips{flex:1 1 100%;gap:6px;margin-top:2px}
     .es-pt{font-size:12px;padding:3px 10px}
@@ -573,7 +584,6 @@
           <button class="btn primary" id="saveBtn" disabled>保存</button>
         </div>
       </div>
-      <div class="stats" id="entryStats"></div>
       <div class="tablewrap">
         <table id="entryTable">
           <thead><tr id="entryHead"></tr></thead>
@@ -612,6 +622,7 @@
           <button class="btn" id="monCsv">导出汇总 CSV</button>
         </div>
       </div>
+      <div class="stats" id="monStats"></div>
       <div class="tablewrap">
         <table id="monthTable">
           <thead><tr id="monHead"></tr></thead>
@@ -1241,7 +1252,7 @@
     }
     syncSaveBtn();
     if(typeof renderEntrySummary === "function"){
-      updateEntryStats(); renderEntrySummary(); renderEntryWeek(); refreshLastVals();
+      renderEntrySummary(); renderEntryWeek(); refreshLastVals();
     }
     return true;
   }
@@ -2276,7 +2287,7 @@
     }else{
       body.innerHTML = rows.map(r=>rowHtml(r,ps,people,meNow,ro)).join("");
     }
-    updateEntryStats(); renderEntrySummary(); renderEntryWeek(); refreshLastVals(); syncSaveBtn();
+    renderEntrySummary(); renderEntryWeek(); refreshLastVals(); syncSaveBtn();
   }
   /* 重新渲染后记一遍每个格子当前的值，撤回时据此逐格往回退 */
   function refreshLastVals(){
@@ -2311,29 +2322,23 @@
       '<td class="sticky2">'+(d?'<span class="dotw" title="有改动未保存"></span>':'')+personCell+'</td>'+cells+
       '<td>'+(ro?'':'<button class="rowdel" title="删除这一行">×</button>')+'</td></tr>';
   }
-  function updateEntryStats(){
-    const box = $("#entryStats");
-    const day = entryDayStr();
-    const u = me();
-    if(!u){
-      box.innerHTML =
-        '<div class="stat"><b>—</b><span>我的本月分值</span></div>'+
-        '<div class="stat"><b>—</b><span>我的本月人次</span></div>'+
-        '<div class="stat"><b>—</b><span>我本月填了几天</span></div>'+
-        '<div class="stat"><b>—</b><span>当天我的人次</span></div>';
-      return;
-    }
-    const ym = day.slice(0,7);
-    const mine = state.records.filter(r=> r.person===u.name && String(r.date).slice(0,7)===ym && recCount(r)>0);
-    let cnt=0, sc=0;
-    mine.forEach(r=>{ cnt+=recCount(r); sc+=recScore(r); });
-    const days = new Set(mine.map(r=>r.date)).size;
-    const dayCnt = state.records.filter(r=> r.person===u.name && r.date===day).reduce((s,r)=> s+recCount(r), 0);
+  /* 月汇总页顶上的「本月」指标带：跟着右上角「全科 / 只看我」走 */
+  function renderMonthStats(M){
+    const box = $("#monStats"); if(!box) return;
+    const mine = uiScope("monScope") === "mine";
+    const who = mine ? ((me() && me().name) || "我") : "全科";
+    let sc = 0, cnt = 0;
+    M.rows.forEach(r=>{ sc += r.sc; cnt += r.cnt; });
+    sc = Math.round(sc*100)/100;
+    const daySet = new Set();
+    M.recs.forEach(r=>{ if(recCount(r) > 0) daySet.add(r.date); });
+    const days = daySet.size;
+    const perDay = days ? Math.round(sc/days*10)/10 : 0;
     box.innerHTML =
-      '<div class="stat"><b>'+fmt(Math.round(sc*100)/100)+'</b><span>我的本月分值</span></div>'+
-      '<div class="stat"><b>'+fmt(cnt)+'</b><span>我的本月人次</span></div>'+
-      '<div class="stat"><b>'+days+'</b><span>我本月填了几天</span></div>'+
-      '<div class="stat"><b>'+fmt(dayCnt)+'</b><span>'+dayLabel(day)+'我的人次</span></div>';
+      '<div class="stat"><b>'+(sc?fmt(sc):"—")+'</b><span>'+who+'本月分值</span></div>'+
+      '<div class="stat"><b>'+(cnt?fmt(cnt):"—")+'</b><span>'+who+'本月人次</span></div>'+
+      '<div class="stat"><b>'+(days||"—")+'</b><span>'+who+'有记录的天数</span></div>'+
+      '<div class="stat"><b>'+(perDay?fmt(perDay):"—")+'</b><span>平均每个记录日分值</span></div>';
   }
   /* 表下「当天合计」与「今日小结」：都从表格当前的值算，输入数字时实时跟着变 */
   function entryDomStats(){
@@ -2351,7 +2356,7 @@
     });
     return {n:n, s:Math.round(s*100)/100, filled:filled, rows:trs.length, byName:byName};
   }
-  /* 表下的「当天合计」：一行摘要（哪天 · 人次 · 分值 · 顺着右排的小胶囊「项目 数量」） */
+  /* 表下的「当天合计」：人次 / 分值 两个浅绿底大数字块是视觉重心，后面接「比最近 7 天日均」与项目小胶囊 */
   function renderEntrySummary(){
     const box = $("#entrySum"); if(!box) return;
     const st = entryDomStats();
@@ -2370,11 +2375,13 @@
         '<span class="es-k">当天合计</span>'+
         '<span class="es-day">'+dayLabel(day)+'<em>'+wdOf(day)+'</em></span>'+
         '<span class="es-div"></span>'+
-        '<span class="es-num"><b'+(st.n?'':' class="zero"')+'>'+(st.n?fmt(st.n):'0')+'</b><u>人次</u></span>'+
-        '<span class="es-num"><b'+(st.s?'':' class="zero"')+'>'+(st.s?fmt(st.s):'0')+'</b><u>分值</u></span>'+
-        (st.rows>1 ? '<span class="es-num"><b style="font-size:16px">'+st.filled+'<span style="font-size:11.5px;color:#9aa8b4">/'+st.rows+'</span></b><u>人已填</u></span>' : '')+
-        '<span class="es-div"></span>'+
+        '<span class="es-b'+(st.n?'':' zero')+'"><b>'+(st.n?fmt(st.n):'0')+'</b><u>人次</u></span>'+
+        '<span class="es-b'+(st.s?'':' zero')+'"><b>'+(st.s?fmt(st.s):'0')+'</b><u>分值</u></span>'+
         '<span class="es-chips">'+chips+'</span>'+
+        '<span class="es-side">'+
+          (st.rows>1 ? '<span class="es-filled"><b>'+st.filled+'</b>/'+st.rows+' 人已填</span>' : '')+
+          '<span class="es-vs" id="esVs"></span>'+
+        '</span>'+
       '</div>';
   }
   /* 「最近 7 天」：以当前录入的那天为终点，往前 7 天，一天一格（分值柱 + 日期星期 + 人次） */
@@ -2457,6 +2464,17 @@
     if(bd) bd.textContent = filled ? (fmt(totS)+" 分 · "+fmt(totN)+" 人次") : "这 7 天还没有记录";
     const nt = $("#wkNote");
     if(nt) nt.textContent = adminAll ? "全科合计" : (meNow ? ("只算 "+meNow.name) : "");
+    /* 合计条上那句「比最近 7 天日均 高 / 低 多少分」用上面这组数算，别重复算一遍 */
+    const vs = $("#esVs");
+    if(vs){
+      const cur = vals[6] ? vals[6].v : 0;
+      if(filled > 1 && avg > 0 && cur > 0){
+        const d = Math.round((cur - avg)*10)/10;
+        vs.innerHTML = '比最近 7 天日均 <b>'+fmt(avg)+'</b> 分 · '+
+          (d > 0 ? '<i class="up">高 '+fmt(d)+' 分</i>' : (d < 0 ? '<i class="dn">低 '+fmt(-d)+' 分</i>' : '持平'));      }else{
+        vs.textContent = '';
+      }
+    }
   }
   /* 窗口宽度变了要重画这条折线（SVG 是按当时像素宽画的） */
   let wkRszT = null;
@@ -2936,6 +2954,7 @@
     const keep = sel.value;
     sel.innerHTML = '<option value="__all__">全部人员</option>' + M.people.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join("");
     if(keep && Array.from(sel.options).some(o=>o.value===keep)) sel.value = keep;
+    renderMonthStats(M);
     renderMonthChart();
   }
   $$("#monScope button").forEach(b=> b.addEventListener("click", function(){
