@@ -44,6 +44,8 @@
   .card-h{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:13px 16px;border-bottom:1px solid var(--line);background:#fbfdfd}
   .card-h h2{font-size:17px;margin:0;font-weight:700;color:var(--brand-d);letter-spacing:.2px;display:flex;align-items:center;gap:9px}
   .card-h h2::before{content:"";width:4px;height:17px;border-radius:3px;background:linear-gradient(180deg,#18a08d,#0b4f4f);flex:0 0 auto}
+  .card-h h2.h2big{font-size:20px}
+  .card-h h2.h2big::before{width:5px;height:20px}
   .card-h .grow{flex:1}
   .toolbar{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}
   .field{display:flex;flex-direction:column;gap:4px}
@@ -258,9 +260,10 @@
   #entryTable th.sticky1,#entryTable td.sticky1{width:72px;text-align:center;box-shadow:none}
   #entryTable th.sticky2,#entryTable td.sticky2{left:72px;width:88px;text-align:left;padding-left:12px}
   #entryTable thead th.sticky2{text-align:left;padding-left:12px}
-  #entryTable td.sticky1 .dval{display:block;font-size:13px;font-weight:700;color:#0a4a45;line-height:1.15;letter-spacing:.2px}
-  #entryTable td.sticky1 .dwd{display:block;font-size:10.5px;color:#9aa8b4;line-height:1.25;margin-top:1px}
-  #entryTable tbody td.sticky2 .pname{font-weight:700;color:#0a3a37;font-size:13.5px}
+  #entryTable thead th.sticky1,#entryTable thead th.sticky2{font-size:15.5px;letter-spacing:.3px}
+  #entryTable td.sticky1 .dval{display:block;font-size:14.5px;font-weight:700;color:#0a4a45;line-height:1.15;letter-spacing:.2px}
+  #entryTable td.sticky1 .dwd{display:block;font-size:11.5px;color:#9aa8b4;line-height:1.25;margin-top:2px}
+  #entryTable tbody td.sticky2 .pname{font-weight:700;color:#0a3a37;font-size:15px}
   #entryTable input.qty{width:78px;height:36px;font-size:15px;font-weight:700;color:#0a3a37;
     background:#fbfdfe;border:1px solid #e3ebf3;border-radius:8px}
   #entryTable input.qty:hover{border-color:#cfe0ea}
@@ -271,16 +274,17 @@
     #entryTable tbody td{height:50px}
   }
   #entryTable tbody td.num{font-size:14px}
-  /* 每日录入：表下的「当天合计」——人次 / 分值两个浅绿底大数字块（视觉重心）+ 项目小胶囊 + 右端人次对比 */
-  .esum{border-top:1px solid var(--line);background:#fbfefd;padding:17px 20px 18px}
-  .es-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-width:0}
-  .es-k{font-size:15px;font-weight:800;color:#0a5c53;letter-spacing:.3px;white-space:nowrap;
-    display:inline-flex;align-items:center;gap:8px}
-  .es-k::before{content:"";width:3px;height:15px;border-radius:2px;background:#0f7b6c;flex:0 0 auto}
+  /* 每日录入：表下的「当天合计」——标题独占一行，下一行是人次 / 分值两个浅绿底大数字块 + 项目小胶囊 */
+  .esum{border-top:1px solid var(--line);background:#fbfefd;padding:16px 20px 19px}
+  .es-head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;min-width:0}
+  .es-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-width:0;margin-top:12px}
+  .es-k{font-size:19px;font-weight:800;color:#0a5c53;letter-spacing:.4px;white-space:nowrap;
+    display:inline-flex;align-items:center;gap:9px}
+  .es-k::before{content:"";width:4px;height:19px;border-radius:2px;background:linear-gradient(180deg,#18a08d,#0b4f4f);flex:0 0 auto}
   .es-div{width:1px;height:26px;background:#e4eeec;flex:0 0 auto;margin:0 2px}
-  .es-b{display:inline-flex;align-items:baseline;gap:7px;background:#e9f6f2;border-radius:12px;padding:9px 18px 10px;white-space:nowrap}
-  .es-b b{font-size:32px;font-weight:800;color:#07524d;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
-  .es-b u{font-size:12px;color:#5c8079;text-decoration:none}
+  .es-b{display:inline-flex;align-items:baseline;gap:8px;background:#e9f6f2;border-radius:12px;padding:10px 19px 11px;white-space:nowrap}
+  .es-b b{font-size:34px;font-weight:800;color:#07524d;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+  .es-b u{font-size:12.5px;color:#5c8079;text-decoration:none}
   .es-b.zero{background:#f4f7f8}
   .es-b.zero b{color:#d2dee3}
   .es-b.zero u{color:#aab7bf}
@@ -304,15 +308,15 @@
   .chip.mut{background:#f8fafb;border-color:#e9eff4;color:#8a99a8}
   /* 「最近 7 天」卡：和日/月/年汇总同一张图表卡（左柱＝每天人次，右排行＝项目分值），柱子比汇总页更宽一点 */
   #wkBody{margin-top:0}
-  #wkBody .mb-col{max-width:118px}
-  #wkBody .mb-col .bar{max-width:52px}
-  #wkBody .mb-col .v{font-size:11px}
-  #wkBody .mb-days span{max-width:118px;font-size:11px}
-  #wkBody .mb-chart{gap:12px}
-  #wkBody .mb-days{gap:12px}  #view-entry{display:flex;flex-direction:column;min-height:0}
+  #wkBody .mb-col{max-width:104px}
+  #wkBody .mb-col .bar{max-width:38px}
+  #wkBody .mb-col .v{font-size:11.5px}
+  #wkBody .mb-days span{max-width:104px;font-size:11.5px}
+  #wkBody .mb-chart{gap:12px;justify-content:flex-start;padding-left:2px}
+  #wkBody .mb-days{gap:12px;justify-content:flex-start;padding-left:2px}  #view-entry{display:flex;flex-direction:column;min-height:0}
   #view-entry .card{display:flex;flex-direction:column}
   /* 图表卡（日 / 月 / 年汇总共用）：左边柱状图 + 右边横条排行，高度固定，不随内容乱跑 */
-  .chartbody{display:grid;grid-template-columns:minmax(0,1fr) 268px;gap:22px;align-items:stretch;padding:16px 18px 18px}
+  .chartbody{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:22px;align-items:stretch;padding:16px 18px 18px}
   .chartbody .mb-top{height:236px}
   .mb-top{display:flex;flex-direction:column;gap:3px;min-height:0;justify-content:center}
   /* 本月每天的分值柱：柱子高度跟着卡片长短伸缩，底下一条虚线基线 */
@@ -337,13 +341,13 @@
   .mb-days span.we{color:#c3ced6}
   .mb-days span.today{color:#8a5a00;font-weight:800;background:#fff7e8;border-color:#f3d39a}
   /* 右边：本月各项目人次排行（横条） */
-  .pb{display:flex;flex-direction:column;gap:8px;min-width:0;align-self:center}
-  .pb-t{font-size:11.5px;color:#7b8a99}
-  .pb-r{display:grid;grid-template-columns:64px minmax(0,1fr) 30px;align-items:center;gap:8px;font-size:11.5px;color:#4a6b66}
+  .pb{display:flex;flex-direction:column;gap:9px;min-width:0;align-self:center}
+  .pb-t{font-size:12.5px;font-weight:700;color:#5d6f7c}
+  .pb-r{display:grid;grid-template-columns:86px minmax(0,1fr) 42px;align-items:center;gap:9px;font-size:13px;color:#3f5f5a}
   .pb-r .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .pb-r .tr{height:7px;border-radius:99px;background:#eef4f4;overflow:hidden}
+  .pb-r .tr{height:8px;border-radius:99px;background:#eef4f4;overflow:hidden}
   .pb-r .tr i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#8fd0c2,#0f7b6c)}
-  .pb-r .vv{text-align:right;font-weight:700;color:#0a4a45;font-variant-numeric:tabular-nums}
+  .pb-r .vv{text-align:right;font-weight:800;font-size:14px;color:#0a4a45;font-variant-numeric:tabular-nums;letter-spacing:-.2px}
   .pb-r.zero .vv{color:#c3d2cf;font-weight:400}
   .pb-empty{font-size:12px;color:#9aa8b4;border:1px dashed #e3eef0;border-radius:10px;padding:14px;text-align:center}
   @media (max-width:900px){
@@ -351,9 +355,12 @@
     #monStats .stat:nth-child(3){border-left:0}
     #monStats .stat:nth-child(n+3){border-top:1px solid #e8f1ef}
     .esum{padding:10px 14px 11px}
-    .es-row{gap:9px}
-    .es-b{padding:5px 12px}
-    .es-b b{font-size:26px}
+    .es-head{gap:8px}
+    .es-k{font-size:16px}
+    .es-k::before{height:16px}
+    .es-row{gap:9px;margin-top:9px}
+    .es-b{padding:6px 13px}
+    .es-b b{font-size:27px}
     .es-day{font-size:14px}
     .es-chips{flex:1 1 100%;gap:6px;margin-top:2px}
     .es-pt{font-size:12px;padding:3px 10px}
@@ -567,7 +574,7 @@
   <section id="view-entry">
     <div class="card">
       <div class="card-h">
-        <h2>每日工作量录入</h2>
+        <h2 class="h2big">每日工作量录入</h2>
         <div class="dfield">
           <label id="entryDateLabel" for="entryDay">今天</label>
           <input type="date" id="entryDay" readonly>
@@ -2377,15 +2384,17 @@
                      '<b>'+fmt(st.byName[k])+'</b></span>').join("")
       : '<span class="es-nil">'+(st.rows?'格子里填了数字，这里跟着出现':'这天还没有录入')+'</span>';
     box.innerHTML =
-      '<div class="es-row">'+
+      '<div class="es-head">'+
         '<span class="es-k">当天合计</span>'+
-        '<span class="es-b'+(st.n?'':' zero')+'"><b>'+(st.n?fmt(st.n):'0')+'</b><u>人次</u></span>'+
-        '<span class="es-b'+(st.s?'':' zero')+'"><b>'+(st.s?fmt(st.s):'0')+'</b><u>分值</u></span>'+
-        '<span class="es-chips">'+chips+'</span>'+
         '<span class="es-side">'+
           (st.rows>1 ? '<span class="es-filled"><b>'+st.filled+'</b>/'+st.rows+' 人已填</span>' : '')+
           '<span class="es-vs" id="esVs"></span>'+
         '</span>'+
+      '</div>'+
+      '<div class="es-row">'+
+        '<span class="es-b'+(st.n?'':' zero')+'"><b>'+(st.n?fmt(st.n):'0')+'</b><u>人次</u></span>'+
+        '<span class="es-b'+(st.s?'':' zero')+'"><b>'+(st.s?fmt(st.s):'0')+'</b><u>分值</u></span>'+
+        '<span class="es-chips">'+chips+'</span>'+
       '</div>';
   }
   /* 「最近 7 天」：以当前录入的那天为终点，往前 7 天，一天一根柱（柱＝当天人次，右侧排行＝项目分值） */
