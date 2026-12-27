@@ -173,17 +173,15 @@
   .daypanel .dayleg i{width:9px;height:9px;border-radius:3px;display:inline-block}
   .daypanel .stats.inline{flex:1 1 auto;display:flex;flex-direction:column;
     padding:0;border:1px solid #e3efeb;border-radius:14px;background:#fff;overflow:hidden}
-  .daypanel .stats.inline .stat{flex:1 1 0;display:flex;align-items:center;gap:12px;
+  .daypanel .stats.inline .stat{flex:1 1 0;display:flex;align-items:center;gap:9px;
     padding:6px 18px;border:0;border-radius:0;background:#fff;min-width:0}
   .daypanel .stats.inline .stat + .stat{border-top:1px solid #eaf2f0}
   .daypanel .stats.inline .stat:nth-child(even){background:#fbfefd}
-  .daypanel .stats.inline .stat .sttop{display:flex;align-items:baseline;gap:8px;min-width:150px}
-  .daypanel .stats.inline .stat b{font-size:24px;line-height:1.1;color:var(--brand-d);font-variant-numeric:tabular-nums}
-  .daypanel .stats.inline .stat span{font-size:12.5px;color:#6f8b86;white-space:nowrap}
-  .daypanel .stats.inline .stat .sbar{flex:1 1 auto;display:flex;height:9px;border-radius:99px;overflow:hidden;
-    background:#eef5f3;min-width:60px}
-  .daypanel .stats.inline .stat .sbar i{display:block;height:100%}
-  .daypanel .stats.inline .stat i.snote{margin-left:0;min-width:186px;text-align:right;font-style:normal;font-size:12px;
+  .daypanel .stats.inline .stat .dots{display:inline-flex;align-items:center;gap:3px;flex:0 0 auto}
+  .daypanel .stats.inline .stat .dots i{display:block;width:9px;height:9px;border-radius:2.5px}
+  .daypanel .stats.inline .stat b{font-size:24px;line-height:1.1;color:var(--brand-d);font-variant-numeric:tabular-nums;flex:0 0 auto}
+  .daypanel .stats.inline .stat span.stlbl{font-size:12.5px;color:#6f8b86;white-space:nowrap;flex:0 0 auto}
+  .daypanel .stats.inline .stat i.snote{margin-left:auto;font-style:normal;font-size:12px;
     color:#8fa8a3;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .dayshint{font-size:12px;color:#7b8a99;line-height:1.7;text-align:left;max-width:300px}
   .dayinfo{display:flex;flex-wrap:wrap;align-items:center;gap:7px;font-size:12.5px;color:#5f807b}
@@ -284,11 +282,9 @@
     .stat b{font-size:17px}
     .daybar{flex-direction:column;gap:12px;padding:12px}
     .calwrap{align-self:center}
-    .daypanel .stats.inline .stat{padding:6px 10px;gap:8px}
-    .daypanel .stats.inline .stat .sttop{min-width:104px}
+    .daypanel .stats.inline .stat{padding:6px 10px;gap:7px}
     .daypanel .stats.inline .stat b{font-size:20px}
     .daypanel .stats.inline .stat i.snote{min-width:0;flex:0 1 auto;font-size:11px}
-    .daypanel .stats.inline .stat .sbar{display:none}
     .tip{margin:10px 12px;font-size:12px}
     th,td{font-size:12.5px}
     thead th{padding:7px 6px}
@@ -362,7 +358,6 @@
         <div class="toolbar">
           <div class="field"><label>查看日期</label><input type="date" id="entryDay"></div>
           <div class="field"><label>新增记录用的日期</label><input type="date" id="newDate"></div>
-          <button class="btn" id="addAll">＋ 按上面日期记我的一行</button>
           <button class="btn" id="addRow">＋ 新增一行</button>
           <button class="btn" id="undoBtn" disabled title="撤回我上一次的保存">↶ 撤回</button>
           <button class="btn primary" id="saveBtn" disabled>保存</button>
@@ -378,6 +373,7 @@
       <div class="tip">
         这里只显示<b>你自己 · 右上角所选那一天</b>的录入，别人的数据统一到「日汇总」看。换日期用「查看日期」，要补录别的日子就先把日期改过去。
         数字填好后点「<b>保存</b>」才算真正录入；填错了点「撤回」——先逐字撤销还没保存的输入，退完了再撤上一次保存。
+        <b>同一个人同一天只有一条记录</b>：那天已经有记录了就不会再新开一行，直接在那行里改数量；要补别的事，改日期另记一天。
       </div>
     </div>
   </section>
@@ -949,6 +945,7 @@
     if(!ids.length){ alert("还没有改动需要保存。"); return; }
     const now = Date.now();
     let n = 0;
+    const blocked = [];
     ids.forEach(id=>{
       const rec = state.records.find(r=>r.id===id);
       const d = draft[id];
@@ -957,6 +954,12 @@
       const before = {date:rec.date, note:rec.note||"", counts:Object.assign({}, rec.counts||{})};
       const after = {date:d.date, note:d.note||"", counts:Object.assign({}, d.counts||{})};
       if(sameSnap(before, after)){ delete draft[id]; return; }
+      /* 保底：一条记录被改到“本人已有另一条记录”的那一天，就不让保存，避免同人同天两条 */
+      if(after.date !== rec.date && state.records.some(r=> r.id!==id && r.person===u.name && r.date===after.date)){
+        d.date = rec.date;
+        blocked.push(dayLabel(after.date));
+        return;
+      }
       rec.date = after.date; rec.note = after.note; rec.counts = after.counts;
       rec.person = u.name; rec.u = now;
       pushRecord(rec);
@@ -970,7 +973,8 @@
     if(n) inputUndo = [];            // 保存后这些输入已入账，逐格撤回的历史清掉
     renderEntry();
     if(n) showToast("保存成功" + (n>1 ? "（"+n+" 行）" : ""));
-    if(!n) alert("改动和原来的数值一样，没有需要保存的内容。");
+    if(blocked.length) alert("同一个人同一天只有一条记录，" + blocked.join("、") + " 那天你已经有一行了，\n这些改动没有保存，请切到那天直接改那一行。");
+    else if(!n) alert("改动和原来的数值一样，没有需要保存的内容。");
   }
 
   function doUndo(){
@@ -1753,9 +1757,17 @@
     const u = me(); if(!u) return;
     if(rec.person !== u.name) return;
     if(e.target.classList.contains("date")){
-      const d = ensureDraft(rec); d.date = e.target.value;
+      const nd = e.target.value;
+      /* 改到的那天如果本人已经有一条记录，就不让改成两天 —— 一人一天只能一条 */
+      if(/^\d{4}-\d{2}-\d{2}$/.test(nd) && nd !== rec.date &&
+         state.records.some(r=> r.id!==rec.id && r.person===u.name && r.date===nd)){
+        e.target.value = rec.date;
+        alert(dayLabel(nd)+"你已经有一条记录了。\n同一个人同一天只有一条记录，那天要改请先切到那天再改。");
+        return;
+      }
+      const d = ensureDraft(rec); d.date = nd;
       markDirty(tr); syncSaveBtn();
-      if(e.target.value !== state.ui.entryDay){ renderEntry(); }   // 改到别的日子，行会移走
+      if(nd !== state.ui.entryDay){ renderEntry(); }   // 改到别的日子，行会移走
     }
   });
   function markDirty(tr){
@@ -1785,34 +1797,36 @@
     if(!ONLINE) saveLocal();
     renderEntry();
   });
+  /* 同一个人同一天只留一条记录：已经有了就把他带到那天去改，不再新开一行 */
+  function mineOn(d, name){
+    return state.records.find(r=> r.date===d && r.person===name);
+  }
   $("#addRow").addEventListener("click", function(){
     const u = me();
     if(!u){ alert("请先登录，再录入自己的数据。"); openAuth("login"); return; }
     if(!enabledProjects().length){ alert("请先到【设置】里填写治疗项目名称与分值。"); return; }
     const d = $("#newDate").value || isoOf(new Date());
+    const had = mineOn(d, u.name);
+    if(had){
+      state.ui.entryDay = d;
+      if(!ONLINE) saveLocal();
+      renderEntry();
+      alert(dayLabel(d)+"你已经有一条记录了。\n同一个人同一天只有一条记录，直接在那行里改数量就行。");
+      const tr = document.querySelector('#entryBody tr[data-id="'+had.id+'"]');
+      const first = tr && tr.querySelector('input.qty');
+      if(first){ first.focus(); first.select && first.select(); }
+      return;
+    }
     const rec = {id:uid()+uid(), date:d, person:u.name, counts:{}, note:"", u:Date.now()};
     state.records.push(rec);
     state.ui.entryDay = d;
     pushRecord(rec); renderEntry();
   });
-  $("#addAll").addEventListener("click", function(){
-    const u = me();
-    if(!u){ alert("请先登录，再录入自己的数据。"); openAuth("login"); return; }
-    const d = $("#newDate").value || isoOf(new Date());
-    if(state.records.some(r=>r.date===d && r.person===u.name)){
-      alert("这一天你已经有一行了，直接在那行里填。");
-      state.ui.entryDay = d; renderEntry(); return;
-    }
-    const rec = {id:uid()+uid(), date:d, person:u.name, counts:{}, note:"", u:Date.now()};
-    state.records.push(rec); pushRecord(rec);
-    state.ui.entryDay = d;
-    renderEntry();
-  });
   $("#entryBody").addEventListener("click", function(e){
     const b = e.target.closest("button[data-empty]"); if(!b) return;
     if(b.dataset.empty === "login"){ openAuth("login"); return; }
     $("#newDate").value = entryDayStr();
-    $("#addAll").click();
+    $("#addRow").click();
   });
   $("#saveBtn").addEventListener("click", doSave);
   $("#undoBtn").addEventListener("click", doUndo);
@@ -2189,37 +2203,36 @@
     scoringProjects().forEach(p=>{ if(projs.has(p.id)) names.push(p.name); });
     const noteDays = !Array.isArray(set)||!set.length ? "还没选日期"
       : (days+" / "+set.length+" 天有记录");
-    /* 每行中间那条彩条：按分类拆（得分/人次）、按“有记录的天数/所选天数”（天数）、按“用到/可用项目数”（项目） */
+    /* 数字左边的一小段色块：颜色＝中医 / 理疗（与右上角图例一致）；天数那条是“有记录 / 没记录” */
     const GCOL = ["#0f7b6c","#5aa9e6","#f0a93b","#b07cc6","#e2725b"];
-    function segBar(parts){
-      const tot2 = parts.reduce((a,b)=>a+b.v,0);
-      if(!tot2) return '<div class="sbar"></div>';
-      return '<div class="sbar">'+parts.filter(p=>p.v>0)
-        .map(p=>'<i style="width:'+(p.v/tot2*100).toFixed(2)+'%;background:'+p.color+'"></i>').join("")+'</div>';
+    function dots(parts){
+      const list = parts.filter(p=>p.v>0);
+      if(!list.length) return '<span class="dots"></span>';
+      return '<span class="dots">'+list.map(p=>'<i style="background:'+p.color+'"></i>').join("")+'</span>';
     }
-    const gBar = f=>(gOrder.length ? segBar(gOrder.map((g,k)=>({v:f(byG[g]),color:GCOL[k%GCOL.length]})))
-      : '<div class="sbar"></div>');
+    const gDots = f=>(gOrder.length ? dots(gOrder.map((g,k)=>({v:f(byG[g]),color:GCOL[k%GCOL.length]})))
+      : '<span class="dots"></span>');
     const dayTot = (Array.isArray(set)&&set.length) ? set.length : 0;
-    const dayBar = dayTot ? segBar([{v:days,color:"#7fb3aa"},{v:dayTot-days,color:"#e7efed"}]) : '<div class="sbar"></div>';
+    const dayDots = dots([{v:days,color:"#7fb3aa"},{v:Math.max(dayTot-days,0),color:"#dbe6e3"}]);
     const projAll = enabledProjects().length || scoringProjects().length || 1;
-    const projBar = gOrder.length ? segBar(gOrder.map((g,k)=>({v:(projByG[g]?projByG[g].size:0),color:GCOL[k%GCOL.length]})))
-      : segBar([{v:projs.size,color:"#5aa9e6"},{v:Math.max(projAll-projs.size,0),color:"#e7efed"}]);
+    const projDots = gOrder.length ? dots(gOrder.map((g,k)=>({v:(projByG[g]?projByG[g].size:0),color:GCOL[k%GCOL.length]})))
+      : dots([{v:projs.size,color:"#5aa9e6"}]);
     const noteProj = gOrder.length ? gOrder.map(g=>g+" "+(projByG[g]?projByG[g].size:0)+" 项").join(" · ")
       : "用到 "+projs.size+" / 共 "+projAll+" 个可用项目";
-    /* 右上角图例：彩条颜色＝中医 / 理疗 */
+    /* 右上角图例：色块颜色＝中医 / 理疗 */
     const leg = $("#dayLeg");
     if(leg) leg.innerHTML = gOrder.length
       ? gOrder.map((g,k)=>'<span><i style="background:'+GCOL[k%GCOL.length]+'"></i>'+esc(g)+'</span>').join("")
       : "";
     box.innerHTML =
-      '<div class="stat"><div class="sttop"><b>'+fmt(Math.round(sc*100)/100)+'</b><span>得分</span></div>'+
-        gBar(o=>Math.round(o.s*100)/100)+'<i class="snote">'+esc(noteSc)+'</i></div>'+
-      '<div class="stat"><div class="sttop"><b>'+fmt(cnt)+'</b><span>人次</span></div>'+
-        gBar(o=>o.c)+'<i class="snote">'+esc(noteCnt)+'</i></div>'+
-      '<div class="stat"><div class="sttop"><b>'+days+'</b><span>有记录的天数</span></div>'+
-        dayBar+'<i class="snote">'+esc(noteDays)+'</i></div>'+
-      '<div class="stat"><div class="sttop"><b>'+projs.size+'</b><span>项目</span></div>'+
-        projBar+'<i class="snote" title="'+esc(names.join(" · "))+'">'+esc(noteProj)+'</i></div>';
+      '<div class="stat">'+gDots(o=>Math.round(o.s*100)/100)+'<b>'+fmt(Math.round(sc*100)/100)+'</b><span class="stlbl">得分</span>'+
+        '<i class="snote">'+esc(noteSc)+'</i></div>'+
+      '<div class="stat">'+gDots(o=>o.c)+'<b>'+fmt(cnt)+'</b><span class="stlbl">人次</span>'+
+        '<i class="snote">'+esc(noteCnt)+'</i></div>'+
+      '<div class="stat">'+dayDots+'<b>'+days+'</b><span class="stlbl">有记录的天数</span>'+
+        '<i class="snote">'+esc(noteDays)+'</i></div>'+
+      '<div class="stat">'+projDots+'<b>'+projs.size+'</b><span class="stlbl">项目</span>'+
+        '<i class="snote" title="'+esc(names.join(" · "))+'">'+esc(noteProj)+'</i></div>';
   }
   $$("#dayScope button").forEach(b=> b.addEventListener("click", function(){
     if(b.dataset.scope === "mine" && !me()){ openAuth("login"); return; }
