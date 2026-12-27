@@ -254,6 +254,7 @@
   .setting-table td.idx{color:var(--muted);font-size:12px;width:38px}
   .setting-table td.ops{white-space:nowrap;text-align:center}
   .setting-table td.ops .btn{margin:0 2px}
+  .setting-table td.ops .btn.mv{min-width:24px;padding:0 2px;font-size:13px;line-height:1.7}
   .setting-table tr.offrow input{background:#f7f8fa;color:#93a1ae}
   .gchip{display:inline-flex;align-items:center;gap:4px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:5px 6px 5px 8px}
   .gchip input{width:96px;border:none!important;background:transparent!important;padding:2px 4px!important;box-shadow:none!important}
@@ -700,6 +701,15 @@
         <button class="btn" id="expCsv2">导出当月汇总 CSV</button>
         <button class="btn danger" id="clearAll">清空全部记录</button>
         <input type="file" id="fileInput" accept=".json,application/json" hidden>
+      </div>
+      <div class="rowbtns" style="margin-top:10px">
+        <span class="muted" style="font-size:12.5px">只清某一个人的：</span>
+        <select id="clearWho" style="min-width:150px"></select>
+        <button class="btn danger" id="clearOne">清除这个人的数据</button>
+      </div>
+      <div class="tip">
+        <b>清除数据＝重新开始统计：</b>只删「每日录入」里的记录，项目、人员名单、账号都不动，删了就回不来（建议先「导出备份（JSON）」）。
+        「清空全部记录」删所有人的；「清除这个人的数据」只删选中那个人的，别人的记录不受影响。
       </div>
       <div class="tip" id="howto">
         <b>联网共享怎么做：</b>打开带 <code>#git=</code> 的长链接（或在上面填仓库+令牌点「连接并同步」），
@@ -2941,6 +2951,8 @@
       '<td><input class="score" type="number" min="0" step="0.5" data-i="'+i+'" data-k="score" value="'+esc(p.score)+'" placeholder="0"></td>'+
       '<td><select class="group" data-i="'+i+'" data-k="group" title="选这一项算哪个分类">'+groupOpts(p.group)+'</select></td>'+
       '<td class="ops">'+
+        '<button class="btn mini mv" data-act="up" data-i="'+i+'"'+(i===0?' disabled':'')+' title="上移一位（各表格的列顺序跟着变）">↑</button>'+
+        '<button class="btn mini mv" data-act="down" data-i="'+i+'"'+(i===pj.length-1?' disabled':'')+' title="下移一位">↓</button>'+
         (p.off
           ? '<button class="btn mini" data-act="on" data-i="'+i+'">启用</button>'
           : '<button class="btn mini" data-act="off" data-i="'+i+'"'+(p.name?'':' disabled title="先填项目名称"')+'>停用</button>')
@@ -2976,6 +2988,18 @@
       if(el){
         try{ el.focus(); el.setSelectionRange(Math.min(keep.s, el.value.length), Math.min(keep.e, el.value.length)); }catch(e){}
       }
+    }
+    /* 「只清某一个人的」下拉：人员名单 + 历史记录里出现过的姓名 */
+    const whoSel = $("#clearWho");
+    if(whoSel){
+      const names = [];
+      (state.people||[]).forEach(n=>{ const v = String(n||"").trim(); if(v && names.indexOf(v) < 0) names.push(v); });
+      (state.records||[]).forEach(r=>{ const v = String((r&&r.person)||"").trim(); if(v && names.indexOf(v) < 0) names.push(v); });
+      const keepWho = whoSel.value;
+      whoSel.innerHTML = names.length
+        ? names.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join("")
+        : '<option value="">（还没有人员）</option>';
+      if(keepWho && names.indexOf(keepWho) >= 0) whoSel.value = keepWho;
     }
     renderUsers();
   }
@@ -3078,6 +3102,16 @@
     const b = e.target.closest("button[data-act]"); if(!b) return;
     const act = b.dataset.act, i = Number(b.dataset.i);
     const p = state.projects[i]; if(!p) return;
+    if(act === "up" || act === "down"){
+      const j = (act === "up") ? i-1 : i+1;
+      if(j < 0 || j >= state.projects.length) return;
+      const t = state.projects[i];
+      state.projects[i] = state.projects[j];
+      state.projects[j] = t;
+      saveProjects();
+      renderSetting(); renderCurrent();
+      return;
+    }
     if(act === "off"){
       if(!(p.name||"").trim()){ alert("先填项目名称，再停用。"); return; }
       p.off = true; saveProjects(); renderSetting();
@@ -3242,12 +3276,40 @@
     e.target.value = "";
   });
   $("#clearAll").addEventListener("click", function(){
-    if(!confirm(ONLINE ? "将删除共享服务器上的全部记录（项目与人员保留），确定继续？" : "将清空所有记录（项目与人员保留），确定继续？")) return;
+    const n = state.records.length;
+    if(!n){ notice("现在一条记录都没有，不用清。", "提示"); return; }
+    if(!confirm("将删除全部 "+n+" 条记录（所有人、所有日期），项目、人员名单和账号都保留。\n\n删了回不来，建议先「导出备份（JSON）」。确定继续？")) return;
     const ids = state.records.map(r=>r.id);
+    state.dels = state.dels || {};
+    const now = Date.now();
+    ids.forEach(id=>{ state.dels[id] = now; });
     state.records = [];
     if(ONLINE) ids.forEach(id=> sync.send("DELETE","api/record?id="+encodeURIComponent(id)));
-    else saveLocal();
-    renderCurrent();
+    saveLocal();
+    addLog("清空", "删除了全部 "+ids.length+" 条记录（项目、人员、账号保留）"); saveLocal();
+    if(MODE === "git") gitQueue();
+    renderCurrent(); renderSetting();
+    showToast("已清空全部记录");
+  });
+  /* 只清某一个人的所有记录：项目、人员名单、账号都不动，别人的数据不受影响 */
+  $("#clearOne").addEventListener("click", function(){
+    const who = String(($("#clearWho")||{}).value || "").trim();
+    if(!who){ alert("先在上面选一个人。"); return; }
+    const rs = state.records.filter(r=> r.person === who);
+    if(!rs.length){ notice("「"+who+"」还没有任何记录，不用清。", "提示"); return; }
+    const days = new Set(rs.map(r=> String(r.date))).size;
+    if(!confirm("将删除「"+who+"」的全部 "+rs.length+" 条记录（覆盖 "+days+" 天）。\n\n项目、人员名单、账号都保留，其他人的记录不受影响；删了回不来。确定继续？")) return;
+    const ids = rs.map(r=> r.id);
+    state.dels = state.dels || {};
+    const now = Date.now();
+    ids.forEach(id=>{ state.dels[id] = now; });
+    state.records = state.records.filter(r=> r.person !== who);
+    if(ONLINE) ids.forEach(id=> sync.send("DELETE","api/record?id="+encodeURIComponent(id)));
+    saveLocal();
+    addLog("清空", "删除了「"+who+"」的全部 "+ids.length+" 条记录"); saveLocal();
+    if(MODE === "git") gitQueue();
+    renderCurrent(); renderSetting();
+    showToast("已清除「"+who+"」的数据");
   });
 
   /* ---------- 联网同步按钮 ---------- */
