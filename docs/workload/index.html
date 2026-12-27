@@ -109,6 +109,25 @@
   #dayTable .thsub{font-weight:400;color:#7b8a99;font-size:11px}
   #dayTable .wd{color:#8a99a8;font-size:11.5px;margin-left:5px;font-weight:400}
   /* 日汇总：日历 + 已选日期条 */
+  /* 日汇总：全科 / 只看我 */
+  .dayscope{display:flex;gap:4px;background:#f1f6f6;border:1px solid var(--line);border-radius:10px;padding:3px}
+  .dayscope button{border:none;background:transparent;border-radius:8px;padding:6px 13px;font-size:13px;color:#4a6b66;cursor:pointer;font-weight:600}
+  .dayscope button.on{background:var(--brand);color:#fff}
+  .dayscope button:disabled{opacity:.42;cursor:not-allowed}
+  /* 日汇总表：日期分组、人员行、项目列 */
+  #dayTable{table-layout:fixed}
+  #dayTable th.sticky2,#dayTable td.sticky2{left:112px}
+  #dayTable th.projth{font-size:12px;line-height:1.35;font-weight:600}
+  #dayTable td.proj{color:#33414a;text-align:center;font-variant-numeric:tabular-nums}
+  /* 项目列之间一条浅竖线，宽格子也能一眼对准行与列 */
+  #dayTable th.projth,#dayTable td.proj{border-left:1px solid #eef4f3;border-right:1px solid #eef4f3}
+  #dayTable tr.grp td{background:#eef6f4;border-top:2px solid #cfe4df}
+  #dayTable tr.grp td.grpcell{text-align:left;padding-left:14px;font-size:12.5px;color:#4a6b66}
+  #dayTable tr.grp:hover td{background:#eef6f4}
+  #dayTable tr.daytotal td{background:#f6fbfa;font-weight:700;color:#0a4a45}
+  #dayTable td.pcell{font-weight:600;color:#0a3a37;text-align:left;padding-left:12px}
+  #dayTable td.lay{background:#fff}
+  #dayTable td.empty{background:#fff}
   .daybar{display:flex;gap:22px;flex-wrap:wrap;padding:14px 16px 16px;border-bottom:1px solid var(--line);background:#fbfdfd;align-items:stretch}
   .calwrap{flex:0 0 auto}
   .calhead{display:flex;align-items:center;gap:8px;margin-bottom:7px}
@@ -291,7 +310,7 @@
         <h2>每日工作量录入</h2>
         <div class="grow"></div>
         <div class="toolbar">
-          <div class="field"><label>查看月份</label><select id="entryMonth"></select></div>
+          <div class="field"><label>查看日期</label><input type="date" id="entryDay"></div>
           <div class="field"><label>新增记录用的日期</label><input type="date" id="newDate"></div>
           <button class="btn" id="addAll">＋ 按上面日期记我的一行</button>
           <button class="btn" id="addRow">＋ 新增一行</button>
@@ -305,6 +324,10 @@
           <thead><tr id="entryHead"></tr></thead>
           <tbody id="entryBody"></tbody>
         </table>
+      </div>
+      <div class="tip">
+        这里只显示<b>你自己 · 右上角所选那一天</b>的录入，别人的数据统一到「日汇总」看。换日期用「查看日期」，要补录别的日子就先把日期改过去。
+        数字填好后点「<b>保存</b>」才算真正录入；填错了点「撤回」——先逐字撤销还没保存的输入，退完了再撤上一次保存。
       </div>
     </div>
   </section>
@@ -362,6 +385,10 @@
         <span class="badge" id="dayBadge"></span>
         <div class="grow"></div>
         <div class="toolbar">
+          <div class="dayscope" id="dayScope">
+            <button data-scope="all" class="on">全科</button>
+            <button data-scope="mine">只看我</button>
+          </div>
           <button class="btn" id="dayToday">今天</button>
           <button class="btn" id="dayClear">清空</button>
           <button class="btn" id="dayPrint">🖨 打印</button>
@@ -390,7 +417,7 @@
           <tfoot><tr id="dayFoot"></tr></tfoot>
         </table>
       </div>
-      <div class="tip">直接点左边日历里的日子，下面的表格就显示那一天，不用再确认；再点一次同一天就取消。要看别的日子（不用连着、跨月也行）就再点几下。浅绿底＝那天有记录，深绿＝你正在看的，今天永远是黄边加右上角“今”字角标（选中今天时黄边更粗，仍能一眼认出）。每次点开「日汇总」，若还没选或刚清空过，默认就显示今天。整月总分和趋势请到「月度汇总」看。</div>
+      <div class="tip">右上角「<b>全科 / 只看我</b>」切换看谁：全科＝科里所有人在那几天的情况；只看我＝只有我自己（要先登录）。表格里<b>每个治疗项目单独一列</b>，直接看到那天各项目的<b>人次数</b>，最右两列是合计人次和得分；多选几天时每天先有一行“当天小计”，最底下一行是所选几天的总计。点日历上的日子直接看那天，再点一次同一天就取消；浅绿底＝那天有记录，深绿＝你正在看的，今天永远带黄边和右上角“今”字角标（选中今天时黄边更粗）。整月总分和趋势请到「月度汇总」看。</div>
     </div>
   </section>
 
@@ -597,7 +624,7 @@
     const records = [];
     const now = new Date();
     return {projects, people, groups:DEFAULT_GROUPS.slice(), records,
-      ui:{tab:"entry", entryMonth:monthKey(now), year:now.getFullYear(), month:now.getMonth()+1, yr:now.getFullYear()}};
+      ui:{tab:"entry", entryMonth:monthKey(now), entryDay:isoOf(now), year:now.getFullYear(), month:now.getMonth()+1, yr:now.getFullYear(), dayScope:"all"}};
   }
   let state = defaultState();
   let ONLINE = false;
@@ -1502,19 +1529,22 @@
   $$("#tabs button").forEach(b=> b.addEventListener("click", ()=> switchTab(b.dataset.tab)));
 
   /* ---------- 每日录入 ---------- */
-  function monthOptions(selected){
-    const keys = new Set();
-    state.records.forEach(r=>{ if(r.date) keys.add(String(r.date).slice(0,7)); });
-    const now = new Date();
-    for(let i=-2;i<=1;i++) keys.add(monthKey(new Date(now.getFullYear(), now.getMonth()+i, 1)));
-    keys.add(selected);
-    return Array.from(keys).sort().reverse();
+  function entryDayStr(){
+    const v = state.ui.entryDay;
+    return /^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? v : isoOf(new Date());
   }
+  function dayLabel(ds){
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(String(ds))) return "";
+    return Number(ds.slice(5,7))+"月"+Number(ds.slice(8,10))+"日";
+  }
+  /* 每日录入：只看“我”“这一天”，别人的数据统一到日汇总里看 */
   function renderEntry(){
-    const mk = state.ui.entryMonth || monthKey(new Date());
+    const day = entryDayStr();
+    state.ui.entryDay = day;
+    state.ui.entryMonth = day.slice(0,7);
     const meNow = me();
-    $("#entryMonth").innerHTML = monthOptions(mk).map(k=>'<option value="'+k+'"'+(k===mk?" selected":"")+'>'+monthLabel(k)+'</option>').join("");
-    if(!$("#newDate").value) $("#newDate").value = new Date().toISOString().slice(0,10);
+    const ed = $("#entryDay"); if(ed) ed.value = day;
+    if(!$("#newDate").value) $("#newDate").value = isoOf(new Date());
 
     const ps = enabledProjects();
     let h = '<th class="sticky1" style="width:146px">日期</th><th class="sticky2" style="width:104px">姓名</th>';
@@ -1523,20 +1553,17 @@
     $("#entryHead").innerHTML = h;
 
     const people = personList();
-    const [y,m] = mk.split("-").map(Number);
-    let rows = state.records.filter(r=>inMonth(r.date,y,m));
-    if(meNow) rows = rows.filter(r=>r.person===meNow.name);
-    rows.sort((a,b)=> a.date===b.date ? (people.indexOf(a.person)-people.indexOf(b.person)) : (a.date<b.date?-1:1));
+    const rows = meNow ? state.records.filter(r=> r.date===day && r.person===meNow.name) : [];
 
     const body = $("#entryBody");
     if(!ps.length){
       body.innerHTML = '<tr><td class="empty" colspan="'+(ps.length+6)+'">还没有启用的治疗项目，请先到【设置】里填写项目名称与分值。</td></tr>';
     }else if(!rows.length){
       body.innerHTML = '<tr><td colspan="'+(ps.length+6)+'" style="padding:0"><div class="emptystart">'+
-        '<div class="es-t">'+(meNow? esc(meNow.name)+"，"+monthLabel(mk)+"还没有你的记录" : "本月还没有记录（未登录只读）")+'</div>'+
+        '<div class="es-t">'+(meNow? esc(meNow.name)+"，"+dayLabel(day)+"还没有你的记录" : "这里只显示你自己的录入，登录后才能填写")+'</div>'+
         '<div class="es-b">'+
           (meNow
-            ? '<button class="btn primary" data-empty="mine">＋ 记一笔（今天）</button>'
+            ? '<button class="btn primary" data-empty="mine">＋ 记一笔（'+dayLabel(day)+'）</button>'
             : '<button class="btn primary" data-empty="login">先登录再录入</button>')+
         '</div></div></td></tr>';
     }else{
@@ -1587,17 +1614,28 @@
       '<td>'+(ro?'':'<button class="rowdel" title="删除这一行">×</button>')+'</td></tr>';
   }
   function updateEntryStats(){
-    const [y,m] = (state.ui.entryMonth||monthKey(new Date())).split("-").map(Number);
-    const rs = state.records.filter(r=>inMonth(r.date,y,m) && recCount(r)>0);
-    const days = new Set(rs.map(r=>r.date)).size;
-    const persons = new Set(rs.map(r=>r.person)).size;
+    const box = $("#entryStats");
+    const day = entryDayStr();
+    const u = me();
+    if(!u){
+      box.innerHTML =
+        '<div class="stat"><b>—</b><span>我的本月得分</span></div>'+
+        '<div class="stat"><b>—</b><span>我的本月人次</span></div>'+
+        '<div class="stat"><b>—</b><span>我本月填了几天</span></div>'+
+        '<div class="stat"><b>—</b><span>当天我的人次</span></div>';
+      return;
+    }
+    const ym = day.slice(0,7);
+    const mine = state.records.filter(r=> r.person===u.name && String(r.date).slice(0,7)===ym && recCount(r)>0);
     let cnt=0, sc=0;
-    rs.forEach(r=>{ cnt+=recCount(r); sc+=recScore(r); });
-    $("#entryStats").innerHTML =
-      '<div class="stat"><b>'+fmt(sc)+'</b><span>本月总得分</span></div>'+
-      '<div class="stat"><b>'+fmt(cnt)+'</b><span>本月总人次</span></div>'+
-      '<div class="stat"><b>'+days+'</b><span>已填报天数</span></div>'+
-      '<div class="stat"><b>'+persons+'</b><span>本月有人次的人员</span></div>';
+    mine.forEach(r=>{ cnt+=recCount(r); sc+=recScore(r); });
+    const days = new Set(mine.map(r=>r.date)).size;
+    const dayCnt = state.records.filter(r=> r.person===u.name && r.date===day).reduce((s,r)=> s+recCount(r), 0);
+    box.innerHTML =
+      '<div class="stat"><b>'+fmt(Math.round(sc*100)/100)+'</b><span>我的本月得分</span></div>'+
+      '<div class="stat"><b>'+fmt(cnt)+'</b><span>我的本月人次</span></div>'+
+      '<div class="stat"><b>'+days+'</b><span>我本月填了几天</span></div>'+
+      '<div class="stat"><b>'+fmt(dayCnt)+'</b><span>'+dayLabel(day)+'我的人次</span></div>';
   }
   function findRec(tr){ return state.records.find(r=>r.id===tr.dataset.id); }
   function pushRecord(rec){ if(ONLINE) sync.send("PUT","api/record",rec); else saveLocal(); }
@@ -1636,9 +1674,8 @@
     if(rec.person !== u.name) return;
     if(e.target.classList.contains("date")){
       const d = ensureDraft(rec); d.date = e.target.value;
-      const mk2 = (state.ui.entryMonth||"").slice(0,7);
       markDirty(tr); syncSaveBtn();
-      if(e.target.value.slice(0,7) !== mk2){ renderEntry(); }   // 改到别的月份，行会移走
+      if(e.target.value !== state.ui.entryDay){ renderEntry(); }   // 改到别的日子，行会移走
     }
   });
   function markDirty(tr){
@@ -1662,8 +1699,9 @@
     else saveLocal();
     renderEntry();
   });
-  $("#entryMonth").addEventListener("change", function(){
-    state.ui.entryMonth = this.value;
+  $("#entryDay").addEventListener("change", function(){
+    state.ui.entryDay = /^\d{4}-\d{2}-\d{2}$/.test(this.value) ? this.value : isoOf(new Date());
+    $("#newDate").value = state.ui.entryDay;   // 看哪天就默认记哪天，想记别的日子再改右边
     if(!ONLINE) saveLocal();
     renderEntry();
   });
@@ -1671,29 +1709,30 @@
     const u = me();
     if(!u){ alert("请先登录，再录入自己的数据。"); openAuth("login"); return; }
     if(!enabledProjects().length){ alert("请先到【设置】里填写治疗项目名称与分值。"); return; }
-    const d = $("#newDate").value || new Date().toISOString().slice(0,10);
+    const d = $("#newDate").value || isoOf(new Date());
     const rec = {id:uid()+uid(), date:d, person:u.name, counts:{}, note:"", u:Date.now()};
     state.records.push(rec);
-    state.ui.entryMonth = d.slice(0,7);
+    state.ui.entryDay = d;
     pushRecord(rec); renderEntry();
   });
   $("#addAll").addEventListener("click", function(){
     const u = me();
     if(!u){ alert("请先登录，再录入自己的数据。"); openAuth("login"); return; }
-    const d = $("#newDate").value || new Date().toISOString().slice(0,10);
+    const d = $("#newDate").value || isoOf(new Date());
     if(state.records.some(r=>r.date===d && r.person===u.name)){
       alert("这一天你已经有一行了，直接在那行里填。");
-      state.ui.entryMonth = d.slice(0,7); renderEntry(); return;
+      state.ui.entryDay = d; renderEntry(); return;
     }
     const rec = {id:uid()+uid(), date:d, person:u.name, counts:{}, note:"", u:Date.now()};
     state.records.push(rec); pushRecord(rec);
-    state.ui.entryMonth = d.slice(0,7);
+    state.ui.entryDay = d;
     renderEntry();
   });
   $("#entryBody").addEventListener("click", function(e){
     const b = e.target.closest("button[data-empty]"); if(!b) return;
     if(b.dataset.empty === "login"){ openAuth("login"); return; }
-    $("#addRow").click();
+    $("#newDate").value = entryDayStr();
+    $("#addAll").click();
   });
   $("#saveBtn").addEventListener("click", doSave);
   $("#undoBtn").addEventListener("click", doUndo);
@@ -1842,7 +1881,9 @@
     const yy = Number(ym.slice(0,4)), mm = Number(ym.slice(5,7));
     const lead = new Date(yy, mm-1, 1).getDay();
     const dim = new Date(yy, mm, 0).getDate();
-    const hasSet = new Set(state.records.filter(r=> String(r.date).slice(0,7)===ym && recCount(r)>0).map(r=> String(r.date)));
+    /* “只看我”时，只有我自己有记录的日子才算有记录 */
+    const meName = (dayScope() === "mine" && me()) ? me().name : "";
+    const hasSet = new Set(state.records.filter(r=> String(r.date).slice(0,7)===ym && recCount(r)>0 && (!meName || r.person===meName)).map(r=> String(r.date)));
     let html = ["日","一","二","三","四","五","六"].map(w=>'<span class="cw">'+w+'</span>').join("");
     for(let i=0;i<lead;i++) html += '<span class="blank"></span>';
     for(let d=1; d<=dim; d++){
@@ -1871,10 +1912,17 @@
     if(!ONLINE) saveLocal();
     renderCal((state.ui.daySet||[]).slice());
   }
+  function dayScope(){
+    const s = state.ui.dayScope === "mine" ? "mine" : "all";
+    if(s === "mine" && !me()) return "all";
+    return s;
+  }
   function renderDay(){
     const now = new Date();
     const todayStr = isoOf(now);
-    const people = personList();
+    const scope = dayScope();
+    const meNow = me();
+    const people = scope === "mine" ? [meNow.name] : personList();
 
     /* 已选日期：可任意增减、不要求连续，也可以跨月；从没设置过就默认今天 */
     let set = Array.isArray(state.ui.daySet) ? state.ui.daySet.filter(s=>/^\d{4}-\d{2}-\d{2}$/.test(String(s))) : [todayStr];
@@ -1893,70 +1941,126 @@
           ? (set[0].slice(0,4)+"年"+Number(set[0].slice(5,7))+"月"+Number(set[0].slice(8,10))+"日 "+wdOf(set[0]))
           : ("已选 "+set.length+" 天"));
 
-    const rowsDay = set.map(ds=>({ds, wd: wdOf(ds)}));
+    /* 全科 / 只看我：未登录时“只看我”不可用 */
+    $$("#dayScope button").forEach(b=>{
+      const dis = (b.dataset.scope === "mine" && !meNow);
+      b.classList.toggle("on", b.dataset.scope === scope);
+      b.disabled = dis;
+      b.title = dis ? "登录后可以只看自己的" : "";
+    });
 
-    if(!people.length){
+    const ps = colsFor(recs);
+
+    if(!people.length || !ps.length){
       $("#dayHead").innerHTML = '<th class="sticky1" style="width:130px">日期</th><th class="colscore" style="width:110px">得分</th>';
-      $("#dayBody").innerHTML = '<tr><td class="empty" colspan="2">设置里还没有人员名单。</td></tr>';
+      $("#dayBody").innerHTML = '<tr><td class="empty" colspan="2">'+(people.length ? "设置里还没有可用的治疗项目。" : "设置里还没有人员名单。")+'</td></tr>';
       $("#dayFoot").innerHTML = "";
       renderDayStats(set);
       return;
     }
 
     const r2 = v=>Math.round(v*100)/100;
-    let head = '<th class="sticky1" style="width:130px">日期</th>';
-    people.forEach((p)=>{
-      head += '<th style="width:88px">'+esc(p)+'</th>';
-    });
-    head += '<th style="width:92px">人次</th><th class="colscore" style="width:104px">得分</th>';
+    /* 表头：日期 | 人员 | 每个治疗项目一列（显示到项目人次） | 人次 | 得分 */
+    let head = '<th class="sticky1" style="width:112px">日期</th><th class="sticky2" style="width:150px">人员</th>';
+    ps.forEach(p=> head += '<th class="projth" title="'+esc(p.name)+"（"+scoreOf(p)+' 分/人次）">'+esc(p.name)+'<br><span class="thsub">'+scoreOf(p)+'分</span></th>');
+    head += '<th style="width:62px">人次</th><th class="colscore" style="width:74px">得分</th>';
     $("#dayHead").innerHTML = head;
 
-    let grandSc = 0, grandCnt = 0;
-    const perPerson = people.map(()=>0);
-    const body = rowsDay.map(o=>{
-      let daySc = 0, dayCnt = 0;
-      const cells = people.map((p,pi)=>{
-        const mine = recs.filter(r=>r.person===p && r.date===o.ds);
-        const sc = mine.reduce((s,r)=> s+recScore(r),0);
-        const cn = mine.reduce((s,r)=> s+recCount(r),0);
-        daySc += sc; dayCnt += cn; perPerson[pi] += sc;
-        return '<td class="num">'+(sc?fmt(r2(sc)):"")+'</td>';
-      }).join("");
-      grandSc += daySc; grandCnt += dayCnt;
-      const lab = multiYear ? o.ds : o.ds.slice(5);
-      return '<tr><td class="sticky1"><b>'+lab+'</b><span class="wd">'+o.wd+'</span></td>'+cells+
-        '<td class="num">'+(dayCnt?fmt(dayCnt):"")+'</td>'+
-        '<td class="num score">'+(daySc?fmt(r2(daySc)):"")+'</td></tr>';
-    }).join("");
-    $("#dayBody").innerHTML = body;
+    /* 把所选日期的记录压成“哪天 · 谁 · 哪个项目 = 几次数” */
+    const cellMap = {}, perCell = {};
+    recs.forEach(r=>{
+      const k = String(r.date)+"|"+r.person;
+      if(!perCell[k]) perCell[k] = {n:0, sc:0};
+      ps.forEach(p=>{
+        const v = Number((r.counts||{})[p.id])||0;
+        if(v) cellMap[k+"|"+p.id] = (cellMap[k+"|"+p.id]||0) + v;
+      });
+      perCell[k].n += recCount(r);
+      perCell[k].sc += recScore(r);
+    });
+
+    const projTot = ps.map(()=>0);
+    let grandCnt = 0, grandSc = 0;
+    const parts = [];
+
+    set.forEach(ds=>{
+      const lab = multiYear ? ds : ds.slice(5);
+      let dCnt = 0, dSc = 0, dPersons = 0;
+      people.forEach(pn=>{
+        const c = perCell[ds+"|"+pn];
+        if(c && (c.n || c.sc)){ dCnt += c.n; dSc += c.sc; dPersons++; }
+      });
+      const sumTxt = (dCnt || dSc)
+        ? (scope === "mine" ? ("我 "+fmt(dCnt)+" 人次 · "+fmt(r2(dSc))+" 分")
+                            : (dPersons+" 人有记录 · "+fmt(dCnt)+" 人次 · "+fmt(r2(dSc))+" 分"))
+        : "这一天还没有记录";
+      parts.push('<tr class="grp"><td class="sticky1"><b>'+lab+'</b><span class="wd">'+wdOf(ds)+'</span></td>'+
+        '<td class="grpcell" colspan="'+(ps.length+3)+'">'+sumTxt+'</td></tr>');
+
+      let tCnt = 0, tSc = 0;
+      const tProj = ps.map(()=>0);
+      /* 全科只列当天真有记录的人，不撑出一堆空行；“只看我”始终留我这一行 */
+      const list = (scope === "mine") ? people : people.filter(pn=>{
+        const c = perCell[ds+"|"+pn]; return c && (c.n || c.sc);
+      });
+      list.forEach(pn=>{
+        const c = perCell[ds+"|"+pn] || {n:0, sc:0};
+        const cells = ps.map((p,pi)=>{
+          const v = cellMap[ds+"|"+pn+"|"+p.id] || 0;
+          tProj[pi] += v; projTot[pi] += v;
+          return '<td class="num proj">'+(v ? fmt(v) : "")+'</td>';
+        }).join("");
+        tCnt += c.n; tSc += c.sc;
+        parts.push('<tr><td class="sticky1 lay"></td><td class="sticky2 pcell">'+esc(pn)+'</td>'+cells+
+          '<td class="num">'+(c.n ? fmt(c.n) : "")+'</td>'+
+          '<td class="num score">'+(c.sc ? fmt(r2(c.sc)) : "")+'</td></tr>');
+      });
+      grandCnt += tCnt; grandSc += tSc;
+      if(set.length > 1 && scope === "all" && dPersons > 1 && (tCnt || tSc)){
+        parts.push('<tr class="daytotal"><td class="sticky1"></td><td class="sticky2">当天小计</td>'+
+          tProj.map(v=>'<td class="num proj">'+(v?fmt(v):"")+'</td>').join("")+
+          '<td class="num">'+fmt(tCnt)+'</td><td class="num score">'+fmt(r2(tSc))+'</td></tr>');
+      }
+    });
+    $("#dayBody").innerHTML = parts.join("");
 
     const footLabel = (set.length===1) ? "当日合计" : ("所选 "+set.length+" 天合计");
     if(!grandCnt && !grandSc){
-      $("#dayFoot").innerHTML = '<td class="empty" colspan="'+(people.length+3)+'">'+(set.length?"这几天都还没有记录。":"还没选日期。")+'</td>';
+      $("#dayFoot").innerHTML = '<td class="empty" colspan="'+(ps.length+4)+'">'+(set.length?"这几天都还没有记录。":"还没选日期。")+'</td>';
       renderDayStats(set);
       return;
     }
     $("#dayFoot").innerHTML = '<td class="sticky1">'+footLabel+'</td>'+
-      perPerson.map((v,pi)=>'<td class="num score">'+(v?fmt(r2(v)):"")+'</td>').join("")+
-      '<td class="num">'+(grandCnt?fmt(grandCnt):"")+'</td>'+
-      '<td class="num score">'+(grandSc?fmt(r2(grandSc)):"")+'</td>';
+      '<td class="sticky2">'+(scope==="mine"?"我":"全科")+'</td>'+
+      projTot.map(v=>'<td class="num proj">'+(v?fmt(v):"")+'</td>').join("")+
+      '<td class="num">'+fmt(grandCnt)+'</td>'+
+      '<td class="num score">'+fmt(r2(grandSc))+'</td>';
     renderDayStats(set);
   }
-  /* 日汇总顶部四个数字：只看所选的那几天 */
+  /* 日汇总顶部四个数字：只看所选的那几天（跟着“全科 / 只看我”走） */
   function renderDayStats(set){
     const box = $("#dayStats");
     if(!box) return;
-    const rs = state.records.filter(r=> Array.isArray(set) && set.indexOf(String(r.date))>=0 && recCount(r)>0);
+    const scope = dayScope(), u = me();
+    const rs = state.records.filter(r=> Array.isArray(set) && set.indexOf(String(r.date))>=0 && recCount(r)>0
+      && (scope !== "mine" || (u && r.person === u.name)));
     let cnt=0, sc=0;
     rs.forEach(r=>{ cnt+=recCount(r); sc+=recScore(r); });
     const days = new Set(rs.map(r=>r.date)).size;
-    const persons = new Set(rs.map(r=>r.person)).size;
+    const projs = new Set();
+    rs.forEach(r=>{ scoringProjects().forEach(p=>{ if(Number((r.counts||{})[p.id])) projs.add(p.id); }); });
     box.innerHTML =
       '<div class="stat"><b>'+fmt(Math.round(sc*100)/100)+'</b><span>得分</span></div>'+
       '<div class="stat"><b>'+fmt(cnt)+'</b><span>人次</span></div>'+
       '<div class="stat"><b>'+days+'</b><span>有记录的天数</span></div>'+
-      '<div class="stat"><b>'+persons+'</b><span>有人次的人员</span></div>';
+      '<div class="stat"><b>'+projs.size+'</b><span>用到的项目</span></div>';
   }
+  $$("#dayScope button").forEach(b=> b.addEventListener("click", function(){
+    if(b.dataset.scope === "mine" && !me()){ openAuth("login"); return; }
+    state.ui.dayScope = b.dataset.scope;
+    if(!ONLINE) saveLocal();
+    renderDay();
+  }));
   $("#dayToday").addEventListener("click", function(){
     const t = isoOf(new Date());
     state.ui.calYm = t.slice(0,7);
