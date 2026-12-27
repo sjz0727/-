@@ -135,6 +135,10 @@
   #dayTable td.pcell{font-weight:600;color:#0a3a37;text-align:left;padding-left:12px}
   #dayTable td.lay{background:#fff}
   #dayTable td.empty{background:#fff}
+  /* 「只看我」：日期直接当行首 */
+  #dayTable td.dcell{white-space:nowrap;color:#0a3a37}
+  #dayTable td.dcell b{font-size:13.5px}
+  #dayTable td.nodata{background:#fff;color:#98a7b4;font-size:12.5px;text-align:left;padding-left:14px}
   .daybar{display:flex;gap:22px;flex-wrap:wrap;padding:14px 16px 16px;border-bottom:1px solid var(--line);background:#fbfdfd;align-items:stretch}
   .calwrap{flex:0 0 auto}
   .calhead{display:flex;align-items:center;gap:8px;margin-bottom:7px}
@@ -316,7 +320,6 @@
       <div class="gt">先登录，才能查看和录入</div>
       <div class="gb">
         每日录入、日汇总、月汇总、年汇总都要<b>登录后</b>才能打开。<br>
-        第一次使用先点「注册」建一个账号——<b>第一个注册的人自动成为管理员</b>，之后就能进设置页改项目、人员和分值。<br>
         填数据时只能改自己的记录，汇总所有人都能看。
       </div>
       <button class="btn primary gatebtn" id="gateLogin">登录 / 注册</button>
@@ -442,7 +445,7 @@
           <tfoot><tr id="dayFoot"></tr></tfoot>
         </table>
       </div>
-      <div class="tip">右上角「<b>全科 / 只看我</b>」切换看谁：全科＝科里所有人在那几天的情况；只看我＝只有我自己，表里不再重复写姓名。表格里<b>每个治疗项目单独一列</b>，直接看到那天各项目的<b>人次数</b>，最右两列是合计人次和得分；多选几天时每天先有一行“当天小计”，最底下一行是所选几天的总计。点日历上的日子直接看那天，再点一次同一天就取消；浅绿底＝那天有记录，深绿＝你正在看的，今天永远带黄边和右上角“今”字角标（选中今天时黄边更粗）。整月总分和趋势请到「月汇总」看。</div>
+      <div class="tip">右上角「<b>全科 / 只看我</b>」切换看谁：全科＝科里所有人在那几天的情况，每天先一行“X 人有记录”，下面每人一行；只看我＝<b>一天一行，日期就在行首</b>，不再单独打人员列，跟月汇总一个读法。表格里<b>每个治疗项目单独一列</b>，直接看到那天各项目的<b>人次数</b>，最右两列是合计人次和得分；全科看多天时每天补一行“当天小计”，最底下一行是所选几天的总计。点日历上的日子直接看那天，再点一次同一天就取消；浅绿底＝那天有记录，深绿＝你正在看的，今天永远带黄边和右上角“今”字角标（选中今天时黄边更粗）。整月总分和趋势请到「月汇总」看。</div>
     </div>
   </section>
 
@@ -2050,21 +2053,44 @@
 
     set.forEach(ds=>{
       const lab = multiYear ? ds : ds.slice(5);
+      const dlab = '<b>'+lab+'</b><span class="wd">'+wdOf(ds)+'</span>';
+      let tCnt = 0, tSc = 0;
+      const tProj = ps.map(()=>0);
+
+      /* 「只看我」：一天一行，日期直接写在行首——像月汇总那样一行读到底，
+         不再有分组标题行、也不留空白的第一格 */
+      if(scope === "mine"){
+        const pn = people[0];
+        const c = perCell[ds+"|"+pn] || {n:0, sc:0};
+        if(!(c.n || c.sc)){
+          parts.push('<tr><td class="sticky1 dcell">'+dlab+'</td>'+
+            '<td class="nodata" colspan="'+(ps.length+2)+'">这天没有记录</td></tr>');
+          return;
+        }
+        const cells = ps.map((p,pi)=>{
+          const v = cellMap[ds+"|"+pn+"|"+p.id] || 0;
+          tProj[pi] += v; projTot[pi] += v;
+          return '<td class="num proj">'+(v ? fmt(v) : "")+'</td>';
+        }).join("");
+        parts.push('<tr><td class="sticky1 dcell">'+dlab+'</td>'+cells+
+          '<td class="num">'+fmt(c.n)+'</td>'+
+          '<td class="num score">'+fmt(r2(c.sc))+'</td></tr>');
+        grandCnt += c.n; grandSc += c.sc;
+        return;
+      }
+
+      /* 全科：一天先一行分组标题（只写这天有几个人记录），下面每人一行 */
       let dCnt = 0, dSc = 0, dPersons = 0;
       people.forEach(pn=>{
         const c = perCell[ds+"|"+pn];
         if(c && (c.n || c.sc)){ dCnt += c.n; dSc += c.sc; dPersons++; }
       });
-      const sumTxt = (dCnt || dSc)
-        ? (withPerson ? (dPersons+" 人有记录") : ("我 "+fmt(dCnt)+" 人次 · "+fmt(r2(dSc))+" 分"))
-        : "这一天还没有记录";
-      parts.push('<tr class="grp"><td class="sticky1"><b>'+lab+'</b><span class="wd">'+wdOf(ds)+'</span></td>'+
-        '<td class="grpcell" colspan="'+(ps.length+(withPerson?3:2))+'">'+sumTxt+'</td></tr>');
+      const sumTxt = (dCnt || dSc) ? (dPersons+" 人有记录") : "这一天还没有记录";
+      parts.push('<tr class="grp"><td class="sticky1">'+dlab+'</td>'+
+        '<td class="grpcell" colspan="'+(ps.length+3)+'">'+sumTxt+'</td></tr>');
 
-      let tCnt = 0, tSc = 0;
-      const tProj = ps.map(()=>0);
-      /* 全科只列当天真有记录的人，不撑出一堆空行；“只看我”始终留我这一行 */
-      const list = (scope === "mine") ? people : people.filter(pn=>{
+      /* 全科只列当天真有记录的人，不撑出一堆空行 */
+      const list = people.filter(pn=>{
         const c = perCell[ds+"|"+pn]; return c && (c.n || c.sc);
       });
       list.forEach(pn=>{
@@ -2075,12 +2101,12 @@
           return '<td class="num proj">'+(v ? fmt(v) : "")+'</td>';
         }).join("");
         tCnt += c.n; tSc += c.sc;
-        parts.push('<tr>'+(withPerson?'<td class="sticky1 lay"></td><td class="sticky2 pcell">'+esc(pn)+'</td>':'<td class="sticky1 lay"></td>')+cells+
+        parts.push('<tr><td class="sticky1 lay"></td><td class="sticky2 pcell">'+esc(pn)+'</td>'+cells+
           '<td class="num">'+(c.n ? fmt(c.n) : "")+'</td>'+
           '<td class="num score">'+(c.sc ? fmt(r2(c.sc)) : "")+'</td></tr>');
       });
       grandCnt += tCnt; grandSc += tSc;
-      if(set.length > 1 && scope === "all" && dPersons > 1 && (tCnt || tSc)){
+      if(set.length > 1 && dPersons > 1 && (tCnt || tSc)){
         parts.push('<tr class="daytotal"><td class="sticky1"></td><td class="sticky2">当天小计</td>'+
           tProj.map(v=>'<td class="num proj">'+(v?fmt(v):"")+'</td>').join("")+
           '<td class="num">'+fmt(tCnt)+'</td><td class="num score">'+fmt(r2(tSc))+'</td></tr>');
