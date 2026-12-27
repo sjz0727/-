@@ -12,6 +12,7 @@
     --shadow:0 1px 2px rgba(16,36,52,.06),0 8px 24px -12px rgba(16,36,52,.18);
   }
   *{box-sizing:border-box}
+  [hidden]{display:none !important}
   html,body{margin:0;padding:0}
   body{
     background:var(--bg); color:var(--ink);
@@ -109,7 +110,13 @@
   #dayTable .thsub{font-weight:400;color:#7b8a99;font-size:11px}
   #dayTable .wd{color:#8a99a8;font-size:11.5px;margin-left:5px;font-weight:400}
   /* 日汇总：日历 + 已选日期条 */
-  /* 日汇总：全科 / 只看我 */
+  /* 登录门禁 */
+  .gatebox{text-align:center;padding:52px 24px 56px}
+  .gatebox .gt{font-size:19px;font-weight:800;color:#0a3a37;letter-spacing:.5px}
+  .gatebox .gb{margin:14px auto 22px;max-width:560px;font-size:13.5px;line-height:1.95;color:#4a6b66}
+  .gatebox .gb b{color:#0a5c53}
+  .gatebtn{font-size:15px;padding:12px 34px}
+  /* 日汇总 / 月汇总 / 年汇总：全科 / 只看我 */
   .dayscope{display:flex;gap:4px;background:#f1f6f6;border:1px solid var(--line);border-radius:10px;padding:3px}
   .dayscope button{border:none;background:transparent;border-radius:8px;padding:6px 13px;font-size:13px;color:#4a6b66;cursor:pointer;font-weight:600}
   .dayscope button.on{background:var(--brand);color:#fff}
@@ -295,13 +302,26 @@
     <nav class="tabs" id="tabs">
       <button data-tab="entry" class="active">每日录入</button>
       <button data-tab="day">日汇总</button>
-      <button data-tab="month">月度汇总</button>
-      <button data-tab="year">年度汇总</button>
+      <button data-tab="month">月汇总</button>
+      <button data-tab="year">年汇总</button>
       <button data-tab="setting">设置</button>
     </nav>
   </div>
 
   <div class="netbar" id="netBar" hidden></div>
+
+  <!-- ===== 登录门禁（未登录时只显示这一块） ===== -->
+  <section id="view-gate" class="card" hidden>
+    <div class="gatebox">
+      <div class="gt">先登录，才能查看和录入</div>
+      <div class="gb">
+        每日录入、日汇总、月汇总、年汇总都要<b>登录后</b>才能打开。<br>
+        第一次使用先点「注册」建一个账号——<b>第一个注册的人自动成为管理员</b>，之后就能进设置页改项目、人员和分值。<br>
+        填数据时只能改自己的记录，汇总所有人都能看。
+      </div>
+      <button class="btn primary gatebtn" id="gateLogin">登录 / 注册</button>
+    </div>
+  </section>
 
   <!-- ===== 视图：每日录入 ===== -->
   <section id="view-entry">
@@ -332,14 +352,18 @@
     </div>
   </section>
 
-  <!-- ===== 视图：月度汇总 ===== -->
+  <!-- ===== 视图：月汇总 ===== -->
   <section id="view-month" hidden>
     <div class="card">
       <div class="card-h">
-        <h2>月度汇总</h2>
+        <h2>月汇总</h2>
         <span class="badge" id="monthBadge"></span>
         <div class="grow"></div>
         <div class="toolbar">
+          <div class="dayscope" id="monScope">
+            <button data-scope="all" class="on">全科</button>
+            <button data-scope="mine">只看我</button>
+          </div>
           <div class="field"><label>年</label><select id="monYear"></select></div>
           <div class="field"><label>月</label><select id="monMonth"></select></div>
           <button class="btn" id="monPrint">🖨 打印</button>
@@ -371,6 +395,7 @@
         </table>
       </div>
       <div class="tip">
+        右上角「全科 / 只看我」切换：全科＝科里每个人一行；只看我＝只列我自己那一行（表格和分类占比都跟着变）。
         分类取自【设置】里每个项目的“分类”栏，默认“中医 / 理疗”两类（可在设置里增删改名）。
         导出明细为逐条记录（日期/姓名/分类/项目/数量/分值/得分），可选单人，也可选“全部人员”导出当月全部明细。
       </div>
@@ -417,21 +442,25 @@
           <tfoot><tr id="dayFoot"></tr></tfoot>
         </table>
       </div>
-      <div class="tip">右上角「<b>全科 / 只看我</b>」切换看谁：全科＝科里所有人在那几天的情况；只看我＝只有我自己（要先登录）。表格里<b>每个治疗项目单独一列</b>，直接看到那天各项目的<b>人次数</b>，最右两列是合计人次和得分；多选几天时每天先有一行“当天小计”，最底下一行是所选几天的总计。点日历上的日子直接看那天，再点一次同一天就取消；浅绿底＝那天有记录，深绿＝你正在看的，今天永远带黄边和右上角“今”字角标（选中今天时黄边更粗）。整月总分和趋势请到「月度汇总」看。</div>
+      <div class="tip">右上角「<b>全科 / 只看我</b>」切换看谁：全科＝科里所有人在那几天的情况；只看我＝只有我自己，表里不再重复写姓名。表格里<b>每个治疗项目单独一列</b>，直接看到那天各项目的<b>人次数</b>，最右两列是合计人次和得分；多选几天时每天先有一行“当天小计”，最底下一行是所选几天的总计。点日历上的日子直接看那天，再点一次同一天就取消；浅绿底＝那天有记录，深绿＝你正在看的，今天永远带黄边和右上角“今”字角标（选中今天时黄边更粗）。整月总分和趋势请到「月汇总」看。</div>
     </div>
   </section>
 
-  <!-- ===== 视图：年度汇总 ===== -->
+  <!-- ===== 视图：年汇总 ===== -->
   <section id="view-year" hidden>
     <div class="card">
       <div class="card-h">
-        <h2>年度汇总（按人·按月）</h2>
+        <h2>年汇总（按人·按月）</h2>
         <span class="badge" id="yearBadge"></span>
         <div class="grow"></div>
         <div class="toolbar">
+          <div class="dayscope" id="yrScope">
+            <button data-scope="all" class="on">全科</button>
+            <button data-scope="mine">只看我</button>
+          </div>
           <div class="field"><label>年</label><select id="yrYear"></select></div>
           <button class="btn" id="yrPrint">🖨 打印</button>
-          <button class="btn" id="yrCsv">导出年度 CSV</button>
+          <button class="btn" id="yrCsv">导出年汇总 CSV</button>
         </div>
       </div>
       <div class="stats" id="yearStats"></div>
@@ -442,11 +471,11 @@
           <tfoot><tr id="yrFoot"></tr></tfoot>
         </table>
       </div>
-      <div class="tip">每格是该人当月总得分，右侧为全年人次与全年得分；“填报天数”为该人全年实际有工作量的天数。</div>
+      <div class="tip">每格是该人当月总得分，右侧为全年人次与全年得分；“填报天数”为该人全年实际有工作量的天数。右上角「全科 / 只看我」切换看全科还是只看自己。</div>
     </div>
 
     <div class="card">
-      <div class="card-h"><h2>年度分类汇总</h2><div class="grow"></div><span class="muted">中医 / 理疗等分类按【设置】里的分类名统计</span></div>
+      <div class="card-h"><h2>年分类汇总</h2><div class="grow"></div><span class="muted">中医 / 理疗等分类按【设置】里的分类名统计</span></div>
       <div class="tablewrap">
         <table id="yearGrpTable">
           <thead><tr id="yrGrpHead"></tr></thead>
@@ -457,7 +486,7 @@
     </div>
 
     <div class="card">
-      <div class="card-h"><h2>年度项目汇总</h2><div class="grow"></div><span class="muted">按项目看全年人次、得分与占比</span></div>
+      <div class="card-h"><h2>年项目汇总</h2><div class="grow"></div><span class="muted">按项目看全年人次、得分与占比</span></div>
       <div class="tablewrap">
         <table id="yearProjTable">
           <thead><tr id="yrProjHead"></tr></thead>
@@ -957,12 +986,12 @@
           '<button class="btn tiny" id="acctOut">退出</button>';
         const b = $("#acctOut"); if(b) b.onclick = doLogout;
       }else{
-        box.innerHTML = '<span class="who">未登录 · 只读</span><button class="btn tiny" id="acctIn">登录 / 注册</button>';
+        box.innerHTML = '<span class="who">未登录</span><button class="btn tiny" id="acctIn">登录 / 注册</button>';
         const b = $("#acctIn"); if(b) b.onclick = ()=>openAuth("login");
       }
     }
     const us = $("#userState");
-    if(us) us.textContent = u ? ("当前：" + u.name + (u.role==="admin" ? "（管理员）" : "")) : "未登录（只读）";
+    if(us) us.textContent = u ? ("当前：" + u.name + (u.role==="admin" ? "（管理员）" : "")) : "未登录";
     const ba = $("#btnAuth");
     if(ba){ ba.textContent = u ? "切换账号" : "登录 / 注册"; ba.onclick = ()=> u ? doLogout() : openAuth("login"); }
   }
@@ -984,6 +1013,7 @@
     }, 60);
   }
   function closeAuth(){ $("#authMask").hidden = true; }
+  $("#gateLogin").addEventListener("click", ()=> openAuth("login"));
   function applyAuthMode(){
     const reg = authMode === "reg";
     $("#authTitle").textContent = reg ? "注册新账号" : "登录";
@@ -992,7 +1022,7 @@
     $$("#authMask .seg").forEach(b=> b.classList.toggle("on", b.dataset.seg === authMode));
     $("#authHint").innerHTML = reg
       ? "忘记密码可以联系管理员重置"
-      : "没注册过就先点上面的“注册新账号”。未登录也能看全部汇总。";
+      : "没注册过就先点上面的“注册新账号”。";
   }
   async function doAuth(){
     const name = ($("#authName").value||"").trim();
@@ -1392,9 +1422,9 @@
       btn = "怎么连";
     }else if(PUB && !me()){
       cls = "info";
-      html = '<b>只读浏览：正在看仓库里的最新数据</b>' +
-        '<span class="muted">　每 20 秒自动刷新。要录入自己的数据，点右上角“登录 / 注册”。</span>';
-      btn = "";                      // 右上角已有「登录 / 注册」，这里不再重复放按钮
+      html = '<b>请先登录再使用</b>' +
+        '<span class="muted">　登录后就能查看和录入，看到的是仓库里的最新一份数据。</span>';
+      btn = "";
     }else if(FOUND && isAdmin()){
       cls = "warn";
       html = '<b>已找到共享仓库 ' + esc(FOUND.owner + "/" + FOUND.repo) + '（分支 ' + esc(FOUND.branch||"main") + '）</b>' +
@@ -1455,10 +1485,10 @@
     }else{
       dot.classList.remove("on");
       if(PUB && PUB_OK && !isAdmin()){
-        txt.textContent = "只读浏览：显示仓库里的最新数据（不能修改）";
-        foot.textContent = "只读浏览：数据来自共享仓库，每 20 秒自动刷新；登录后才能录入";
-        hint.textContent = "只读浏览：登录后可录入自己的数据";
-        if(cs) cs.textContent = "只读浏览：" + PUB.owner + "/" + PUB.repo;
+        txt.textContent = "已连上共享仓库，登录后即可使用";
+        foot.textContent = "数据来自共享仓库，每 20 秒自动刷新；需要先登录才能查看和录入";
+        hint.textContent = "先登录，再录入自己的数据";
+        if(cs) cs.textContent = "共享仓库：" + PUB.owner + "/" + PUB.repo;
       }else{
         txt.textContent = "本机模式：数据只存在这台设备的浏览器里";
         foot.textContent = "本机模式：数据存在本机浏览器，建议每周导出备份";
@@ -1496,18 +1526,36 @@
   }
   function renderCurrent(){
     applyRoleUI();
-    const tab = state.ui.tab||"entry";
+    /* 没登录：四个页面一律不显示，只留“先登录”的入口 */
+    const logged = !!me();
+    const tabsBox = $("#tabs");
+    if(tabsBox) tabsBox.hidden = !logged;
+    const gate = $("#view-gate");
+    if(!logged){
+      Object.keys(views).forEach(k=>{ $(views[k]).hidden = true; });
+      if(gate) gate.hidden = false;
+      renderAcct();
+      syncSaveBtn();
+      showBanner();
+      return;
+    }
+    if(gate) gate.hidden = true;
+    let tab = state.ui.tab||"entry";
+    if(tab==="setting" && !isAdmin()) tab = state.ui.tab = "entry";
+    if(!views[tab]) tab = state.ui.tab = "entry";
+    Object.keys(views).forEach(k=>{ $(views[k]).hidden = (k!==tab); });
+    $$("#tabs button").forEach(b=> b.classList.toggle("active", b.dataset.tab===tab));
     if(tab==="entry") renderEntry();
     else if(tab==="day") renderDay();
     else if(tab==="month") renderMonth();
     else if(tab==="year") renderYear();
-    else if(tab==="setting" && isAdmin()) renderSetting();
-    else { $("#entry").hidden = false; renderEntry(); }
+    else if(tab==="setting") renderSetting();
     renderAcct();
     syncSaveBtn();
     showBanner();
   }
   function switchTab(tab){
+    if(!me()){ openAuth("login"); return; }
     if(tab === "setting" && !isAdmin()){
       if(!me()) openAuth("login");
       else alert("设置页只有管理员能进。需要改项目、人员或连接请找管理员。");
@@ -1754,9 +1802,11 @@
     const now = new Date();
     const y = Number(state.ui.year)||now.getFullYear();
     const m = Number(state.ui.month)||(now.getMonth()+1);
-    const recs = state.records.filter(r=>inMonth(r.date,y,m));
+    const scope = uiScope("monScope");
+    const meNow = me();
+    const people = scope === "mine" ? (meNow ? [meNow.name] : []) : personList();
+    const recs = state.records.filter(r=> inMonth(r.date,y,m) && (scope !== "mine" || people.indexOf(r.person) >= 0));
     const ps = colsFor(recs);
-    const people = personList();
     const rows = people.map((person,idx)=>{
       const mine = recs.filter(r=>r.person===person);
       const perProj = ps.map(p=> mine.reduce((s,r)=> s+(Number((r.counts||{})[p.id])||0),0));
@@ -1779,6 +1829,7 @@
   }
   function renderMonth(){
     const M = buildMonth();
+    applyScopeUI("#monScope", uiScope("monScope"));
     $("#monYear").innerHTML = yearOptions(M.y);
     $("#monMonth").innerHTML = monthNumOptions(M.m);
     $("#monthBadge").textContent = M.y+"年"+M.m+"月";
@@ -1829,6 +1880,11 @@
     sel.innerHTML = '<option value="__all__">全部人员</option>' + M.people.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join("");
     if(keep && Array.from(sel.options).some(o=>o.value===keep)) sel.value = keep;
   }
+  $$("#monScope button").forEach(b=> b.addEventListener("click", function(){
+    state.ui.monScope = b.dataset.scope;
+    if(!ONLINE) saveLocal();
+    renderMonth();
+  }));
   $("#monYear").addEventListener("change", function(){ state.ui.year=Number(this.value); if(!ONLINE) saveLocal(); renderMonth(); });
   $("#monMonth").addEventListener("change", function(){ state.ui.month=Number(this.value); if(!ONLINE) saveLocal(); renderMonth(); });
   $("#monPrint").addEventListener("click", ()=>window.print());
@@ -1912,11 +1968,22 @@
     if(!ONLINE) saveLocal();
     renderCal((state.ui.daySet||[]).slice());
   }
-  function dayScope(){
-    const s = state.ui.dayScope === "mine" ? "mine" : "all";
+  /* 全科 / 只看我：日、月、年三个汇总页共用一套口径 */
+  function uiScope(key){
+    const s = state.ui[key] === "mine" ? "mine" : "all";
     if(s === "mine" && !me()) return "all";
     return s;
   }
+  function applyScopeUI(sel, scope){
+    const canMine = !!me();
+    $$(sel+" button").forEach(b=>{
+      const dis = (b.dataset.scope === "mine" && !canMine);
+      b.classList.toggle("on", b.dataset.scope === scope);
+      b.disabled = dis;
+      b.title = dis ? "登录后可以只看自己的" : "";
+    });
+  }
+  function dayScope(){ return uiScope("dayScope"); }
   function renderDay(){
     const now = new Date();
     const todayStr = isoOf(now);
@@ -1942,14 +2009,11 @@
           : ("已选 "+set.length+" 天"));
 
     /* 全科 / 只看我：未登录时“只看我”不可用 */
-    $$("#dayScope button").forEach(b=>{
-      const dis = (b.dataset.scope === "mine" && !meNow);
-      b.classList.toggle("on", b.dataset.scope === scope);
-      b.disabled = dis;
-      b.title = dis ? "登录后可以只看自己的" : "";
-    });
+    applyScopeUI("#dayScope", scope);
 
     const ps = colsFor(recs);
+    /* “只看我”时整张表都不出现姓名列，省得每行重复一个名字 */
+    const withPerson = (scope !== "mine");
 
     if(!people.length || !ps.length){
       $("#dayHead").innerHTML = '<th class="sticky1" style="width:130px">日期</th><th class="colscore" style="width:110px">得分</th>';
@@ -1960,8 +2024,9 @@
     }
 
     const r2 = v=>Math.round(v*100)/100;
-    /* 表头：日期 | 人员 | 每个治疗项目一列（显示到项目人次） | 人次 | 得分 */
-    let head = '<th class="sticky1" style="width:112px">日期</th><th class="sticky2" style="width:150px">人员</th>';
+    /* 表头：日期 |（人员）| 每个治疗项目一列（显示到项目人次） | 人次 | 得分 */
+    let head = '<th class="sticky1" style="width:112px">日期</th>';
+    if(withPerson) head += '<th class="sticky2" style="width:150px">人员</th>';
     ps.forEach(p=> head += '<th class="projth" title="'+esc(p.name)+"（"+scoreOf(p)+' 分/人次）">'+esc(p.name)+'<br><span class="thsub">'+scoreOf(p)+'分</span></th>');
     head += '<th style="width:62px">人次</th><th class="colscore" style="width:74px">得分</th>';
     $("#dayHead").innerHTML = head;
@@ -1991,11 +2056,10 @@
         if(c && (c.n || c.sc)){ dCnt += c.n; dSc += c.sc; dPersons++; }
       });
       const sumTxt = (dCnt || dSc)
-        ? (scope === "mine" ? ("我 "+fmt(dCnt)+" 人次 · "+fmt(r2(dSc))+" 分")
-                            : (dPersons+" 人有记录 · "+fmt(dCnt)+" 人次 · "+fmt(r2(dSc))+" 分"))
+        ? (withPerson ? (dPersons+" 人有记录") : ("我 "+fmt(dCnt)+" 人次 · "+fmt(r2(dSc))+" 分"))
         : "这一天还没有记录";
       parts.push('<tr class="grp"><td class="sticky1"><b>'+lab+'</b><span class="wd">'+wdOf(ds)+'</span></td>'+
-        '<td class="grpcell" colspan="'+(ps.length+3)+'">'+sumTxt+'</td></tr>');
+        '<td class="grpcell" colspan="'+(ps.length+(withPerson?3:2))+'">'+sumTxt+'</td></tr>');
 
       let tCnt = 0, tSc = 0;
       const tProj = ps.map(()=>0);
@@ -2011,7 +2075,7 @@
           return '<td class="num proj">'+(v ? fmt(v) : "")+'</td>';
         }).join("");
         tCnt += c.n; tSc += c.sc;
-        parts.push('<tr><td class="sticky1 lay"></td><td class="sticky2 pcell">'+esc(pn)+'</td>'+cells+
+        parts.push('<tr>'+(withPerson?'<td class="sticky1 lay"></td><td class="sticky2 pcell">'+esc(pn)+'</td>':'<td class="sticky1 lay"></td>')+cells+
           '<td class="num">'+(c.n ? fmt(c.n) : "")+'</td>'+
           '<td class="num score">'+(c.sc ? fmt(r2(c.sc)) : "")+'</td></tr>');
       });
@@ -2026,12 +2090,12 @@
 
     const footLabel = (set.length===1) ? "当日合计" : ("所选 "+set.length+" 天合计");
     if(!grandCnt && !grandSc){
-      $("#dayFoot").innerHTML = '<td class="empty" colspan="'+(ps.length+4)+'">'+(set.length?"这几天都还没有记录。":"还没选日期。")+'</td>';
+      $("#dayFoot").innerHTML = '<td class="empty" colspan="'+(ps.length+(withPerson?4:3))+'">'+(set.length?"这几天都还没有记录。":"还没选日期。")+'</td>';
       renderDayStats(set);
       return;
     }
     $("#dayFoot").innerHTML = '<td class="sticky1">'+footLabel+'</td>'+
-      '<td class="sticky2">'+(scope==="mine"?"我":"全科")+'</td>'+
+      (withPerson?'<td class="sticky2">全科</td>':'')+
       projTot.map(v=>'<td class="num proj">'+(v?fmt(v):"")+'</td>').join("")+
       '<td class="num">'+fmt(grandCnt)+'</td>'+
       '<td class="num score">'+fmt(r2(grandSc))+'</td>';
@@ -2053,7 +2117,7 @@
       '<div class="stat"><b>'+fmt(Math.round(sc*100)/100)+'</b><span>得分</span></div>'+
       '<div class="stat"><b>'+fmt(cnt)+'</b><span>人次</span></div>'+
       '<div class="stat"><b>'+days+'</b><span>有记录的天数</span></div>'+
-      '<div class="stat"><b>'+projs.size+'</b><span>用到的项目</span></div>';
+      '<div class="stat"><b>'+projs.size+'</b><span>项目</span></div>';
   }
   $$("#dayScope button").forEach(b=> b.addEventListener("click", function(){
     if(b.dataset.scope === "mine" && !me()){ openAuth("login"); return; }
@@ -2088,9 +2152,11 @@
   function buildYear(){
     const now = new Date();
     const y = Number(state.ui.yr) || now.getFullYear();
-    const recs = state.records.filter(r=>inYear(r.date,y));
+    const scope = uiScope("yrScope");
+    const meNow = me();
+    const people = scope === "mine" ? (meNow ? [meNow.name] : []) : personList();
+    const recs = state.records.filter(r=> inYear(r.date,y) && (scope !== "mine" || people.indexOf(r.person) >= 0));
     const ps = colsFor(recs);
-    const people = personList();
     const mScore = people.map(()=> new Array(12).fill(0));
     const perProj = people.map(()=> ps.map(()=>0));
     const daySet = people.map(()=> ({}));
@@ -2134,6 +2200,7 @@
   }
   function renderYear(){
     const Y = buildYear();
+    applyScopeUI("#yrScope", uiScope("yrScope"));
     $("#yrYear").innerHTML = yearOptions(Y.y);
     $("#yearBadge").textContent = Y.y+"年";
     $("#yearStats").innerHTML =
@@ -2192,6 +2259,11 @@
       '<td class="num">'+(Y.totCnt?fmt(Y.totCnt):"")+'</td>'+
       '<td class="num score">'+(Y.totSc?fmt(Y.totSc):"")+'</td><td class="num">'+(Y.totSc?"100%":"")+'</td>';
   }
+  $$("#yrScope button").forEach(b=> b.addEventListener("click", function(){
+    state.ui.yrScope = b.dataset.scope;
+    if(!ONLINE) saveLocal();
+    renderYear();
+  }));
   $("#yrYear").addEventListener("change", function(){ state.ui.yr = Number(this.value); if(!ONLINE) saveLocal(); renderYear(); });
   $("#yrPrint").addEventListener("click", ()=> window.print());
   $("#yrCsv").addEventListener("click", function(){
@@ -2303,7 +2375,7 @@
     ).join("") : '<tr><td class="empty" colspan="3">还没有操作记录。保存一次数据就会留下一条。</td></tr>';
     $("#logCount").textContent = (state.log||[]).length + " 条";
     const hint = $("#dataHint");
-    if(hint) hint.textContent = me() ? "登录后点「保存」才写入" : "未登录：只读";
+    if(hint) hint.textContent = me() ? "登录后点「保存」才写入" : "未登录：先登录再用";
   }
   function findUser(id){ return (state.users||[]).find(x=>x.id===id); }
   $("#setUsers").addEventListener("click", async function(e){
