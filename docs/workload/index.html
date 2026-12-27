@@ -109,6 +109,13 @@
   #dayTable .thsub{font-weight:400;color:#7b8a99;font-size:11px}
   #dayTable .wd{color:#8a99a8;font-size:11.5px;margin-left:5px;font-weight:400}
   .rangeSep{color:#7b8a99;font-size:12.5px;padding:0 1px}
+  /* 日汇总：已选日期条 */
+  .daychips{display:flex;flex-wrap:wrap;align-items:center;gap:7px;padding:10px 16px;border-bottom:1px solid var(--line);background:#fbfdfd}
+  .daychips .none{color:#8a99a8;font-size:12.5px}
+  .daychips .chip{display:inline-flex;align-items:center;gap:7px;background:#e6f3ef;border:1px solid #cfe4df;color:#0a3a37;border-radius:999px;padding:5px 8px 5px 12px;font-size:12.5px;font-weight:600}
+  .daychips .chip .wd{color:#5f807b;font-weight:400;font-size:11.5px}
+  .daychips .chip button{border:0;background:#cfe4df;color:#33605a;width:17px;height:17px;border-radius:50%;cursor:pointer;font-size:11px;line-height:1;padding:0}
+  .daychips .chip button:hover{background:#b7d6ce;color:#0a3a37}
 
   .stats{display:flex;gap:10px;flex-wrap:wrap;padding:12px 16px;background:#fbfdfd;border-bottom:1px solid var(--line)}
   .stat{background:#fff;border:1px solid var(--line);border-radius:11px;padding:8px 14px;min-width:112px}
@@ -330,14 +337,14 @@
         <span class="badge" id="dayBadge"></span>
         <div class="grow"></div>
         <div class="toolbar">
-          <div class="field"><label>年</label><select id="dayYear"></select></div>
-          <div class="field"><label>月</label><select id="dayMonth"></select></div>
-          <div class="field"><label>看哪天</label><select id="dayFrom"></select></div>
-          <span class="rangeSep">至</span>
-          <div class="field"><select id="dayTo"></select></div>
+          <div class="field"><label>看哪天</label><input type="date" id="dayPick"></div>
+          <button class="btn" id="dayAdd">＋ 加上这天</button>
+          <button class="btn" id="dayToday">今天</button>
+          <button class="btn" id="dayClear">清空</button>
           <button class="btn" id="dayPrint">🖨 打印</button>
         </div>
       </div>
+      <div class="daychips" id="dayChips"></div>
       <div class="stats" id="dayStats"></div>
       <div class="tablewrap">
         <table id="dayTable">
@@ -346,7 +353,7 @@
           <tfoot><tr id="dayFoot"></tr></tfoot>
         </table>
       </div>
-      <div class="tip">默认只看当天；选到以前的月份时，默认看那个月最后有记录的一天。想多看几天就把右边「至」再选一个日子，只选一天就是当日汇总，选两天以上就是这几天合起来的汇总（下拉里带 ● 的日子是有记录的）。左边日期、中间每人一格是当天得分、右侧是当天全科的「人次 / 得分」，最后一行是所选日期的合计。整月总分和趋势请到「月度汇总」看。</div>
+      <div class="tip">点日历选一天，按「＋ 加上这天」把它放进下面的日期条；想再看别的日子（不用连着），同样加一次即可，点日期后面的 ✕ 就去掉它。表格里每个日期一行，只显示你加进来的这几天，最后一行是这几天的合计。打开时默认只有今天。整月总分和趋势请到「月度汇总」看。</div>
     </div>
   </section>
 
@@ -1782,62 +1789,43 @@
     download("工作量明细_"+name+"_"+M.y+"-"+String(M.m).padStart(2,"0")+".csv", "\ufeff"+lines.join("\r\n"));
   });
 
-  /* ---------- 按日汇总（一行一天、一列一个人：全月 31 天也只往下滚，不用左右拖） ---------- */
+  /* ---------- 按日汇总（自选日期，可跨月、可不连续；一行一天、一列一个人） ---------- */
+  function isoOf(dt){ return dt.getFullYear()+"-"+String(dt.getMonth()+1).padStart(2,"0")+"-"+String(dt.getDate()).padStart(2,"0"); }
+  function wdOf(ds){ return ["周日","周一","周二","周三","周四","周五","周六"][new Date(ds+"T00:00:00").getDay()]; }
   function renderDay(){
     const now = new Date();
-    const y = Number(state.ui.year)||now.getFullYear();
-    const m = Number(state.ui.month)||(now.getMonth()+1);
-    $("#dayYear").innerHTML = yearOptions(y);
-    $("#dayMonth").innerHTML = monthNumOptions(m);
+    const todayStr = isoOf(now);
     const people = personList();
-    const daysInMonth = new Date(y,m,0).getDate();
-    const recs = state.records.filter(r=>inMonth(r.date,y,m));
-    const WD = ["周日","周一","周二","周三","周四","周五","周六"];
-    const dsOf = d=> y+"-"+String(m).padStart(2,"0")+"-"+String(d).padStart(2,"0");
 
-    /* 默认只看“最新的一天”：本月看今天；其它月份看该月最后一个有记录的日子，没有记录就看月末 */
-    let defDay;
-    if(y===now.getFullYear() && m===now.getMonth()+1) defDay = now.getDate();
-    else{
-      const dsList = recs.map(r=>r.date).sort();
-      defDay = dsList.length ? Number(dsList[dsList.length-1].slice(8)) : daysInMonth;
-    }
-    let from = Number(state.ui.dayFrom) || defDay;
-    let to = Number(state.ui.dayTo) || from;
-    from = Math.min(Math.max(1, from), daysInMonth);
-    to = Math.min(Math.max(1, to), daysInMonth);
-    if(from>to){ const t=from; from=to; to=t; }
-    state.ui.dayFrom = from; state.ui.dayTo = to;
+    /* 已选日期：可任意增减、不要求连续，也可以跨月；从没设置过就默认今天 */
+    let set = Array.isArray(state.ui.daySet) ? state.ui.daySet.filter(s=>/^\d{4}-\d{2}-\d{2}$/.test(String(s))) : [todayStr];
+    set = Array.from(new Set(set)).sort();
+    state.ui.daySet = set;
+    const multiYear = new Set(set.map(s=>s.slice(0,4))).size > 1;
+    const recs = state.records.filter(r=> set.indexOf(String(r.date)) >= 0);
 
-    /* 日期下拉：有记录的日子后面带 ●，方便挑选 */
-    const dayOpts = (sel)=>{
-      let h = "";
-      for(let d=1; d<=daysInMonth; d++){
-        const has = recs.some(r=>r.date===dsOf(d));
-        h += '<option value="'+d+'"'+(d===sel?" selected":"")+'>'+d+' 日'+(has?" ●":"")+'</option>';
-      }
-      return h;
-    };
-    $("#dayFrom").innerHTML = dayOpts(from);
-    $("#dayTo").innerHTML = dayOpts(to);
-    $("#dayBadge").textContent = (from===to)
-      ? (y+"年"+m+"月"+from+"日 "+WD[new Date(y,m-1,from).getDay()])
-      : (y+"年"+m+"月"+from+"—"+to+"日 · "+(to-from+1)+" 天");
+    /* 日期条：每个已选日期一个小标签，点 ✕ 去掉 */
+    $("#dayChips").innerHTML = set.length
+      ? set.map(ds=>'<span class="chip">'+(multiYear?ds:ds.slice(5))+'<span class="wd">'+wdOf(ds)+'</span><button data-del="'+ds+'" title="去掉这天">✕</button></span>').join("")
+      : '<span class="none">还没选日期：点上面的日历选一天，再按「＋ 加上这天」。</span>';
+    if(!$("#dayPick").value) $("#dayPick").value = todayStr;
+    $("#dayBadge").textContent = !set.length ? "未选日期"
+      : (set.length===1
+          ? (set[0].slice(0,4)+"年"+Number(set[0].slice(5,7))+"月"+Number(set[0].slice(8,10))+"日 "+wdOf(set[0]))
+          : ("已选 "+set.length+" 天"));
 
-    /* 要列出的日期：所选范围里的每一天 */
-    const rowsDay = [];
-    for(let d=from; d<=to; d++) rowsDay.push({d, ds:dsOf(d), wd: WD[new Date(y, m-1, d).getDay()]});
+    const rowsDay = set.map(ds=>({ds, wd: wdOf(ds)}));
 
     if(!people.length){
-      $("#dayHead").innerHTML = '<th class="sticky1" style="width:118px">日期</th><th class="colscore" style="width:110px">得分</th>';
+      $("#dayHead").innerHTML = '<th class="sticky1" style="width:130px">日期</th><th class="colscore" style="width:110px">得分</th>';
       $("#dayBody").innerHTML = '<tr><td class="empty" colspan="2">设置里还没有人员名单。</td></tr>';
       $("#dayFoot").innerHTML = "";
-      renderDayStats(y, m, from, to);
+      renderDayStats(set);
       return;
     }
 
     const r2 = v=>Math.round(v*100)/100;
-    let head = '<th class="sticky1" style="width:118px">日期</th>';
+    let head = '<th class="sticky1" style="width:130px">日期</th>';
     people.forEach((p)=>{
       head += '<th style="width:88px">'+esc(p)+'</th>';
     });
@@ -1856,33 +1844,30 @@
         return '<td class="num">'+(sc?fmt(r2(sc)):"")+'</td>';
       }).join("");
       grandSc += daySc; grandCnt += dayCnt;
-      return '<tr><td class="sticky1"><b>'+o.d+'日</b><span class="wd">'+o.wd+'</span></td>'+cells+
+      const lab = multiYear ? o.ds : o.ds.slice(5);
+      return '<tr><td class="sticky1"><b>'+lab+'</b><span class="wd">'+o.wd+'</span></td>'+cells+
         '<td class="num">'+(dayCnt?fmt(dayCnt):"")+'</td>'+
         '<td class="num score">'+(daySc?fmt(r2(daySc)):"")+'</td></tr>';
     }).join("");
     $("#dayBody").innerHTML = body;
 
-    const footLabel = (from===to) ? "当日合计" : ("第 "+from+"–"+to+" 日合计");
+    const footLabel = (set.length===1) ? "当日合计" : ("所选 "+set.length+" 天合计");
     if(!grandCnt && !grandSc){
-      const spanTxt = (from===to) ? (m+"月"+from+"日") : (m+"月"+from+"–"+to+"日");
-      $("#dayFoot").innerHTML = '<td class="empty" colspan="'+(people.length+3)+'">'+spanTxt+'还没有记录。</td>';
-      renderDayStats(y, m, from, to);
+      $("#dayFoot").innerHTML = '<td class="empty" colspan="'+(people.length+3)+'">'+(set.length?"这几天都还没有记录。":"还没选日期。")+'</td>';
+      renderDayStats(set);
       return;
     }
     $("#dayFoot").innerHTML = '<td class="sticky1">'+footLabel+'</td>'+
       perPerson.map((v,pi)=>'<td class="num score">'+(v?fmt(r2(v)):"")+'</td>').join("")+
       '<td class="num">'+(grandCnt?fmt(grandCnt):"")+'</td>'+
       '<td class="num score">'+(grandSc?fmt(r2(grandSc)):"")+'</td>';
-    renderDayStats(y, m, from, to);
+    renderDayStats(set);
   }
-  /* 日汇总顶部四个数字：只看所选这段日子 */
-  function renderDayStats(y, m, from, to){
+  /* 日汇总顶部四个数字：只看所选的那几天 */
+  function renderDayStats(set){
     const box = $("#dayStats");
     if(!box) return;
-    const pad2 = n=>String(n).padStart(2,"0");
-    const ds0 = y+"-"+pad2(m)+"-"+pad2(from||1);
-    const ds1 = y+"-"+pad2(m)+"-"+pad2(to||from||1);
-    const rs = state.records.filter(r=>r.date>=ds0 && r.date<=ds1 && recCount(r)>0);
+    const rs = state.records.filter(r=> Array.isArray(set) && set.indexOf(String(r.date))>=0 && recCount(r)>0);
     let cnt=0, sc=0;
     rs.forEach(r=>{ cnt+=recCount(r); sc+=recScore(r); });
     const days = new Set(rs.map(r=>r.date)).size;
@@ -1893,21 +1878,38 @@
       '<div class="stat"><b>'+days+'</b><span>有记录的天数</span></div>'+
       '<div class="stat"><b>'+persons+'</b><span>有人次的人员</span></div>';
   }
-  $("#dayYear").addEventListener("change", function(){ state.ui.year=Number(this.value); state.ui.dayFrom=null; state.ui.dayTo=null; if(!ONLINE) saveLocal(); renderDay(); });
-  $("#dayMonth").addEventListener("change", function(){ state.ui.month=Number(this.value); state.ui.dayFrom=null; state.ui.dayTo=null; if(!ONLINE) saveLocal(); renderDay(); });
+  $("#dayAdd").addEventListener("click", function(){
+    const v = $("#dayPick").value;
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(v)){ showToast("先点日历选一天"); return; }
+    const arr = (state.ui.daySet||[]).slice();
+    if(arr.indexOf(v)>=0){ showToast("这天已经在日期条里了"); return; }
+    arr.push(v); arr.sort();
+    state.ui.daySet = arr;
+    if(!ONLINE) saveLocal();
+    renderDay();
+  });
+  $("#dayToday").addEventListener("click", function(){
+    const t = isoOf(new Date());
+    $("#dayPick").value = t;
+    const arr = (state.ui.daySet||[]).slice();
+    if(arr.indexOf(t)<0) arr.push(t);
+    state.ui.daySet = arr.sort();
+    if(!ONLINE) saveLocal();
+    renderDay();
+  });
+  $("#dayClear").addEventListener("click", function(){
+    state.ui.daySet = [];
+    if(!ONLINE) saveLocal();
+    renderDay();
+  });
+  $("#dayChips").addEventListener("click", function(e){
+    const b = e.target.closest("button[data-del]");
+    if(!b) return;
+    state.ui.daySet = (state.ui.daySet||[]).filter(d=> d!==b.dataset.del);
+    if(!ONLINE) saveLocal();
+    renderDay();
+  });
   $("#dayPrint").addEventListener("click", ()=>window.print());
-  $("#dayFrom").addEventListener("change", function(){
-    const v = Number(this.value);
-    state.ui.dayFrom = v;
-    if(Number(state.ui.dayTo) < v) state.ui.dayTo = v;
-    if(!ONLINE) saveLocal(); renderDay();
-  });
-  $("#dayTo").addEventListener("change", function(){
-    const v = Number(this.value);
-    state.ui.dayTo = v;
-    if(Number(state.ui.dayFrom) > v) state.ui.dayFrom = v;
-    if(!ONLINE) saveLocal(); renderDay();
-  });
 
   /* ---------- 年度汇总 ---------- */
   function buildYear(){
