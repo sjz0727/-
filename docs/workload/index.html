@@ -328,7 +328,7 @@
   .modal.cfmodal{max-width:356px;border-radius:15px;padding:20px 20px 15px;
     display:flex;flex-direction:column;gap:9px;box-shadow:0 26px 60px -22px rgba(8,24,36,.55)}
   .cfmodal h3{margin:0;font-size:15.5px;font-weight:700;color:var(--ink);letter-spacing:.2px}
-  .cfmodal p{margin:0;font-size:13.5px;line-height:1.7;color:#4a5b60;word-break:break-word}
+  .cfmodal p{margin:0;font-size:13.5px;line-height:1.7;color:#4a5b60;word-break:break-word;white-space:pre-line}
   .cfmodal .cff{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
   .cfmodal .cff button{min-width:78px;height:34px;padding:0 15px;font-size:13.5px}
   button.btn.warn{background:#b42318;border-color:#b42318;color:#fff;font-weight:600}
@@ -3078,7 +3078,18 @@
     const p = state.projects[i]; if(!p || !k) return;
     p[k] = inp.value;
     p.unit = "人次";
-    if(k === "name" && inp.value.trim()){ p.off = false; delete p.tmp; }
+    if(k === "name"){
+      const has = !!inp.value.trim();
+      if(has){ p.off = false; delete p.tmp; }
+      /* 名字一填上，同一行的「停用」按钮要立刻能点（不重绘整表，保住光标） */
+      const tr = inp.closest("tr");
+      const offBtn = tr && tr.querySelector('button[data-act="off"]');
+      if(offBtn){
+        offBtn.disabled = !has;
+        if(has) offBtn.removeAttribute("title");
+        else offBtn.title = "先填项目名称";
+      }
+    }
     liveCfg();
   });
   let projTimer = null;
@@ -3275,10 +3286,16 @@
     reader.readAsText(f,"utf-8");
     e.target.value = "";
   });
-  $("#clearAll").addEventListener("click", function(){
+  $("#clearAll").addEventListener("click", async function(){
     const n = state.records.length;
     if(!n){ notice("现在一条记录都没有，不用清。", "提示"); return; }
-    if(!confirm("将删除全部 "+n+" 条记录（所有人、所有日期），项目、人员名单和账号都保留。\n\n删了回不来，建议先「导出备份（JSON）」。确定继续？")) return;
+    const howMany = new Set(state.records.map(r=> String(r.person))).size;
+    const ok = await askConfirm({
+      title: "清空全部记录",
+      text: "将删除全部 " + n + " 条记录（" + howMany + " 人、所有日期）。\n项目、人员名单、账号都保留；删了回不来。",
+      okText: "全部删除", cancelText: "取消", danger: true
+    });
+    if(!ok) return;
     const ids = state.records.map(r=>r.id);
     state.dels = state.dels || {};
     const now = Date.now();
@@ -3292,13 +3309,18 @@
     showToast("已清空全部记录");
   });
   /* 只清某一个人的所有记录：项目、人员名单、账号都不动，别人的数据不受影响 */
-  $("#clearOne").addEventListener("click", function(){
+  $("#clearOne").addEventListener("click", async function(){
     const who = String(($("#clearWho")||{}).value || "").trim();
-    if(!who){ alert("先在上面选一个人。"); return; }
+    if(!who){ notice("先在上面选一个人。", "提示"); return; }
     const rs = state.records.filter(r=> r.person === who);
     if(!rs.length){ notice("「"+who+"」还没有任何记录，不用清。", "提示"); return; }
     const days = new Set(rs.map(r=> String(r.date))).size;
-    if(!confirm("将删除「"+who+"」的全部 "+rs.length+" 条记录（覆盖 "+days+" 天）。\n\n项目、人员名单、账号都保留，其他人的记录不受影响；删了回不来。确定继续？")) return;
+    const ok = await askConfirm({
+      title: "清除「" + who + "」的数据",
+      text: "将删除「" + who + "」的全部 " + rs.length + " 条记录（覆盖 " + days + " 天）。\n项目、人员名单、账号都保留，其他人的记录不受影响；删了回不来。",
+      okText: "删除", cancelText: "取消", danger: true
+    });
+    if(!ok) return;
     const ids = rs.map(r=> r.id);
     state.dels = state.dels || {};
     const now = Date.now();
