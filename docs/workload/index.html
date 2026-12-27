@@ -329,6 +329,7 @@
     display:flex;flex-direction:column;gap:9px;box-shadow:0 26px 60px -22px rgba(8,24,36,.55)}
   .cfmodal h3{margin:0;font-size:15.5px;font-weight:700;color:var(--ink);letter-spacing:.2px}
   .cfmodal p{margin:0;font-size:13.5px;line-height:1.7;color:#4a5b60;word-break:break-word;white-space:pre-line}
+  .cfmodal p.cfsub{margin-top:7px;padding-top:7px;border-top:1px solid #eef2f3;font-size:12.5px;line-height:1.6;color:#8195a0}
   .cfmodal .cff{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
   .cfmodal .cff button{min-width:78px;height:34px;padding:0 15px;font-size:13.5px}
   button.btn.warn{background:#b42318;border-color:#b42318;color:#fff;font-weight:600}
@@ -662,17 +663,12 @@
           <tbody id="setUsers"></tbody>
         </table>
       </div>
-      <div class="subbar"><h3>操作记录（最近 100 条）</h3><div class="grow"></div><span class="muted" id="logCount"></span></div>
+      <div class="subbar"><h3>操作记录</h3><div class="grow"></div><span class="muted" id="logCount"></span><button class="btn mini danger" id="logClear">清除操作记录</button></div>
       <div class="tablewrap" style="max-height:320px">
         <table class="setting-table logtable">
           <thead><tr><th style="width:150px">时间</th><th style="width:90px">谁</th><th>做了什么</th></tr></thead>
           <tbody id="setLog"></tbody>
         </table>
-      </div>
-      <div class="tip">
-        <b>这是“防填错”的轻登录，不是银行级安全：</b>密码只用来确认“这一行是你填的”，令牌仍在共享链接里，
-        拿到链接的人在技术上能绕过。它的作用是让张三填不到李四、让每一次改动留痕。
-        这一页只有管理员能进：第一个注册的人自动成为管理员，可以在这里改项目/人员，把别人设为管理员、重置密码、停用账号。
       </div>
     </div>
 
@@ -707,9 +703,13 @@
         <select id="clearWho" style="min-width:150px"></select>
         <button class="btn danger" id="clearOne">清除这个人的数据</button>
       </div>
+      <div class="rowbtns" style="margin-top:10px">
+        <span class="muted" style="font-size:12.5px">只清某一天的：</span>
+        <select id="clearDay" style="min-width:170px"></select>
+        <button class="btn danger" id="clearDayBtn">清除这一天的数据</button>
+      </div>
       <div class="tip">
-        <b>清除数据＝重新开始统计：</b>只删「每日录入」里的记录，项目、人员名单、账号都不动，删了就回不来（建议先「导出备份（JSON）」）。
-        「清空全部记录」删所有人的；「清除这个人的数据」只删选中那个人的，别人的记录不受影响。
+        <b>清除记录：</b>只删「每日录入」里的记录，项目、人员名单、账号都不动，可以清全部、清某一个人、清某一天。建议先「导出备份（JSON）」留一份。
       </div>
       <div class="tip" id="howto">
         <b>联网共享怎么做：</b>打开带 <code>#git=</code> 的长链接（或在上面填仓库+令牌点「连接并同步」），
@@ -732,6 +732,7 @@
   <div class="modal cfmodal" role="dialog" aria-modal="true" aria-labelledby="cfTitle">
     <h3 id="cfTitle">请确认</h3>
     <p id="cfText"></p>
+    <p id="cfSub" class="cfsub" hidden></p>
     <div class="cff">
       <button type="button" class="btn" id="cfCancel">取消</button>
       <button type="button" class="btn primary" id="cfOk">确定</button>
@@ -840,6 +841,7 @@
     if(!Array.isArray(state.records)) state.records = [];
     if(!Array.isArray(state.users)) state.users = [];
     if(!Array.isArray(state.log)) state.log = [];
+    if(typeof state.logCut !== "number") state.logCut = 0;
     state.users.forEach(u=>{
       if(!u.id) u.id = "u"+uid();
       if(u.role !== "admin") u.role = "user";
@@ -954,11 +956,9 @@
     state.log.push({id:"l"+uid()+uid(), ts:Date.now(), user: u ? u.name : "未登录", act:act||"", text:text||"", recId:recId||"", u:Date.now()});
     trimLog();
   }
+  /* 操作记录全部保留，不再按条数截断；只有「清除操作记录」会清空（并记下清除时间，防止同步时又拉回来） */
   function trimLog(){
-    if((state.log||[]).length > 800){
-      state.log.sort((a,b)=>(a.ts||0)-(b.ts||0));
-      state.log = state.log.slice(state.log.length - 800);
-    }
+    if((state.log||[]).length > 1) state.log.sort((a,b)=>(a.ts||0)-(b.ts||0));
   }
   function recSummary(date, counts, note){
     const parts = scoringProjects().filter(p=>Number((counts||{})[p.id])>0).map(p=>p.name+" "+fmt(counts[p.id]));
@@ -998,6 +998,8 @@
     const mask = $("#cfMask");
     $("#cfTitle").textContent = opt.title || "请确认";
     $("#cfText").textContent = opt.text || "";
+    const sub = $("#cfSub");
+    if(sub){ sub.textContent = opt.sub || ""; sub.hidden = !opt.sub; }
     const ok = $("#cfOk"), no = $("#cfCancel");
     ok.textContent = opt.okText || "确定";
     no.textContent = opt.cancelText || "取消";
@@ -1382,8 +1384,9 @@
       if(dels[id] && dels[id] >= (rec.u||0)) return;
       out.push(rec);
     });
+    const logCut = Math.max(state.logCut||0, (remote && remote.logCut) || 0);
     const doc = { v:1, projects: state.projects, people: state.people, groups: state.groups, records: out, dels: dels,
-      users: mergeUsers(state.users, remote && remote.users), log: mergeLog(state.log, remote && remote.log), updated: Date.now() };
+      users: mergeUsers(state.users, remote && remote.users), log: mergeLog(state.log, remote && remote.log, logCut), logCut: logCut, updated: Date.now() };
     if(!cfgDirty && remote){
       if(Array.isArray(remote.projects) && remote.projects.length) doc.projects = mergeCfgList(state.projects, remote.projects, keyProj, nameProj);
       if(Array.isArray(remote.people) && remote.people.length) doc.people = mergeCfgList(state.people, remote.people, keySelf);
@@ -1421,12 +1424,12 @@
     });
     return Object.keys(by).map(k=>by[k]);
   }
-  function mergeLog(localL, remoteL){
+  function mergeLog(localL, remoteL, cut){
+    const c = Number(cut) || 0;
     const map = {};
-    (remoteL||[]).forEach(l=>{ if(l && l.id) map[l.id] = l; });
-    (localL||[]).forEach(l=>{ if(l && l.id) map[l.id] = l; });
-    const arr = Object.keys(map).map(k=>map[k]).sort((a,b)=>(a.ts||0)-(b.ts||0));
-    return arr.length > 800 ? arr.slice(arr.length - 800) : arr;
+    (remoteL||[]).forEach(l=>{ if(l && l.id && (l.ts||0) > c) map[l.id] = l; });
+    (localL||[]).forEach(l=>{ if(l && l.id && (l.ts||0) > c) map[l.id] = l; });
+    return Object.keys(map).map(k=>map[k]).sort((a,b)=>(a.ts||0)-(b.ts||0));
   }
   function applyDoc(doc){
     if(!doc) return;
@@ -1444,7 +1447,10 @@
     });
     state.records = out;
     if(Array.isArray(doc.users)) state.users = mergeUsers(state.users, doc.users);
-    if(Array.isArray(doc.log)) state.log = mergeLog(state.log, doc.log);
+    if(Array.isArray(doc.log)){
+      if(Number(doc.logCut) > (state.logCut||0)) state.logCut = Number(doc.logCut);
+      state.log = mergeLog(state.log, doc.log, state.logCut||0);
+    }
     if(!cfgDirty){
       if(Array.isArray(doc.projects) && doc.projects.length) state.projects = mergeCfgList(state.projects, doc.projects, keyProj, nameProj);
       if(Array.isArray(doc.people) && doc.people.length) state.people = mergeCfgList(state.people, doc.people, keySelf);
@@ -3001,6 +3007,21 @@
         : '<option value="">（还没有人员）</option>';
       if(keepWho && names.indexOf(keepWho) >= 0) whoSel.value = keepWho;
     }
+    /* 「只清某一天的」下拉：只列有记录的日期，新的在前，带当天条数 */
+    const daySel = $("#clearDay");
+    if(daySel){
+      const cnt = {};
+      (state.records||[]).forEach(r=>{
+        const d = String((r && r.date) || "").trim();
+        if(d) cnt[d] = (cnt[d]||0) + 1;
+      });
+      const days = Object.keys(cnt).sort().reverse();
+      const keepDay = daySel.value;
+      daySel.innerHTML = days.length
+        ? days.map(d=>'<option value="'+esc(d)+'">'+esc(d)+'（'+cnt[d]+' 条）</option>').join("")
+        : '<option value="">（还没有记录）</option>';
+      if(keepDay && cnt[keepDay]) daySel.value = keepDay;
+    }
     renderUsers();
   }
 
@@ -3021,12 +3042,14 @@
       '</td></tr>'
     ).join("") : '<tr><td class="empty" colspan="5">还没有人注册。点右上角「登录 / 注册」先建自己的账号（第一个是管理员）。</td></tr>';
 
-    const lg = (state.log||[]).slice().sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,100);
+    /* 日志全部保留；表格最多列最近 800 条（再多会拖慢老电脑），全部仍可从「导出日志 CSV」拿到 */
+    const allLog = (state.log||[]).slice().sort((a,b)=>(b.ts||0)-(a.ts||0));
+    const lg = allLog.length > 800 ? allLog.slice(0, 800) : allLog;
     $("#setLog").innerHTML = lg.length ? lg.map(l=>
       '<tr><td class="t">'+tsFull(l.ts)+'</td><td class="u">'+esc(l.user||"")+'</td>'+
       '<td>'+(l.act?'<b>'+esc(l.act)+'</b> ':'')+esc(l.text||"")+'</td></tr>'
     ).join("") : '<tr><td class="empty" colspan="3">还没有操作记录。保存一次数据就会留下一条。</td></tr>';
-    $("#logCount").textContent = (state.log||[]).length + " 条";
+    $("#logCount").textContent = allLog.length + " 条" + (allLog.length > 800 ? "（表里列最近 800 条，全部可用「导出日志 CSV」）" : "");
     const hint = $("#dataHint");
     if(hint) hint.textContent = me() ? "登录后点「保存」才写入" : "未登录：先登录再用";
   }
@@ -3292,7 +3315,8 @@
     const howMany = new Set(state.records.map(r=> String(r.person))).size;
     const ok = await askConfirm({
       title: "清空全部记录",
-      text: "将删除全部 " + n + " 条记录（" + howMany + " 人、所有日期）。\n项目、人员名单、账号都保留；删了回不来。",
+      text: "将删除全部 " + n + " 条记录（" + howMany + " 人 · 所有日期）。",
+      sub: "项目、人员名单、账号都保留，只清记录。",
       okText: "全部删除", cancelText: "取消", danger: true
     });
     if(!ok) return;
@@ -3317,7 +3341,8 @@
     const days = new Set(rs.map(r=> String(r.date))).size;
     const ok = await askConfirm({
       title: "清除「" + who + "」的数据",
-      text: "将删除「" + who + "」的全部 " + rs.length + " 条记录（覆盖 " + days + " 天）。\n项目、人员名单、账号都保留，其他人的记录不受影响；删了回不来。",
+      text: "将删除「" + who + "」的 " + rs.length + " 条记录（覆盖 " + days + " 天）。",
+      sub: "项目、人员名单、账号都保留，其他人的记录不受影响。",
       okText: "删除", cancelText: "取消", danger: true
     });
     if(!ok) return;
@@ -3332,6 +3357,50 @@
     if(MODE === "git") gitQueue();
     renderCurrent(); renderSetting();
     showToast("已清除「"+who+"」的数据");
+  });
+  /* 只清某一天的所有人记录 */
+  $("#clearDayBtn").addEventListener("click", async function(){
+    const day = String(($("#clearDay")||{}).value || "").trim();
+    if(!day){ notice("先在上面选一天。", "提示"); return; }
+    const rs = state.records.filter(r=> String(r.date) === day);
+    if(!rs.length){ notice("「"+day+"」没有记录，不用清。", "提示"); return; }
+    const who = new Set(rs.map(r=> String(r.person))).size;
+    const ok = await askConfirm({
+      title: "清除 " + day + " 的记录",
+      text: "将删除这一天的 " + rs.length + " 条记录（涉及 " + who + " 人）。",
+      sub: "项目、人员名单、账号都保留，其他日期的记录不受影响。",
+      okText: "删除", cancelText: "取消", danger: true
+    });
+    if(!ok) return;
+    const ids = rs.map(r=> r.id);
+    state.dels = state.dels || {};
+    const now = Date.now();
+    ids.forEach(id=>{ state.dels[id] = now; });
+    state.records = state.records.filter(r=> String(r.date) !== day);
+    if(ONLINE) ids.forEach(id=> sync.send("DELETE","api/record?id="+encodeURIComponent(id)));
+    saveLocal();
+    addLog("清空", "删除了 "+day+" 的全部 "+ids.length+" 条记录"); saveLocal();
+    if(MODE === "git") gitQueue();
+    renderCurrent(); renderSetting();
+    showToast("已清除 "+day+" 的记录");
+  });
+  /* 清除操作记录：只清这份流水，不动任何数据 */
+  $("#logClear").addEventListener("click", async function(){
+    const n = (state.log||[]).length;
+    if(!n){ notice("现在没有操作记录可清。", "提示"); return; }
+    const ok = await askConfirm({
+      title: "清除操作记录",
+      text: "将清空全部 " + n + " 条操作记录。",
+      sub: "只清这份流水，记录、项目、人员、账号都不动。",
+      okText: "清空记录", cancelText: "取消", danger: true
+    });
+    if(!ok) return;
+    state.logCut = Date.now();
+    state.log = [];
+    saveLocal();
+    if(MODE === "git") gitQueue();
+    renderUsers();
+    showToast("已清除操作记录");
   });
 
   /* ---------- 联网同步按钮 ---------- */
