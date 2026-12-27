@@ -253,7 +253,7 @@
   #monStats .stat span{font-size:11.5px;color:var(--muted);white-space:nowrap}
   /* 每日录入：表格更舒展、输入框更大好点 */
   #entryTable thead th{padding:10px 8px}
-  #entryTable tbody td{height:54px}
+  #entryTable tbody td{height:60px}
   /* 日期 + 姓名 合起来当“一块身份牌”：日期列收窄、左对齐，中间不再留一条空 */
   #entryTable th.sticky1,#entryTable td.sticky1{width:72px;text-align:center;box-shadow:none}
   #entryTable th.sticky2,#entryTable td.sticky2{left:72px;width:88px;text-align:left;padding-left:12px}
@@ -272,14 +272,14 @@
   }
   #entryTable tbody td.num{font-size:14px}
   /* 每日录入：表下的「当天合计」——人次 / 分值两个浅绿底大数字块（视觉重心）+ 项目小胶囊 + 右端人次对比 */
-  .esum{border-top:1px solid var(--line);background:#fbfefd;padding:14px 20px 15px}
+  .esum{border-top:1px solid var(--line);background:#fbfefd;padding:17px 20px 18px}
   .es-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-width:0}
   .es-k{font-size:15px;font-weight:800;color:#0a5c53;letter-spacing:.3px;white-space:nowrap;
     display:inline-flex;align-items:center;gap:8px}
   .es-k::before{content:"";width:3px;height:15px;border-radius:2px;background:#0f7b6c;flex:0 0 auto}
   .es-div{width:1px;height:26px;background:#e4eeec;flex:0 0 auto;margin:0 2px}
-  .es-b{display:inline-flex;align-items:baseline;gap:6px;background:#e9f6f2;border-radius:11px;padding:6px 15px 7px;white-space:nowrap}
-  .es-b b{font-size:31px;font-weight:800;color:#07524d;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+  .es-b{display:inline-flex;align-items:baseline;gap:7px;background:#e9f6f2;border-radius:12px;padding:9px 18px 10px;white-space:nowrap}
+  .es-b b{font-size:32px;font-weight:800;color:#07524d;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
   .es-b u{font-size:12px;color:#5c8079;text-decoration:none}
   .es-b.zero{background:#f4f7f8}
   .es-b.zero b{color:#d2dee3}
@@ -302,19 +302,14 @@
     padding:4px 11px;font-size:12px;color:#0a4a45;white-space:nowrap}
   .chip b{font-weight:800;font-size:13px;color:var(--brand-d);font-variant-numeric:tabular-nums}
   .chip.mut{background:#f8fafb;border-color:#e9eff4;color:#8a99a8}
-  /* 「最近 7 天」卡：一条面积+折线的小趋势图（点、数值、日期、日均虚线） */
-  .wkbody{padding:10px 14px 12px}
-  .wk8{display:block;min-width:0}
-  .wk8svg{display:block;width:100%;height:auto;overflow:visible}
-  .wk8v{font-size:11px;font-weight:800;fill:#5f807b;font-variant-numeric:tabular-nums}
-  .wk8v.now{fill:#0a4a45}
-  .wk8d{font-size:10.5px;fill:#9aa8b4}
-  .wk8d.now{fill:#8a5a00;font-weight:800}
-  .wk8w{font-size:9.5px;fill:#bcc9d1}
-  .wk8w.now{fill:#c09a52}
-  .wk8avg{font-size:10.5px;fill:#a8721d}
-  .wk8n{font-size:9.5px;fill:#9db0b8}
-  .wk8n.now{fill:#b08a3f}  #view-entry{display:flex;flex-direction:column;min-height:0}
+  /* 「最近 7 天」卡：和日/月/年汇总同一张图表卡（左柱＝每天人次，右排行＝项目分值），柱子比汇总页更宽一点 */
+  #wkBody{margin-top:0}
+  #wkBody .mb-col{max-width:118px}
+  #wkBody .mb-col .bar{max-width:52px}
+  #wkBody .mb-col .v{font-size:11px}
+  #wkBody .mb-days span{max-width:118px;font-size:11px}
+  #wkBody .mb-chart{gap:12px}
+  #wkBody .mb-days{gap:12px}  #view-entry{display:flex;flex-direction:column;min-height:0}
   #view-entry .card{display:flex;flex-direction:column}
   /* 图表卡（日 / 月 / 年汇总共用）：左边柱状图 + 右边横条排行，高度固定，不随内容乱跑 */
   .chartbody{display:grid;grid-template-columns:minmax(0,1fr) 268px;gap:22px;align-items:stretch;padding:16px 18px 18px}
@@ -330,7 +325,8 @@
   .mb-chart{flex:1 1 auto;display:flex;align-items:flex-end;justify-content:center;gap:5px;position:relative;z-index:1;height:100%}
   .mb-col{flex:1 1 0;min-width:0;max-width:64px;height:100%;position:relative;display:flex;align-items:flex-end;justify-content:center}
   .mb-col .bar{width:100%;max-width:30px;border-radius:6px 6px 3px 3px;background:linear-gradient(180deg,#a9ded1,#5cb3a1)}
-  .mb-col .v{position:absolute;left:0;right:0;text-align:center;font-size:10px;font-weight:700;color:#5f807b;font-variant-numeric:tabular-nums}
+  .mb-col .v{position:absolute;left:0;right:0;text-align:center;font-size:10px;font-weight:700;color:#5f807b;
+    font-variant-numeric:tabular-nums;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}
   .mb-col .v.hide{visibility:hidden}
   .mb-col.zero .bar{background:#eaf1f2}
   .mb-col.we .bar{background:linear-gradient(180deg,#b9e2d8,#75bfae)}
@@ -602,7 +598,7 @@
         <div class="grow"></div>
         <span class="muted" id="wkNote"></span>
       </div>
-      <div class="wkbody" id="wkBody"></div>
+      <div class="chartbody" id="wkBody"></div>
     </div>
   </section>
 
@@ -615,8 +611,8 @@
         <div class="grow"></div>
         <div class="toolbar">
           <div class="dayscope" id="monScope">
-            <button data-scope="all" class="on">全科</button>
-            <button data-scope="mine">只看我</button>
+            <button data-scope="mine" class="on">只看我</button>
+            <button data-scope="all">全科</button>
           </div>
           <div class="ymsel"><select id="monYear" title="年份"></select><select id="monMonth" title="月份"></select></div>
           <button class="btn" id="monPrint"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8V4.5h10V8"/><path d="M7 17H5a1.5 1.5 0 0 1-1.5-1.5V11A1.5 1.5 0 0 1 5 9.5h14A1.5 1.5 0 0 1 20.5 11v4.5A1.5 1.5 0 0 1 19 17h-2"/><rect x="7" y="14" width="10" height="6.5" rx="1.2"/></svg>打印</button>
@@ -675,8 +671,8 @@
         <div class="grow"></div>
         <div class="toolbar">
           <div class="dayscope" id="dayScope">
-            <button data-scope="all" class="on">全科</button>
-            <button data-scope="mine">只看我</button>
+            <button data-scope="mine" class="on">只看我</button>
+            <button data-scope="all">全科</button>
           </div>
           <button class="btn" id="dayToday">今天</button>
           <button class="btn" id="dayClear">清空</button>
@@ -730,8 +726,8 @@
         <div class="grow"></div>
         <div class="toolbar">
           <div class="dayscope" id="yrScope">
-            <button data-scope="all" class="on">全科</button>
-            <button data-scope="mine">只看我</button>
+            <button data-scope="mine" class="on">只看我</button>
+            <button data-scope="all">全科</button>
           </div>
           <select id="yrYear" class="ymsel" title="年份"></select>
           <button class="btn" id="yrPrint"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8V4.5h10V8"/><path d="M7 17H5a1.5 1.5 0 0 1-1.5-1.5V11A1.5 1.5 0 0 1 5 9.5h14A1.5 1.5 0 0 1 20.5 11v4.5A1.5 1.5 0 0 1 19 17h-2"/><rect x="7" y="14" width="10" height="6.5" rx="1.2"/></svg>打印</button>
@@ -1976,6 +1972,11 @@
       return;
     }
     if(gate) gate.hidden = true;
+    /* 第一次打开页面：三个汇总页先给「只看我」，之后由用户自己切 */
+    if(!scopeBooted){
+      scopeBooted = true;
+      if(me()){ state.ui.dayScope = "mine"; state.ui.monScope = "mine"; state.ui.yrScope = "mine"; }
+    }
     let tab = state.ui.tab||"entry";
     if(tab==="setting" && !isDev()) tab = state.ui.tab = "entry";
     if(!views[tab]) tab = state.ui.tab = "entry";
@@ -2003,6 +2004,10 @@
       state.ui.daySet = [isoOf(new Date())];
       state.ui.calYm = isoOf(new Date()).slice(0,7);
     }
+    /* 三个汇总页每次进来都先看自己（点「全科」才切成全科） */
+    if(tab === "day") state.ui.dayScope = "mine";
+    if(tab === "month") state.ui.monScope = "mine";
+    if(tab === "year") state.ui.yrScope = "mine";
     /* 每日录入：不在补录状态时，永远回到今天（查看态也一起收起） */
     if(tab === "entry" && !BF){
       VIEW = false;
@@ -2383,20 +2388,19 @@
         '</span>'+
       '</div>';
   }
-  /* 「最近 7 天」：以当前录入的那天为终点，往前 7 天，一天一格（分值柱 + 日期星期 + 人次） */
+  /* 「最近 7 天」：以当前录入的那天为终点，往前 7 天，一天一根柱（柱＝当天人次，右侧排行＝项目分值） */
   function renderEntryWeek(){
     const body = $("#wkBody"); if(!body) return;
     const day = entryDayStr();
     const adminAll = ALLM && !!isAdmin();
     const meNow = me();
-    const today = isoOf(new Date());
     const days = [];
     for(let i=6;i>=0;i--){
       const d = new Date(day+"T00:00:00");
       d.setDate(d.getDate()-i);
       days.push(isoOf(d));
     }
-    const per = {};
+    const per = {}, byProjS = {};
     state.records.forEach(r=>{
       const ds = String(r.date);
       if(days.indexOf(ds) < 0) return;
@@ -2406,59 +2410,27 @@
       scoringProjects().forEach(p=>{
         const v = Number(c[p.id])||0; if(!v) return;
         n += v; s += v*scoreOf(p);
+        byProjS[p.name] = (byProjS[p.name]||0) + v*scoreOf(p);
       });
       if(!n) return;
       const o = per[ds] || (per[ds] = {n:0, s:0});
       o.n += n; o.s += s;
     });
-    let maxS = 1, totN = 0, totS = 0, filled = 0;
-    const vals = days.map(ds=>{
+    let totN = 0, totS = 0, filled = 0;
+    const cols = days.map(ds=>{
       const o = per[ds] || {n:0, s:0};
       const sv = Math.round(o.s*100)/100;
-      totN += o.n; totS += sv; if(sv>0) filled++;
-      if(sv > maxS) maxS = sv;
-      return {ds:ds, v:sv, n:o.n};
+      totN += o.n; totS += sv; if(o.n > 0 || sv > 0) filled++;
+      const wd = wdOf(ds);
+      const d0 = new Date(ds+"T00:00:00").getDay();
+      return {label:Number(ds.slice(5,7))+"/"+Number(ds.slice(8,10)),
+        labelHtml:Number(ds.slice(5,7))+"/"+Number(ds.slice(8,10))+'<br>'+esc(wd),
+        v:o.n, now:(ds===day), we:(d0===0||d0===6),
+        title:dayLabel(ds)+" "+wd+"："+(o.n>0?(fmt(o.n)+" 人次 / "+fmt(sv)+" 分"):"没记录")};
     });
     totS = Math.round(totS*100)/100;
-    body.innerHTML = '<div class="wk8" id="wk8Wrap"></div>';
-    const wrap = $("#wk8Wrap"); if(!wrap) return;
-    const w = Math.max(420, Math.round(wrap.clientWidth || 900));
-    const H = 158, padL = 26, padR = 26, topPad = 34, labelH = 34;
-    const base = H - labelH, plotH = base - topPad;
-    const xOf = i => padL + i*(w - padL - padR)/6;
-    const yOf = v => base - (v/maxS)*plotH;
-    const line = vals.map((p,i)=> (i?"L":"M")+xOf(i).toFixed(1)+","+yOf(p.v).toFixed(1)).join(" ");
-    const area = line + " L"+xOf(6).toFixed(1)+","+base.toFixed(1)+" L"+xOf(0).toFixed(1)+","+base.toFixed(1)+" Z";
-    const avg = filled ? Math.round(totS/filled*10)/10 : 0;
-    const showAvg = filled > 1 && avg < maxS*0.95;
-    let marks = "";
-    vals.forEach((p,i)=>{
-      const cx = xOf(i).toFixed(1), cy = yOf(p.v).toFixed(1);
-      const isNow = p.ds === day, isToday = p.ds === today, wd = wdOf(p.ds);
-      const dlab = Number(p.ds.slice(5,7))+"/"+Number(p.ds.slice(8,10));
-      marks += '<g><title>'+dayLabel(p.ds)+" "+wd+"："+(p.v>0?(fmt(p.v)+" 分 / "+fmt(p.n)+" 人次"):"没记录")+'</title>'+
-        '<circle cx="'+cx+'" cy="'+cy+'" r="'+(isNow?5:3.6)+'" fill="'+(p.v>0?(isNow?"#0f7b6c":"#ffffff"):"#eef4f4")+'"'+
-          ' stroke="'+(p.v>0?(isNow?"#0f7b6c":"#5cb3a1"):"#dde8e8")+'" stroke-width="2"/>'+
-        (p.v>0 ? '<text x="'+cx+'" y="'+(Number(cy)-11).toFixed(1)+'" text-anchor="middle" class="wk8v'+(isNow?" now":"")+'">'+fmt(p.v)+'</text>'+
-                 '<text x="'+cx+'" y="'+(Number(cy)-23).toFixed(1)+'" text-anchor="middle" class="wk8n'+(isNow?" now":"")+'">'+fmt(p.n)+' 人次</text>'
-               : "")+
-        '<text x="'+cx+'" y="'+(base+16).toFixed(1)+'" text-anchor="middle" class="wk8d'+(isToday?" now":"")+'">'+dlab+'</text>'+
-        '<text x="'+cx+'" y="'+(base+30).toFixed(1)+'" text-anchor="middle" class="wk8w'+(isNow?" now":"")+'">'+wd+'</text>'+
-      '</g>';
-    });
-    wrap.innerHTML =
-      '<svg class="wk8svg" width="'+w+'" height="'+H+'" viewBox="0 0 '+w+' '+H+'">'+
-        '<defs><linearGradient id="wkGrad" x1="0" y1="0" x2="0" y2="1">'+
-          '<stop offset="0" stop-color="#4fae9c" stop-opacity="0.26"/><stop offset="1" stop-color="#4fae9c" stop-opacity="0"/>'+
-        '</linearGradient></defs>'+
-        '<line x1="'+padL+'" x2="'+(w-padR)+'" y1="'+base.toFixed(1)+'" y2="'+base.toFixed(1)+'" stroke="#e9f1f1" stroke-width="1"/>'+
-        (showAvg ? '<line x1="'+padL+'" x2="'+(w-padR)+'" y1="'+yOf(avg).toFixed(1)+'" y2="'+yOf(avg).toFixed(1)+'"'+
-            ' stroke="#f0c48a" stroke-width="1" stroke-dasharray="5 4"/>'+
-            '<text x="'+(w-padR)+'" y="'+(yOf(avg)-6).toFixed(1)+'" text-anchor="end" class="wk8avg">这 7 天日均 '+fmt(avg)+' 分</text>' : "")+
-        '<path d="'+area+'" fill="url(#wkGrad)"/>'+
-        '<path d="'+line+'" fill="none" stroke="#4fae9c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>'+
-        marks+
-      '</svg>';
+    drawChartPanel(body, {cols:cols, avgLabel:"日均", side:byProjS,
+      sideTitle:"这 7 天各项目分值", empty:"这 7 天还没有记录"});
     const bd = $("#wkBadge");
     if(bd) bd.textContent = filled ? (fmt(totS)+" 分 · "+fmt(totN)+" 人次") : "这 7 天还没有记录";
     const nt = $("#wkNote");
@@ -2466,7 +2438,7 @@
     /* 合计条上那句「比最近 7 天日均多 / 少多少人」用人次算，数据从上面这组数来，不重复算一遍 */
     const vs = $("#esVs");
     if(vs){
-      const curN = vals[6] ? vals[6].n : 0;
+      const curN = per[day] ? per[day].n : 0;
       const avgN = filled ? Math.round(totN/filled*10)/10 : 0;
       if(filled > 1 && avgN > 0 && curN > 0){
         const dn = Math.round(curN - avgN);
@@ -2478,17 +2450,8 @@
       }
     }
   }
-  /* 窗口宽度变了要重画这条折线（SVG 是按当时像素宽画的） */
-  let wkRszT = null;
-  window.addEventListener("resize", function(){
-    clearTimeout(wkRszT);
-    wkRszT = setTimeout(function(){
-      const v = document.querySelector("#view-entry");
-      if(v && !v.hidden && document.querySelector("#wkBody")) renderEntryWeek();
-    }, 220);
-  });
-  /* ---------- 汇总页通用图表卡：左边柱状图（含日均虚线），右边横条排行 ---------- */
-  /* opt: {cols:[{label,v,now,fut,we,title}], avgLabel, side:{项目名:人次}, sideTitle, empty} */
+  /* ---------- 汇总页通用图表卡：左边柱状图（柱＝人次，含日均虚线），右边横条排行（分值） ---------- */
+  /* opt: {cols:[{label,labelHtml,v,now,fut,we,title}], avgLabel, side:{项目名:分值}, sideTitle, empty} */
   function drawChartPanel(bodyEl, opt){
     if(!bodyEl) return;
     const cols = opt.cols || [];
@@ -2501,7 +2464,7 @@
       bars += '<div class="'+cls+'" title="'+esc(c.title||c.label)+'">'+
         '<div class="v'+(c.v>0?"":" hide")+'" style="bottom:calc('+h+'% + 5px)">'+(c.v>0?fmt(c.v):"")+'</div>'+
         '<i class="bar" style="height:'+h+'%"></i></div>';
-      labs += '<span class="'+(c.now?"today":"")+(c.we?" we":"")+'">'+esc(c.label)+'</span>';
+      labs += '<span class="'+(c.now?"today":"")+(c.we?" we":"")+'">'+(c.labelHtml||esc(c.label))+'</span>';
     });
     const avgV = filled ? Math.round(tot/filled*10)/10 : 0;
     const avgPct = filled ? Math.min(82, Math.max(2, Math.round(84*tot/filled/maxS))) : 0;
@@ -2512,7 +2475,7 @@
     bodyEl.innerHTML =
       '<div class="mb-top"><div class="mb-wrap">'+
         '<div class="gl mid"></div><div class="gl base"></div>'+
-        (showAvg ? '<div class="gl avg" style="bottom:'+avgPct+'%"><span>'+esc(opt.avgLabel||"日均")+' '+fmt(avgV)+' 分</span></div>' : '')+
+        (showAvg ? '<div class="gl avg" style="bottom:'+avgPct+'%"><span>'+esc(opt.avgLabel||"日均")+' '+fmt(avgV)+' 人次</span></div>' : '')+
         '<div class="mb-chart">'+bars+'</div>'+
       '</div><div class="mb-days">'+labs+'</div></div>'+
       '<div class="pb"><div class="pb-t">'+esc(opt.sideTitle||"")+'</div>'+
@@ -2524,10 +2487,10 @@
           : '<div class="pb-empty">'+esc(opt.empty||"还没有记录")+'</div>')+
       '</div>';
   }
-  /* 把某个月的记录压成「每天分值/人次」+「各项目人次」 */
+  /* 把某个月的记录压成「每天分值/人次」+「各项目人次」+「各项目分值」 */
   function monthAgg(ym, scope){
     const u = me();
-    const per = {}, byProj = {};
+    const per = {}, byProj = {}, byProjS = {};
     state.records.forEach(r=>{
       if(String(r.date).slice(0,7) !== ym) return;
       if(scope === "mine" && (!u || r.person !== u.name)) return;
@@ -2537,12 +2500,13 @@
         const v = Number(c[p.id])||0; if(!v) return;
         n += v; s += v*scoreOf(p);
         byProj[p.name] = (byProj[p.name]||0) + v;
+        byProjS[p.name] = (byProjS[p.name]||0) + v*scoreOf(p);
       });
       if(!n) return;
       const o = per[r.date] || (per[r.date] = {n:0, s:0});
       o.n += n; o.s += s;
     });
-    return {per:per, byProj:byProj};
+    return {per:per, byProj:byProj, byProjS:byProjS};
   }
   /* 日汇总的图：日历所在月份，每天一根柱 */
   function renderDayChart(){
@@ -2562,15 +2526,15 @@
       const sv = Math.round(o.s*100)/100;
       const wd = new Date(ds+"T00:00:00").getDay();
       tot += o.s; cnt += o.n;
-      cols.push({label:d, v:sv, now:(ds===today), fut:(ds>today), we:(wd===0||wd===6),
-        title:dayLabel(ds)+" "+wdOf(ds)+"："+(sv>0?(fmt(sv)+" 分 / "+fmt(o.n)+" 人次"):"没记录")});
+      cols.push({label:d, v:o.n, now:(ds===today), fut:(ds>today), we:(wd===0||wd===6),
+        title:dayLabel(ds)+" "+wdOf(ds)+"："+(o.n>0?(fmt(o.n)+" 人次 / "+fmt(sv)+" 分"):"没记录")});
     }
     const bd = $("#dayChartBadge");
     if(bd) bd.textContent = cnt ? (fmt(Math.round(tot*100)/100)+" 分 · "+fmt(cnt)+" 人次") : "这个月还没有记录";
     const nt = $("#dayChartNote");
     if(nt) nt.textContent = (scope==="mine" && me()) ? ("只算 "+me().name) : "全科合计";
-    drawChartPanel(bodyEl, {cols:cols, avgLabel:"日均", side:A.byProj,
-      sideTitle:"这个月各项目人次", empty:"这个月还没有记录"});
+    drawChartPanel(bodyEl, {cols:cols, avgLabel:"日均", side:A.byProjS,
+      sideTitle:"这个月各项目分值", empty:"这个月还没有记录"});
   }
   /* 月汇总的图：这一年 12 个月一根柱（选中的那个月加深），右边是选中月的项目排行 */
   function renderMonthChart(){
@@ -2592,16 +2556,16 @@
       if(!n) return;
       per[mi] += s; cnt[mi] += n;
     });
-    const byProj = {};
+    const byProjS = {};
     M.recs.forEach(r=> scoringProjects().forEach(p=>{
       const v = Number((r.counts||{})[p.id])||0; if(!v) return;
-      byProj[p.name] = (byProj[p.name]||0) + v;
+      byProjS[p.name] = (byProjS[p.name]||0) + v*scoreOf(p);
     }));
     const cols = [];
     for(let i=0;i<12;i++){
       const sv = Math.round(per[i]*100)/100;
-      cols.push({label:(i+1)+"月", v:sv, now:((i+1)===M.m),
-        title:M.y+"年"+(i+1)+"月："+(sv>0?(fmt(sv)+" 分 / "+fmt(cnt[i])+" 人次"):"没记录")});
+      cols.push({label:(i+1)+"月", v:cnt[i], now:((i+1)===M.m),
+        title:M.y+"年"+(i+1)+"月："+(sv>0?(fmt(cnt[i])+" 人次 / "+fmt(sv)+" 分"):"没记录")});
     }
     const ts = Math.round(per.reduce((a,b)=>a+b,0)*100)/100;
     const tc = cnt.reduce((a,b)=>a+b,0);
@@ -2609,8 +2573,8 @@
     if(bd) bd.textContent = tc ? (M.y+"年 "+fmt(ts)+" 分 · "+fmt(tc)+" 人次") : (M.y+" 年还没有记录");
     const nt = $("#monChartNote");
     if(nt) nt.textContent = (scope==="mine" && u) ? ("只算 "+u.name) : "全科合计";
-    drawChartPanel(bodyEl, {cols:cols, avgLabel:"月均", side:byProj,
-      sideTitle:M.y+"年"+M.m+"月各项目人次", empty:"这个月还没有记录"});
+    drawChartPanel(bodyEl, {cols:cols, avgLabel:"月均", side:byProjS,
+      sideTitle:M.y+"年"+M.m+"月各项目分值", empty:"这个月还没有记录"});
   }
   /* 年汇总的图：历年一根柱（最多 12 根），右边是这一年的项目排行 */
   function renderYearChart(){
@@ -2636,17 +2600,17 @@
     const cols = years.slice(-12).map(y=>{
       const o = per[y] || {n:0, s:0};
       const sv = Math.round(o.s*100)/100;
-      return {label:String(y), v:sv, now:(y===Y.y),
-        title:y+"年："+(sv>0?(fmt(sv)+" 分 / "+fmt(o.n)+" 人次"):"没记录")};
+      return {label:String(y), v:o.n, now:(y===Y.y),
+        title:y+"年："+(o.n>0?(fmt(o.n)+" 人次 / "+fmt(sv)+" 分"):"没记录")};
     });
-    const byProj = {};
-    Y.projRows.forEach(p=>{ if(p.cnt) byProj[p.name] = p.cnt; });
+    const byProjS = {};
+    Y.projRows.forEach(p=>{ if(p.sc) byProjS[p.name] = p.sc; });
     const bd = $("#yrChartBadge");
     if(bd) bd.textContent = Y.totCnt ? (Y.y+"年 "+fmt(Y.totSc)+" 分 · "+fmt(Y.totCnt)+" 人次") : (Y.y+" 年还没有记录");
     const nt = $("#yrChartNote");
     if(nt) nt.textContent = (scope==="mine" && u) ? ("只算 "+u.name) : "全科合计";
-    drawChartPanel(bodyEl, {cols:cols, avgLabel:"年均", side:byProj,
-      sideTitle:Y.y+"年各项目人次", empty:"这一年还没有记录"});
+    drawChartPanel(bodyEl, {cols:cols, avgLabel:"年均", side:byProjS,
+      sideTitle:Y.y+"年各项目分值", empty:"这一年还没有记录"});
   }
   function findRec(tr){ return state.records.find(r=>r.id===tr.dataset.id); }
   function pushRecord(rec){ if(ONLINE) sync.send("PUT","api/record",rec); else saveLocal(); }
@@ -3063,11 +3027,11 @@
     if(!ONLINE) saveLocal();
     renderCal((state.ui.daySet||[]).slice());
   }
-  /* 全科 / 只看我：日、月、年三个汇总页共用一套口径 */
+  /* 全科 / 只看我：日、月、年三个汇总页共用一套口径；没登录只能看全科，登录后默认只看自己 */
+  var scopeBooted = false;
   function uiScope(key){
-    const s = state.ui[key] === "mine" ? "mine" : "all";
-    if(s === "mine" && !me()) return "all";
-    return s;
+    if(!me()) return "all";
+    return state.ui[key] === "all" ? "all" : "mine";
   }
   function applyScopeUI(sel, scope){
     const canMine = !!me();
