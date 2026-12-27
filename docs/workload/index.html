@@ -837,6 +837,8 @@
       if(!u.created) u.created = Date.now();
       if(!u.u) u.u = u.created;
     });
+    /* 同名账号（不同浏览器/不同域名各注册过一次）并成一条，避免账号表里出现两个同名管理员 */
+    if(state.users.length > 1) state.users = dedupeUsersByName(state.users);
     state.log.forEach(l=>{ if(!l.id) l.id = "l"+uid(); if(!l.u) l.u = l.ts||Date.now(); });
     state.projects.forEach(p=>{
       if(p.group==null) p.group = "";
@@ -1387,7 +1389,27 @@
       const r = map[u.id];
       map[u.id] = (!r || (u.u||0) >= (r.u||0)) ? u : r;
     });
-    return Object.keys(map).map(k=>map[k]);
+    return dedupeUsersByName(Object.keys(map).map(k=>map[k]));
+  }
+  /* 同一个姓名在不同浏览器/不同域名各注册过一次，会出现两条同名账号（id 不同）。
+     账号只按姓名关联记录，所以并成一条：密码以最新一次为准，角色取高、注册时间取早、只要有一条启用就启用。 */
+  function dedupeUsersByName(list){
+    const by = {};
+    (list||[]).forEach(u=>{
+      if(!u) return;
+      const n = String(u.name||"").trim();
+      if(!n) return;
+      const p = by[n];
+      if(!p){ u.name = n; by[n] = u; return; }
+      const newer = ((u.u||0) >= (p.u||0)) ? u : p;
+      const older = (newer === u) ? p : u;
+      newer.name = n;
+      newer.created = Math.min(newer.created||0, older.created||0) || newer.created || older.created;
+      newer.role = (p.role === "admin" || u.role === "admin") ? "admin" : "user";
+      newer.off = !!(p.off && u.off);
+      by[n] = newer;
+    });
+    return Object.keys(by).map(k=>by[k]);
   }
   function mergeLog(localL, remoteL){
     const map = {};
