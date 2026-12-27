@@ -959,10 +959,10 @@
     tx.textContent = msg;
     t.classList.add("on");
     if(toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(()=>{ t.classList.remove("on"); }, 1700);
+    toastTimer = setTimeout(()=>{ t.classList.remove("on"); }, 2000);
   }
-  /* ---- 自绘确认框：askConfirm({title,text,okText,cancelText,danger,okOnly}) → Promise<boolean> ---- */
-  let cfResolve = null;
+  /* ---- 自绘确认框：askConfirm({title,text,okText,cancelText,danger,okOnly,autoClose}) → Promise<boolean> ---- */
+  let cfResolve = null, cfTimer = null;
   function askConfirm(o){
     const opt = o || {};
     const mask = $("#cfMask");
@@ -974,10 +974,15 @@
     ok.className = "btn " + (opt.danger ? "warn" : "primary");
     no.hidden = !!opt.okOnly;
     mask.hidden = false;
+    if(cfTimer){ clearTimeout(cfTimer); cfTimer = null; }
+    if(opt.autoClose){                       /* 只想报个信：看清楚后自己消失，不用非点一下 */
+      cfTimer = setTimeout(function(){ cfTimer = null; cfDone(true); }, opt.autoClose);
+    }
     setTimeout(()=>{ try{ ok.focus(); }catch(e){} }, 30);
     return new Promise(function(res){ cfResolve = res; });
   }
   function cfDone(v){
+    if(cfTimer){ clearTimeout(cfTimer); cfTimer = null; }
     const mask = $("#cfMask");
     if(mask) mask.hidden = true;
     const f = cfResolve; cfResolve = null;
@@ -993,8 +998,10 @@
     if(e.key === "Escape" && !$("#cfCancel").hidden) cfDone(false);
     else if(e.key === "Enter") cfDone(true);
   });
-  /* 只用来“报个信”的提示框：只有一个「知道了」 */
-  function notice(text, title){ return askConfirm({title: title || "还没保存", text: text, okText: "知道了", okOnly: true}); }
+  /* 只用来“报个信”的提示框：标题「提示」，只有一个「知道了」，2 秒后自己消失 */
+  function notice(text, title){
+    return askConfirm({title: title || "提示", text: text, okText: "知道了", okOnly: true, autoClose: 2000});
+  }
   function pushInputUndo(recId, field, before, after){
     if(String(before) === String(after)) return;
     inputUndo.push({recId, field, before, after, ts:Date.now()});
@@ -1859,7 +1866,7 @@
   function unsavedMsg(){
     const d = entryDayStr();
     const bf = BF || d !== isoOf(new Date());
-    return (bf ? "补录"+d+"的数据" : "今天的数据") + "未保存，请先保存";
+    return (bf ? "补录 "+d+" 的数据" : "今天的数据") + "未保存，请先保存";
   }
   /* 每日录入：只看“我”“这一天”，别人的数据统一到日汇总里看 */
   /* 点「记一笔」会先落一条空记录占位；这里不再自动删除任何记录，免得误删刚填的数据。
