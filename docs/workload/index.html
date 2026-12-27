@@ -124,12 +124,14 @@
   .calgrid button.has::after{content:"";position:absolute;left:50%;transform:translateX(-50%);bottom:3px;width:3px;height:3px;border-radius:50%;background:#0f7b6c}
   .calgrid button.on{background:#0f7b6c;color:#fff;border-color:#0f7b6c;font-weight:800}
   .calgrid button.on::after{background:#fff}
-  .calgrid button.today{box-shadow:inset 0 0 0 2px #eab308}
+  .calgrid button.today{box-shadow:inset 0 0 0 2px #f59e0b}
+  .calgrid button.today::before{content:"今";position:absolute;top:-4px;right:-4px;background:#f59e0b;color:#fff;font-size:9px;font-weight:700;line-height:13px;padding:0 3px;border-radius:7px;box-shadow:0 1px 2px rgba(0,0,0,.18)}
+  .calgrid button.today.on{box-shadow:inset 0 0 0 3px #fbbf24}
   .calleg{display:flex;align-items:center;gap:6px;margin-top:7px;font-size:11px;color:#7b8a99}
   .calleg i{width:10px;height:10px;border-radius:3px;display:inline-block;margin-left:4px}
   .calleg i.lgHas{background:#e6f3ef;border:1px solid #cfe4df}
   .calleg i.lgOn{background:#0f7b6c}
-  .calleg i.lgToday{background:#fff;box-shadow:inset 0 0 0 2px #eab308}
+  .calleg i.lgToday{background:#f59e0b;color:#fff;font-size:8px;line-height:11px;text-align:center;width:11px;height:11px;border-radius:4px;box-shadow:none}
   .dayright{flex:1 1 360px;min-width:300px;display:flex;flex-direction:column;justify-content:center;gap:13px}
   .dayright .stats.inline{padding:0;border:0;background:transparent;gap:10px}
   .dayright .stats.inline .stat{flex:1 1 0;min-width:108px}
@@ -373,7 +375,7 @@
             <button class="calnav" id="calNext" title="下个月">›</button>
           </div>
           <div class="calgrid" id="calGrid"></div>
-          <div class="calleg"><i class="lgHas"></i>有记录 <i class="lgOn"></i>正在看 <i class="lgToday"></i>今天</div>
+          <div class="calleg"><i class="lgHas"></i>有记录 <i class="lgOn"></i>正在看 <i class="lgToday">今</i>今天</div>
         </div>
         <div class="dayright">
           <div class="stats inline" id="dayStats"></div>
@@ -388,7 +390,7 @@
           <tfoot><tr id="dayFoot"></tr></tfoot>
         </table>
       </div>
-      <div class="tip">直接点左边日历里的日子，下面的表格就显示那一天，不用再确认；再点一次同一天就取消。要看别的日子（不用连着、跨月也行）就再点几下。绿底的日子是有记录的，深绿是你正在看的，黄框是今天。打开时默认只有今天。整月总分和趋势请到「月度汇总」看。</div>
+      <div class="tip">直接点左边日历里的日子，下面的表格就显示那一天，不用再确认；再点一次同一天就取消。要看别的日子（不用连着、跨月也行）就再点几下。浅绿底＝那天有记录，深绿＝你正在看的，今天永远是黄边加右上角“今”字角标（选中今天时黄边更粗，仍能一眼认出）。每次点开「日汇总」，若还没选或刚清空过，默认就显示今天。整月总分和趋势请到「月度汇总」看。</div>
     </div>
   </section>
 
@@ -1484,6 +1486,11 @@
       else alert("设置页只有管理员能进。需要改项目、人员或连接请找管理员。");
       if(state.ui.tab === "setting") return;
       tab = "entry";
+    }
+    /* 每次点开日汇总，若没有选过日期或刚清空过，默认就给今天 */
+    if(tab === "day" && !(state.ui.daySet||[]).length){
+      state.ui.daySet = [isoOf(new Date())];
+      state.ui.calYm = isoOf(new Date()).slice(0,7);
     }
     state.ui.tab = tab;
     if(!ONLINE) saveLocal();
