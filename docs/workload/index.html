@@ -447,6 +447,7 @@
         </div>
         <button class="btn" id="backfillBtn" title="补录以前某一天">＋ 补录</button>
         <button class="btn ghost" id="todayBtn" hidden title="回到今天的数据">今天</button>
+        <button class="btn ghost" id="allBtn" hidden title="管理员：一次列出全科所有人的行，可代录/补录">＋ 全科</button>
         <div class="grow"></div>
         <div class="toolbar">
           <button class="btn" id="undoBtn" disabled title="撤回还没保存的输入">↶ 撤回</button>
@@ -1128,21 +1129,23 @@
       const rec = state.records.find(r=>r.id===id);
       const d = draft[id];
       if(!rec || !d){ delete draft[id]; return; }
-      if(rec.person !== u.name){ delete draft[id]; return; }
+      const mine = rec.person === u.name;
+      if(!mine && !isAdmin()){ delete draft[id]; return; }   /* 管理员可以在全科模式下代录/代改别人的行 */
       const before = {date:rec.date, note:rec.note||"", counts:Object.assign({}, rec.counts||{})};
       const after = {date:d.date, note:d.note||"", counts:Object.assign({}, d.counts||{})};
       if(sameSnap(before, after)){ delete draft[id]; return; }
-      /* 保底：一条记录被改到“本人已有另一条记录”的那一天，就不让保存，避免同人同天两条 */
-      if(after.date !== rec.date && state.records.some(r=> r.id!==id && r.person===u.name && r.date===after.date)){
+      /* 保底：一条记录被改到“同一人已有另一条记录”的那一天，就不让保存，避免同人同天两条 */
+      if(after.date !== rec.date && state.records.some(r=> r.id!==id && r.person===rec.person && r.date===after.date)){
         d.date = rec.date;
-        blocked.push(dayLabel(after.date));
+        blocked.push(rec.person + " " + dayLabel(after.date));
         return;
       }
       rec.date = after.date; rec.note = after.note; rec.counts = after.counts;
-      rec.person = u.name; rec.u = now;
+      if(mine) rec.person = u.name;
+      rec.u = now;
       pushRecord(rec);
       undoStack.push({recId:id, before, after, ts:now});
-      addLog("保存", diffSummary(before, after) + " ｜ " + recSummary(after.date, after.counts, after.note), id);
+      addLog("保存", (mine ? "" : "代「"+rec.person+"」录入：") + diffSummary(before, after) + " ｜ " + recSummary(after.date, after.counts, after.note), id);
       delete draft[id]; n++;
     });
     if(undoStack.length > 30) undoStack = undoStack.slice(undoStack.length-30);
@@ -1152,7 +1155,7 @@
     if(n) dropFreshEmpty();          // 顺手丢掉“点了记一笔却没填数”的空行，别在表里留一天
     renderEntry();
     if(n) showToast("保存成功");
-    if(blocked.length) alert("同一个人同一天只有一条记录，" + blocked.join("、") + " 那天你已经有一行了，\n这些改动没有保存，请切到那天直接改那一行。");
+    if(blocked.length) alert("同一个人同一天只有一条记录，" + blocked.join("、") + " 那天已经有行了，\n这些改动没有保存，请切到那天直接改那一行。");
     else if(!n) alert("改动和原来的数值一样，没有需要保存的内容。");
   }
 
@@ -1919,6 +1922,31 @@
   /* 本次点「记一笔」新建、还没填任何数的行（只记 id）。离开那天/结束补录时如果还是空的，
      就直接丢掉——空占位不该在表格里留下“那一天的一行”。 */
   let freshIds = [];
+  /* 管理员「＋ 全科」：把当天列成全科所有人一行（别人的行也能填/改），非管理员的界面完全不受影响 */
+  let ALLM = false;
+  function allWorkerNames(){
+    const out = [];
+    (state.people||[]).forEach(n=>{ const v = String(n||"").trim(); if(v && out.indexOf(v) < 0) out.push(v); });
+    (state.users||[]).forEach(x=>{
+      if(!x || x.off) return;
+      const v = String(x.name||"").trim();
+      if(v && out.indexOf(v) < 0) out.push(v);
+    });
+    return out;
+  }
+  function fillAllRows(day){
+    const have = {};
+    state.records.forEach(r=>{ if(r.date === day) have[r.person] = true; });
+    let n = 0;
+    allWorkerNames().forEach(name=>{
+      if(have[name]) return;
+      const rec = {id:uid()+uid(), date:day, person:name, counts:{}, note:"", u:Date.now()};
+      state.records.push(rec);
+      freshIds.push(rec.id);
+      have[name] = true; n++;
+    });
+    return n;
+  }
   function dropFreshEmpty(){
     let n = 0;
     freshIds = freshIds.filter(id=>{
@@ -1997,6 +2025,7 @@
     return drop.length;
   }
   function renderEntry(){
+    if(!isAdmin()) ALLM = false;
     const bf = !!BF;             /* 补录态：可改 */
     const vw = !bf && VIEW;      /* 查看态：能看到那天的数据，但只读 */
     /* 今天以外只有两种身份：查看（只读）或补录（可改），不会“无名可改” */
@@ -2014,6 +2043,14 @@
             bb.title = bf ? "改完点这里结束" : (vw ? "改 / 补这天的数据" : "补录以前某一天"); }
     const tdb = $("#todayBtn");
     if(tdb) tdb.hidden = (day === isoOf(new Date()));    /* 只有不在今天时才给“今天”这个快捷按钮 */
+    const adminAll = ALLM && !!isAdmin() && !vw;
+    const ab = $("#allBtn");
+    if(ab){
+      ab.hidden = !isAdmin() || vw;
+      ab.textContent = adminAll ? "只看我的" : "＋ 全科";
+      ab.classList.toggle("on", adminAll);
+      ab.title = adminAll ? "切回只显示我自己的行" : "一次列出全科所有人（含还没注册的名单）的行，可代录/补录";
+    }
     const ub = $("#undoBtn");
     if(ub) ub.classList.toggle("locked", vw);
     const tip = $("#entryTip");
@@ -2021,9 +2058,13 @@
       const t0 = '这里只显示<b>你自己 · 今天</b>的录入，别人的数据统一到「日汇总」看。点标题右边的<b>日期</b>可以翻看以前某一天（只读）；要<b>改或补</b>那天的数据，必须点<b>「＋ 补录」</b>进去。';
       const t1 = '数字填好后点「<b>保存</b>」才算真正录入；填错了点「撤回」——只逐字撤销<b>还没保存</b>的输入，已保存的记录不会被撤回。<b>同一个人同一天只有一条记录</b>，那天已有记录就在那行里改数量。';
       if(bf){
-        tip.innerHTML = '正在<b>补录 '+dayLabel(day)+'</b>（可编辑）。改完点「<b>保存</b>」才入账；点「结束补录」后停在这天的只读视图，随时点「今天」回去。';
+        tip.innerHTML = ALLM && isAdmin()
+          ? '正在<b>补录 '+dayLabel(day)+'</b>，全科模式：表里是<b>当天所有人</b>的行，可以直接替他们补数字，保存后各自入账。点「结束补录」后停在这天的只读视图。'
+          : '正在<b>补录 '+dayLabel(day)+'</b>（可编辑）。改完点「<b>保存</b>」才入账；点「结束补录」后停在这天的只读视图，随时点「今天」回去。';
       }else if(vw){
         tip.innerHTML = '正在<b>查看 '+dayLabel(day)+'</b>（只读）。要改或补这天的数据点<b>「＋ 补录」</b>；点<b>「今天」</b>回到今天。';
+      }else if(ALLM && isAdmin()){
+        tip.innerHTML = '正在<b>全科模式</b>（管理员）：表里是 '+dayLabel(day)+' <b>所有人</b>的行（名单里没注册的人也在），可以直接替他们录入或改数字，点「<b>保存</b>」后按各自姓名入账；点「只看我的」切回来。';
       }else{
         tip.innerHTML = t0 + '<br>' + t1;
       }
@@ -2036,20 +2077,32 @@
     $("#entryHead").innerHTML = h;
 
     const people = personList();
-    const rows = meNow ? state.records.filter(r=> r.date===day && r.person===meNow.name) : [];
+    let rows;
+    if(adminAll){
+      const order = allWorkerNames();
+      rows = state.records.filter(r=> r.date===day).sort((a,b)=>{
+        const ia = order.indexOf(a.person), ib = order.indexOf(b.person);
+        return (ia<0?999:ia) - (ib<0?999:ib) || String(a.person).localeCompare(String(b.person));
+      });
+    }else{
+      rows = meNow ? state.records.filter(r=> r.date===day && r.person===meNow.name) : [];
+    }
 
     const body = $("#entryBody");
     if(!ps.length){
       body.innerHTML = '<tr><td class="empty" colspan="'+(ps.length+5)+'">还没有启用的治疗项目，请先到【设置】里填写项目名称与分值。</td></tr>';
     }else if(!rows.length){
       body.innerHTML = '<tr><td colspan="'+(ps.length+5)+'" style="padding:0"><div class="emptystart">'+
-        '<div class="es-t">'+(meNow? esc(meNow.name)+"，"+dayLabel(day)+"还没有你的记录" : "这里只显示你自己的录入，登录后才能填写")+'</div>'+
+        '<div class="es-t">'+(adminAll ? '全科 '+dayLabel(day)+' 还没有任何人的记录'
+                                        : (meNow? esc(meNow.name)+"，"+dayLabel(day)+"还没有你的记录" : "这里只显示你自己的录入，登录后才能填写"))+'</div>'+
         '<div class="es-b">'+
-          (meNow
-            ? (vw
-                ? '<button class="btn primary" data-empty="view">补录数据（'+dayLabel(day)+'）</button>'
-                : '<button class="btn primary" data-empty="mine">＋ 记一笔（'+dayLabel(day)+'）</button>')
-            : '<button class="btn primary" data-empty="login">先登录再录入</button>')+
+          (adminAll
+            ? '<button class="btn primary" data-empty="all">＋ 列出全科人员（'+dayLabel(day)+'）</button>'
+            : (meNow
+                ? (vw
+                    ? '<button class="btn primary" data-empty="view">补录数据（'+dayLabel(day)+'）</button>'
+                    : '<button class="btn primary" data-empty="mine">＋ 记一笔（'+dayLabel(day)+'）</button>')
+                : '<button class="btn primary" data-empty="login">先登录再录入</button>'))+
         '</div></div></td></tr>';
     }else{
       body.innerHTML = rows.map(r=>rowHtml(r,ps,people,meNow,ro)).join("");
@@ -2081,9 +2134,7 @@
       const val = c[p.id];
       cells += '<td><input class="qty" inputmode="numeric" data-pid="'+esc(p.id)+'" value="'+(val==null?"":esc(val))+'"'+(ro?" disabled":"")+'></td>';
     });
-    const personCell = ro
-      ? '<span class="pname">'+esc(src.person)+'</span>'
-      : '<span class="pname">'+esc(meNow.name)+'</span>';
+    const personCell = '<span class="pname">'+esc(src.person)+'</span>';
     const dateCell = '<span class="dval">'+esc(src.date)+'</span>';
     return '<tr data-id="'+r.id+'" class="'+(d?"unsaved ":"")+(ro?"readonly":"")+'">'+
       '<td class="sticky1">'+dateCell+'</td>'+
@@ -2124,7 +2175,7 @@
     const rec = findRec(tr); if(!rec) return;
     const u = me();
     if(!u){ e.target.value = ""; return; }           // 未登录不给填
-    if(rec.person !== u.name) return;                // 别人的行不动
+    if(rec.person !== u.name && !(ALLM && isAdmin())) return;   // 别人的行不动（管理员全科模式下除外）
     const d = ensureDraft(rec);
     if(e.target.classList.contains("qty")){
       const pid = e.target.dataset.pid, v = e.target.value.trim();
@@ -2159,9 +2210,11 @@
     const u = me(); if(!u){ alert("请先登录。"); return; }
     const tr = e.target.closest("tr");
     const rec = findRec(tr); if(!rec) return;
-    if(rec.person !== u.name){ alert("只能删除你自己的记录。"); return; }
-    if(!confirm("删除 "+rec.date+" 这一行？\n\n删除后不能靠「撤回」找回（撤回只退还没保存的输入），需要时请重新录一次。")) return;
-    addLog("删除", recSummary(rec.date, rec.counts, rec.note), rec.id);
+    const other = rec.person !== u.name;
+    if(other && !(ALLM && isAdmin())){ alert("只能删除你自己的记录。"); return; }
+    const tipMine = confirm("删除 " + (other ? "「"+rec.person+"」" : "") + rec.date + " 这一行？\n\n删除后不能靠「撤回」找回（撤回只退还没保存的输入），需要时请重新录一次。");
+    if(!tipMine) return;
+    addLog("删除", (other ? "代「"+rec.person+"」删除：" : "") + recSummary(rec.date, rec.counts, rec.note), rec.id);
     state.records = state.records.filter(r=>r.id!==rec.id);
     delete draft[rec.id];
     freshIds = freshIds.filter(x=>x!==rec.id);
@@ -2286,6 +2339,13 @@
   $("#entryBody").addEventListener("click", function(e){
     const b = e.target.closest("button[data-empty]"); if(!b) return;
     if(b.dataset.empty === "login"){ openAuth("login"); return; }
+    if(b.dataset.empty === "all"){
+      const n = fillAllRows(entryDayStr());
+      if(!ONLINE) saveLocal();
+      renderEntry();
+      showToast(n ? ("已列出全科 "+n+" 人，填完点保存") : "全科人员都已在表里");
+      return;
+    }
     if(b.dataset.empty === "view"){
       /* 查看态下要补这天的数据：直接进补录并开出这一行，省一次点击 */
       BF = true; VIEW = false;
@@ -2299,6 +2359,25 @@
   });
   $("#saveBtn").addEventListener("click", doSave);
   $("#undoBtn").addEventListener("click", doUndo);
+  /* 管理员：全科录入开关（只看我的 ↔ 全科所有人） */
+  $("#allBtn").addEventListener("click", async function(){
+    if(!isAdmin()) return;
+    if(VIEW && !BF){ showToast("查看态只读：点「＋ 补录」后再全科录入"); return; }
+    if(ALLM){
+      if(draftCount()){ await notice("还有改动没保存，先点「保存」再切回只看我的。", "提示"); return; }
+      dropFreshEmpty();
+      ALLM = false;
+      renderEntry();
+      showToast("已切回只看我的");
+      return;
+    }
+    if(!enabledProjects().length){ alert("请先到【设置】里填写治疗项目名称与分值。"); return; }
+    ALLM = true;
+    const n = fillAllRows(entryDayStr());
+    if(!ONLINE) saveLocal();
+    renderEntry();
+    showToast(n ? ("已列出全科人员，补了 "+n+" 个空行") : "全科人员都已列出");
+  });
 
   /* ---------- 年月选择 ---------- */
   function yearOptions(sel){
@@ -3364,10 +3443,12 @@
     if(!day){ notice("先在上面选一天。", "提示"); return; }
     const rs = state.records.filter(r=> String(r.date) === day);
     if(!rs.length){ notice("「"+day+"」没有记录，不用清。", "提示"); return; }
-    const who = new Set(rs.map(r=> String(r.person))).size;
+    const whoList = [];
+    rs.forEach(r=>{ const v = String(r.person||"").trim(); if(v && whoList.indexOf(v) < 0) whoList.push(v); });
+    const whoTxt = whoList.length <= 6 ? whoList.join("、") : (whoList.slice(0,6).join("、") + " 等 " + whoList.length + " 人");
     const ok = await askConfirm({
       title: "清除 " + day + " 的记录",
-      text: "将删除这一天的 " + rs.length + " 条记录（涉及 " + who + " 人）。",
+      text: "将删除这一天的 " + rs.length + " 条记录（" + whoTxt + "）。",
       sub: "项目、人员名单、账号都保留，其他日期的记录不受影响。",
       okText: "删除", cancelText: "取消", danger: true
     });
