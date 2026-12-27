@@ -46,6 +46,8 @@
   .card-h h2::before{content:"";width:4px;height:17px;border-radius:3px;background:linear-gradient(180deg,#18a08d,#0b4f4f);flex:0 0 auto}
   .card-h h2.h2big{font-size:20px}
   .card-h h2.h2big::before{width:5px;height:20px}
+  .card-h h2.h2mid{font-size:19px}
+  .card-h h2.h2mid::before{width:5px;height:19px}
   .card-h .grow{flex:1}
   .toolbar{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}
   .field{display:flex;flex-direction:column;gap:4px}
@@ -255,23 +257,23 @@
   #monStats .stat span{font-size:11.5px;color:var(--muted);white-space:nowrap}
   /* 每日录入：表格更舒展、输入框更大好点 */
   #entryTable thead th{padding:10px 8px}
-  #entryTable tbody td{height:60px}
+  #entryTable tbody td{height:70px}
   /* 日期 + 姓名 合起来当“一块身份牌”：日期列收窄、左对齐，中间不再留一条空 */
-  #entryTable th.sticky1,#entryTable td.sticky1{width:72px;text-align:center;box-shadow:none}
-  #entryTable th.sticky2,#entryTable td.sticky2{left:72px;width:88px;text-align:left;padding-left:12px}
+  #entryTable th.sticky1,#entryTable td.sticky1{width:76px;text-align:center;box-shadow:none}
+  #entryTable th.sticky2,#entryTable td.sticky2{left:76px;width:92px;text-align:left;padding-left:12px}
   #entryTable thead th.sticky2{text-align:left;padding-left:12px}
   #entryTable thead th.sticky1,#entryTable thead th.sticky2{font-size:15.5px;letter-spacing:.3px}
-  #entryTable td.sticky1 .dval{display:block;font-size:14.5px;font-weight:700;color:#0a4a45;line-height:1.15;letter-spacing:.2px}
-  #entryTable td.sticky1 .dwd{display:block;font-size:11.5px;color:#9aa8b4;line-height:1.25;margin-top:2px}
-  #entryTable tbody td.sticky2 .pname{font-weight:700;color:#0a3a37;font-size:15px}
-  #entryTable input.qty{width:78px;height:36px;font-size:15px;font-weight:700;color:#0a3a37;
-    background:#fbfdfe;border:1px solid #e3ebf3;border-radius:8px}
+  #entryTable td.sticky1 .dval{display:block;font-size:15.5px;font-weight:700;color:#0a4a45;line-height:1.15;letter-spacing:.2px}
+  #entryTable td.sticky1 .dwd{display:block;font-size:12px;color:#9aa8b4;line-height:1.25;margin-top:3px}
+  #entryTable tbody td.sticky2 .pname{font-weight:700;color:#0a3a37;font-size:16.5px}
+  #entryTable input.qty{width:84px;height:44px;font-size:16.5px;font-weight:700;color:#0a3a37;
+    background:#fbfdfe;border:1px solid #e3ebf3;border-radius:9px}
   #entryTable input.qty:hover{border-color:#cfe0ea}
   #entryTable input.qty:focus{background:#fff}
   #entryTable input.qty::placeholder{color:#c6d4de;font-weight:400}
   @media (max-width:1180px){
-    #entryTable input.qty{width:62px;height:33px;font-size:14px}
-    #entryTable tbody td{height:50px}
+    #entryTable input.qty{width:62px;height:34px;font-size:14.5px}
+    #entryTable tbody td{height:56px}
   }
   #entryTable tbody td.num{font-size:14px}
   /* 每日录入：表下的「当天合计」——标题独占一行，下一行是人次 / 分值两个浅绿底大数字块 + 项目小胶囊 */
@@ -324,8 +326,9 @@
   .mb-wrap .gl{position:absolute;left:0;right:0;border-top:1px dashed #eef4f5}
   .mb-wrap .gl.mid{top:58%}
   .mb-wrap .gl.base{top:100%;border-top-color:#e4edee}
-  .mb-wrap .gl.avg{top:auto;border-top:1px dashed #f0c48a}
-  .mb-wrap .gl.avg span{position:absolute;right:0;top:-17px;font-size:10.5px;color:#a8721d;background:#fff;padding:0 5px;border-radius:4px}
+  .mb-wrap .gl.avg{top:auto;border-top:1px dashed #f0c48a;z-index:2}
+  .mb-wrap .gl.avg span{position:absolute;left:0;top:-18px;font-size:11px;color:#a8721d;background:#fff;padding:0 6px;border-radius:4px;
+    box-shadow:0 0 0 1px rgba(255,255,255,.9)}
   .mb-chart{flex:1 1 auto;display:flex;align-items:flex-end;justify-content:center;gap:5px;position:relative;z-index:1;height:100%}
   .mb-col{flex:1 1 0;min-width:0;max-width:64px;height:100%;position:relative;display:flex;align-items:flex-end;justify-content:center}
   .mb-col .bar{width:100%;max-width:30px;border-radius:6px 6px 3px 3px;background:linear-gradient(180deg,#a9ded1,#5cb3a1)}
@@ -342,12 +345,12 @@
   .mb-days span.today{color:#8a5a00;font-weight:800;background:#fff7e8;border-color:#f3d39a}
   /* 右边：本月各项目人次排行（横条） */
   .pb{display:flex;flex-direction:column;gap:9px;min-width:0;align-self:center}
-  .pb-t{font-size:12.5px;font-weight:700;color:#5d6f7c}
-  .pb-r{display:grid;grid-template-columns:86px minmax(0,1fr) 42px;align-items:center;gap:9px;font-size:13px;color:#3f5f5a}
+  .pb-t{font-size:13px;font-weight:700;color:#5d6f7c}
+  .pb-r{display:grid;grid-template-columns:92px minmax(0,1fr) 44px;align-items:center;gap:9px;font-size:14px;color:#3f5f5a}
   .pb-r .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .pb-r .tr{height:8px;border-radius:99px;background:#eef4f4;overflow:hidden}
   .pb-r .tr i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#8fd0c2,#0f7b6c)}
-  .pb-r .vv{text-align:right;font-weight:800;font-size:14px;color:#0a4a45;font-variant-numeric:tabular-nums;letter-spacing:-.2px}
+  .pb-r .vv{text-align:right;font-weight:800;font-size:15px;color:#0a4a45;font-variant-numeric:tabular-nums;letter-spacing:-.2px}
   .pb-r.zero .vv{color:#c3d2cf;font-weight:400}
   .pb-empty{font-size:12px;color:#9aa8b4;border:1px dashed #e3eef0;border-radius:10px;padding:14px;text-align:center}
   @media (max-width:900px){
@@ -600,7 +603,7 @@
 
     <div class="card chartcard" id="entryWeekCard">
       <div class="card-h">
-        <h2>最近 7 天</h2>
+        <h2 class="h2mid">最近 7 天</h2>
         <span class="badge" id="wkBadge"></span>
         <div class="grow"></div>
         <span class="muted" id="wkNote"></span>
@@ -2495,7 +2498,32 @@
               '<span class="vv">'+fmt(o.v)+'</span></div>').join("")
           : '<div class="pb-empty">'+esc(opt.empty||"还没有记录")+'</div>')+
       '</div>';
+    /* 中线、基线、日均线只画到最后一根柱子，别拖到右侧空白里去 */
+    fitGuides(bodyEl);
   }
+  /* 把三条横线收到柱组实际宽度（柱组没铺满时，右侧不再拖一条长线出来） */
+  function fitGuides(scopeEl){
+    const scope = scopeEl || document;
+    Array.prototype.forEach.call(scope.querySelectorAll(".mb-wrap"), function(wrap){
+      const chart = wrap.querySelector(".mb-chart");
+      if(!chart || !chart.children.length) return;
+      const wr = wrap.getBoundingClientRect();
+      if(wr.width < 20) return;
+      const kids = chart.children;
+      const last = kids[kids.length-1].getBoundingClientRect();
+      const w = Math.round(last.right - wr.left);
+      Array.prototype.forEach.call(wrap.querySelectorAll(".gl"), function(g){
+        if(!(w > 12)){ g.style.width = ""; g.style.right = ""; return; }
+        g.style.width = w + "px";
+        g.style.right = "auto";
+      });
+    });
+  }
+  let guideRszT = null;
+  window.addEventListener("resize", function(){
+    clearTimeout(guideRszT);
+    guideRszT = setTimeout(function(){ fitGuides(document); }, 200);
+  });
   /* 把某个月的记录压成「每天分值/人次」+「各项目人次」+「各项目分值」 */
   function monthAgg(ym, scope){
     const u = me();
