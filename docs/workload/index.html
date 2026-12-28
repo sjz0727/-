@@ -114,13 +114,13 @@
   .subbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 16px;background:#f6faf9;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
   .subbar h3{margin:0;font-size:13px;font-weight:600;color:var(--ink2)}
   .subbar .grow{flex:1}
-  /* 月汇总表下面那条「导出逐条明细」：白底、跟表格数据行一样高，不抢视觉 */
-  .detailbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;
-    min-height:46px;padding:5px 16px;background:#fff;border-top:1px solid var(--line)}
+  /* 月汇总表下面那条「导出逐条明细」：白底脚注条，比数据行更薄，只当表格附注 */
+  .detailbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+    min-height:30px;padding:2px 16px 3px;background:#fff;border-top:1px solid var(--line)}
   .detailbar .grow{flex:1}
-  .detailbar span{font-size:12.5px;color:var(--muted);white-space:nowrap}
-  .detailbar select{height:30px;padding:3px 8px;font-size:12.5px}
-  .detailbar .btn.mini{height:30px;padding:0 12px;font-size:12.5px}
+  .detailbar span{font-size:11.5px;color:var(--muted);white-space:nowrap}
+  .detailbar select{height:26px;padding:0 4px;font-size:12px;border-radius:6px}
+  .detailbar .btn.mini{height:26px;padding:0 10px;font-size:11.5px;border-radius:6px}
   th.pad,td.pad{width:auto;border-bottom:1px solid var(--line)}
   tfoot td.pad{background:#eef7f4}
   /* 汇总表：分值列与合计列更醒目 */
@@ -3372,7 +3372,8 @@
       const cntByPerson = people.map((n,i)=> idxs.reduce((s,j)=> s + perProj[i][j], 0));
       return {group:g, byPerson, cntByPerson,
               sc:Math.round(byPerson.reduce((a,b)=>a+b,0)*100)/100,
-              cnt:cntByPerson.reduce((a,b)=>a+b,0)};
+              cnt:cntByPerson.reduce((a,b)=>a+b,0),
+              peopleCnt:cntByPerson.filter(v=>v>0).length};
     });
     const projRows = ps.map((p,j)=>{
       const cnt = rows.reduce((s,r)=> s + r.perProj[j], 0);
@@ -3394,36 +3395,35 @@
     $("#yearStats").innerHTML =
       '<div class="daykpi">'+
         '<div class="dk-top"><span class="dk-t">全年小结</span>'+
-          '<span class="dk-m">'+Y.y+'年　·　<b>'+Y.activeDays+'</b> 天有工作量　·　<b>'+Y.activePeople+'</b> 人参与</span></div>'+
+          '<span class="dk-m">'+Y.y+'年　·　<b>'+Y.activeDays+'</b> 天有工作量</span></div>'+
         '<div class="dk-row">'+
           '<div class="dk-card'+(Y.totCnt?'':' zero')+'"><b>'+fmt(Y.totCnt)+'</b><u>人次</u></div>'+
           '<div class="dk-card s'+(Y.totSc?'':' zero')+'"><b>'+fmt(Y.totSc)+'</b><u>分值</u></div>'+
         '</div>'+
       '</div>';
 
-    /* 月份列本身就是分值，全年人次与上面的人次卡重复，只留全年分值与填报天数 */
+    /* 月份列本身就是分值，全年总分已在上面双卡里，这里不再重复「全年分值」「填报天数」 */
     let head = '<th class="sticky2 m" style="width:100px">姓名</th>';
     for(let m=1;m<=12;m++) head += '<th style="min-width:56px">'+m+'月</th>';
-    head += '<th class="colscore" style="width:90px">全年分值</th><th style="width:84px">填报天数</th>';
     $("#yrHead").innerHTML = head;
 
     $("#yrBody").innerHTML = Y.rows.length ? Y.rows.map(r=>
       '<tr><td class="sticky2 m">'+esc(r.person)+'</td>'+
       r.mScore.map(v=>'<td class="num">'+(v?fmt(v):"")+'</td>').join("")+
-      '<td class="num score">'+(r.sc?fmt(r.sc):"")+'</td>'+
-      '<td class="num">'+(r.days||"")+'</td></tr>'
-    ).join("") : '<tr><td class="empty" colspan="15">这一年还没有记录。</td></tr>';
+      '</tr>'
+    ).join("") : '<tr><td class="empty" colspan="13">这一年还没有记录。</td></tr>';
 
-    let gh = '<th style="width:150px">分类</th>';
+    let gh = '<th style="width:150px">分类</th><th style="width:74px">人数</th>';
     Y.people.forEach(n=> gh += '<th>'+esc(n)+'</th>');
     gh += '<th style="width:96px">合计分值</th><th style="width:82px">分值占比</th>';
     $("#yrGrpHead").innerHTML = gh;
     $("#yrGrpBody").innerHTML = Y.groupRows.length ? Y.groupRows.map(g=>
       '<tr><td style="text-align:left;padding-left:12px">'+esc(g.group)+'</td>'+
+      '<td class="num">'+(g.peopleCnt?fmt(g.peopleCnt):"")+'</td>'+
       g.byPerson.map(v=>'<td class="num">'+(v?fmt(v):"")+'</td>').join("")+
       '<td class="num score">'+(g.sc?fmt(g.sc):"")+'</td>'+
       '<td class="num">'+((Y.totSc && g.sc)?Math.round(g.sc/Y.totSc*1000)/10+"%":"")+'</td></tr>'
-    ).join("") : '<tr><td class="empty" colspan="'+(Y.people.length+3)+'">这一年还没有数据。</td></tr>';
+    ).join("") : '<tr><td class="empty" colspan="'+(Y.people.length+4)+'">这一年还没有数据。</td></tr>';
 
     $("#yrProjHead").innerHTML = '<th style="width:42px">序号</th><th style="min-width:220px;text-align:left;padding-left:12px">项目</th><th style="width:110px">分类</th>'+
       '<th style="width:86px">单项分值</th><th style="width:90px">全年人次</th><th class="colscore" style="width:96px">全年分值</th><th style="width:88px">分值占比</th>';
@@ -3458,9 +3458,9 @@
     lines.push(["合计",""].concat(new Array(12).fill("")).concat([Y.totCnt, Y.totSc, ""]).join(","));
     lines.push("");
     lines.push(["年度分类汇总"].join(","));
-    lines.push(["分类"].concat(Y.people).concat(["合计分值","合计人次","分值占比"]).join(","));
+    lines.push(["分类"].concat(["人数"]).concat(Y.people).concat(["合计分值","合计人次","分值占比"]).join(","));
     Y.groupRows.forEach(g=>{
-      lines.push([g.group].concat(g.byPerson).concat([g.sc, g.cnt, Y.totSc?Math.round(g.sc/Y.totSc*1000)/10+"%":""]).join(","));
+      lines.push([g.group].concat([g.peopleCnt]).concat(g.byPerson).concat([g.sc, g.cnt, Y.totSc?Math.round(g.sc/Y.totSc*1000)/10+"%":""]).join(","));
     });
     lines.push("");
     lines.push(["年度项目汇总"].join(","));
