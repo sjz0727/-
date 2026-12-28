@@ -114,6 +114,13 @@
   .subbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 16px;background:#f6faf9;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
   .subbar h3{margin:0;font-size:13px;font-weight:600;color:var(--ink2)}
   .subbar .grow{flex:1}
+  /* 月汇总表下面那条「导出逐条明细」：白底、跟表格数据行一样高，不抢视觉 */
+  .detailbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+    min-height:46px;padding:5px 16px;background:#fff;border-top:1px solid var(--line)}
+  .detailbar .grow{flex:1}
+  .detailbar span{font-size:12.5px;color:var(--muted);white-space:nowrap}
+  .detailbar select{height:30px;padding:3px 8px;font-size:12.5px}
+  .detailbar .btn.mini{height:30px;padding:0 12px;font-size:12.5px}
   th.pad,td.pad{width:auto;border-bottom:1px solid var(--line)}
   tfoot td.pad{background:#eef7f4}
   /* 汇总表：分值列与合计列更醒目 */
@@ -673,11 +680,11 @@
         <span class="badge" id="monthBadge"></span>
         <div class="grow"></div>
         <div class="toolbar">
+          <div class="ymsel"><select id="monYear" title="年份"></select><select id="monMonth" title="月份"></select></div>
           <div class="dayscope" id="monScope">
             <button data-scope="mine" class="on">只看我</button>
             <button data-scope="all">全科</button>
           </div>
-          <div class="ymsel"><select id="monYear" title="年份"></select><select id="monMonth" title="月份"></select></div>
           <button class="btn" id="monPrint"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8V4.5h10V8"/><path d="M7 17H5a1.5 1.5 0 0 1-1.5-1.5V11A1.5 1.5 0 0 1 5 9.5h14A1.5 1.5 0 0 1 20.5 11v4.5A1.5 1.5 0 0 1 19 17h-2"/><rect x="7" y="14" width="10" height="6.5" rx="1.2"/></svg>打印</button>
           <button class="btn" id="monCsv">导出汇总 CSV</button>
         </div>
@@ -689,11 +696,11 @@
           <tbody id="monBody"></tbody>
         </table>
       </div>
-      <!-- 逐条明细导出留一条细横条，不占正文 -->
-      <div class="subbar">
+      <!-- 逐条明细导出压成一条细横条：跟数据行一样高，不再是一块浅绿底的大横条 -->
+      <div class="detailbar">
         <div class="grow"></div>
-        <span class="muted">导出逐条明细</span>
-        <select id="detailPerson" style="padding:5px 8px"></select>
+        <span>导出逐条明细</span>
+        <select id="detailPerson"></select>
         <button class="btn mini" id="detailCsv">导出明细 CSV</button>
       </div>
     </div>
@@ -771,11 +778,11 @@
         <span class="badge" id="yearBadge"></span>
         <div class="grow"></div>
         <div class="toolbar">
+          <select id="yrYear" class="ymsel" title="年份"></select>
           <div class="dayscope" id="yrScope">
             <button data-scope="mine" class="on">只看我</button>
             <button data-scope="all">全科</button>
           </div>
-          <select id="yrYear" class="ymsel" title="年份"></select>
           <button class="btn" id="yrPrint"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8V4.5h10V8"/><path d="M7 17H5a1.5 1.5 0 0 1-1.5-1.5V11A1.5 1.5 0 0 1 5 9.5h14A1.5 1.5 0 0 1 20.5 11v4.5A1.5 1.5 0 0 1 19 17h-2"/><rect x="7" y="14" width="10" height="6.5" rx="1.2"/></svg>打印</button>
           <button class="btn" id="yrCsv">导出年汇总 CSV</button>
         </div>
