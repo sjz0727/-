@@ -715,8 +715,7 @@
 
     <div class="card chartcard" id="monChartCard">
       <div class="card-h">
-        <h2>这一年每月分值</h2>
-        <span class="badge" id="monChartBadge"></span>
+        <h2>本年每月人次与分值</h2>
         <div class="grow"></div>
         <span class="muted" id="monChartNote"></span>
       </div>
@@ -769,8 +768,7 @@
 
     <div class="card chartcard" id="dayChartCard">
       <div class="card-h">
-        <h2>这个月每天分值</h2>
-        <span class="badge" id="dayChartBadge"></span>
+        <h2>本月每日人次与分值</h2>
         <div class="grow"></div>
         <span class="muted" id="dayChartNote"></span>
       </div>
@@ -830,7 +828,6 @@
     <div class="card chartcard" id="yrChartCard">
       <div class="card-h">
         <h2>历年分值</h2>
-        <span class="badge" id="yrChartBadge"></span>
         <div class="grow"></div>
         <span class="muted" id="yrChartNote"></span>
       </div>
@@ -2485,10 +2482,13 @@
       sideTitle:"这 7 天各项目分值", empty:"这 7 天还没有记录"});
     const bd = $("#wkBadge");
     if(bd){
-      /* 徽标里带上这段窗口的起止日期，避免跟汇总页的"整月合计"看混 */
+      /* 只报日均：窗口内 7 天里有记录的那几天平均下来是多少（跟散点/柱子的口径一致，不再与汇总页整月合计撞数） */
       if(filled){
-        bd.textContent = cols[0].label+"–"+cols[cols.length-1].label+" · "+fmt(totS)+" 分 · "+fmt(totN)+" 人次";
-        bd.title = "从 "+days[0]+" 到 "+day+" 这 7 天的合计（"+(adminAll?"全科":"只算 "+((meNow&&meNow.name)||"我"))+"）";
+        const aN = Math.round(totN/filled*10)/10;
+        const aS = Math.round(totS/filled*10)/10;
+        bd.textContent = "日均 "+fmt(aN)+" 人次 · "+fmt(aS)+" 分";
+        bd.title = "按这 7 天里有记录的天数 "+filled+" 天平均（共 "+fmt(totN)+" 人次 / "+fmt(totS)+" 分），"+
+          (adminAll?"全科":"只算 "+((meNow&&meNow.name)||"我"));
       }else{
         bd.textContent = "这 7 天还没有记录";
         bd.title = "";
@@ -2622,16 +2622,6 @@
       cols.push({label:d, v:o.n, now:(ds===today), fut:(ds>today), we:(wd===0||wd===6),
         title:dayLabel(ds)+" "+wdOf(ds)+"："+(o.n>0?(fmt(o.n)+" 人次 / "+fmt(sv)+" 分"):"没记录")});
     }
-    const bd = $("#dayChartBadge");
-    if(bd){
-      if(cnt){
-        bd.textContent = fmt(Math.round(tot*100)/100)+" 分 · "+fmt(cnt)+" 人次";
-        bd.title = "2026年"+Number(ym.slice(5,7))+"月整月合计（不是最近 7 天）";
-      }else{
-        bd.textContent = "这个月还没有记录";
-        bd.title = "";
-      }
-    }
     const nt = $("#dayChartNote");
     if(nt) nt.textContent = (scope==="mine" && me()) ? ("只算 "+me().name) : "全科合计";
     drawChartPanel(bodyEl, {cols:cols, avgLabel:"日均", side:A.byProjS,
@@ -2668,10 +2658,6 @@
       cols.push({label:(i+1)+"月", v:cnt[i], now:((i+1)===M.m),
         title:M.y+"年"+(i+1)+"月："+(sv>0?(fmt(cnt[i])+" 人次 / "+fmt(sv)+" 分"):"没记录")});
     }
-    const ts = Math.round(per.reduce((a,b)=>a+b,0)*100)/100;
-    const tc = cnt.reduce((a,b)=>a+b,0);
-    const bd = $("#monChartBadge");
-    if(bd) bd.textContent = tc ? (M.y+"年 "+fmt(ts)+" 分 · "+fmt(tc)+" 人次") : (M.y+" 年还没有记录");
     const nt = $("#monChartNote");
     if(nt) nt.textContent = (scope==="mine" && u) ? ("只算 "+u.name) : "全科合计";
     drawChartPanel(bodyEl, {cols:cols, avgLabel:"月均", side:byProjS,
@@ -2706,8 +2692,6 @@
     });
     const byProjS = {};
     Y.projRows.forEach(p=>{ if(p.sc) byProjS[p.name] = p.sc; });
-    const bd = $("#yrChartBadge");
-    if(bd) bd.textContent = Y.totCnt ? (Y.y+"年 "+fmt(Y.totSc)+" 分 · "+fmt(Y.totCnt)+" 人次") : (Y.y+" 年还没有记录");
     const nt = $("#yrChartNote");
     if(nt) nt.textContent = (scope==="mine" && u) ? ("只算 "+u.name) : "全科合计";
     drawChartPanel(bodyEl, {cols:cols, avgLabel:"年均", side:byProjS,
