@@ -288,13 +288,12 @@
   .stat{background:#fff;border:1px solid var(--line);border-radius:11px;padding:8px 14px;min-width:112px}
   .stat b{display:block;font-size:19px;font-weight:700;color:var(--brand-d);font-variant-numeric:tabular-nums}
   .stat span{font-size:11.5px;color:var(--muted)}
-  /* ---------- 月汇总：顶上那条「本月」指标带（原来挂在每日录入页的那几个数） ---------- */
-  #monStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;padding:0;background:#f7fbfa;border-bottom:1px solid var(--line)}
-  #monStats .stat{background:transparent;border:0;border-left:1px solid #e8f1ef;border-radius:0;min-width:0;
-    display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;padding:15px 20px 14px}
-  #monStats .stat:first-child{border-left:0}
-  #monStats .stat b{font-size:24px;line-height:1.05;letter-spacing:.2px}
-  #monStats .stat span{font-size:11.5px;color:var(--muted);white-space:nowrap}
+  /* ---------- 月 / 年汇总顶部：与日汇总同一套「小结双卡」，不再是一排小方格 ---------- */
+  .kpiwrap{padding:14px 16px;background:#fbfdfd;border-bottom:1px solid var(--line)}
+  .kpiwrap .daykpi{min-height:158px}
+  /* 月 / 年汇总表去掉「序号」列后，姓名列要贴到最左边，冻结列才不会错位 */
+  #monthTable th.sticky2,#monthTable td.sticky2,
+  #yearTable th.sticky2,#yearTable td.sticky2{left:0}
   /* 每日录入：表格更舒展、输入框更大好点 */
   /* 表头单独做一层“表头感”：淡青渐变底 + 底下 2px 实线，项目名加粗、分值做成小胶囊，
      跟下面白底、70px 高的录入行一眼就分得开 */
@@ -409,9 +408,6 @@
   .pb.dense .pb-r .vv{font-size:14px}
   .pb.dense .pb-r .tr{height:7px}
   @media (max-width:900px){
-    #monStats{grid-template-columns:repeat(2,minmax(0,1fr))}
-    #monStats .stat:nth-child(3){border-left:0}
-    #monStats .stat:nth-child(n+3){border-top:1px solid #e8f1ef}
     .esum{padding:10px 14px 11px}
     .es-head{gap:8px}
     .es-k{font-size:16px}
@@ -686,12 +682,11 @@
           <button class="btn" id="monCsv">导出汇总 CSV</button>
         </div>
       </div>
-      <div class="stats" id="monStats"></div>
+      <div class="kpiwrap" id="monStats"></div>
       <div class="tablewrap">
         <table id="monthTable">
           <thead><tr id="monHead"></tr></thead>
           <tbody id="monBody"></tbody>
-          <tfoot><tr id="monFoot"></tr></tfoot>
         </table>
       </div>
 
@@ -708,7 +703,6 @@
         <table id="groupTable">
           <thead><tr id="grpHead"></tr></thead>
           <tbody id="grpBody"></tbody>
-          <tfoot><tr id="grpFoot"></tr></tfoot>
         </table>
       </div>
     </div>
@@ -795,12 +789,11 @@
           <button class="btn" id="yrCsv">导出年汇总 CSV</button>
         </div>
       </div>
-      <div class="stats" id="yearStats"></div>
+      <div class="kpiwrap" id="yearStats"></div>
       <div class="tablewrap">
         <table id="yearTable">
           <thead><tr id="yrHead"></tr></thead>
           <tbody id="yrBody"></tbody>
-          <tfoot><tr id="yrFoot"></tr></tfoot>
         </table>
       </div>
     </div>
@@ -811,7 +804,6 @@
         <table id="yearGrpTable">
           <thead><tr id="yrGrpHead"></tr></thead>
           <tbody id="yrGrpBody"></tbody>
-          <tfoot><tr id="yrGrpFoot"></tr></tfoot>
         </table>
       </div>
     </div>
@@ -822,7 +814,6 @@
         <table id="yearProjTable">
           <thead><tr id="yrProjHead"></tr></thead>
           <tbody id="yrProjBody"></tbody>
-          <tfoot><tr id="yrProjFoot"></tr></tfoot>
         </table>
       </div>
     </div>
@@ -2388,23 +2379,36 @@
       '<td class="sticky2">'+(d?'<span class="dotw" title="有改动未保存"></span>':'')+personCell+'</td>'+cells+
       '<td>'+(ro?'':'<button class="rowdel" title="删除这一行">×</button>')+'</td></tr>';
   }
-  /* 月汇总页顶上的「本月」指标带：跟着右上角「全科 / 只看我」走 */
+  /* 月汇总页顶部：跟日汇总同一套「本月小结」双卡（人次 / 分值），数字是唯一主角 */
   function renderMonthStats(M){
     const box = $("#monStats"); if(!box) return;
     const mine = uiScope("monScope") === "mine";
-    const who = mine ? ((me() && me().name) || "我") : "全科";
     let sc = 0, cnt = 0;
     M.rows.forEach(r=>{ sc += r.sc; cnt += r.cnt; });
     sc = Math.round(sc*100)/100;
     const daySet = new Set();
     M.recs.forEach(r=>{ if(recCount(r) > 0) daySet.add(r.date); });
     const days = daySet.size;
-    const perDay = days ? Math.round(sc/days*10)/10 : 0;
+    const meta = [M.y+"年"+M.m+"月"];
+    if(days) meta.push('<b>'+days+'</b> 天有记录');
+    meta.push(mine ? ('只看我'+(mine&&me()?'　'+esc(me().name):'')) : '全科');
+    if(!cnt && !sc){
+      box.innerHTML = '<div class="daykpi">'+
+        '<div class="dk-top"><span class="dk-t">本月小结</span><span class="dk-m">'+meta.join('　·　')+'</span></div>'+
+        '<div class="daytab-empty" style="min-height:110px">'+M.y+'年'+M.m+'月 还没有记录</div></div>';
+      return;
+    }
     box.innerHTML =
-      '<div class="stat"><b>'+(sc?fmt(sc):"—")+'</b><span>'+who+'本月分值</span></div>'+
-      '<div class="stat"><b>'+(cnt?fmt(cnt):"—")+'</b><span>'+who+'本月人次</span></div>'+
-      '<div class="stat"><b>'+(days||"—")+'</b><span>'+who+'有记录的天数</span></div>'+
-      '<div class="stat"><b>'+(perDay?fmt(perDay):"—")+'</b><span>平均每个记录日分值</span></div>';
+      '<div class="daykpi">'+
+        '<div class="dk-top"><span class="dk-t">本月小结</span>'+
+          '<span class="dk-m">'+meta.join('　·　')+'</span></div>'+
+        '<div class="dk-row">'+
+          '<div class="dk-card'+(cnt?'':' zero')+'"><b>'+fmt(cnt)+'</b><u>人次</u>'+
+            (days ? '<i>日均 '+fmt(Math.round(cnt/days*10)/10)+' 人次</i>' : '')+'</div>'+
+          '<div class="dk-card s'+(sc?'':' zero')+'"><b>'+fmt(sc)+'</b><u>分值</u>'+
+            (days ? '<i>日均 '+fmt(Math.round(sc/days*10)/10)+' 分</i>' : '')+'</div>'+
+        '</div>'+
+      '</div>';
   }
   /* 表下「当天合计」与「今日小结」：都从表格当前的值算，输入数字时实时跟着变 */
   function entryDomStats(){
@@ -2987,46 +2991,36 @@
     $("#monYear").innerHTML = yearOptions(M.y);
     $("#monMonth").innerHTML = monthNumOptions(M.m);
     $("#monthBadge").textContent = M.y+"年"+M.m+"月";
-    $("#groupBadge").textContent = M.y+"年"+M.m+"月";
+    /* 分类小标题旁不再重复写一遍年月（卡片顶上已有），空胶囊直接收起来 */
+    const gb = $("#groupBadge");
+    if(gb){ gb.textContent = ""; gb.style.display = "none"; }
 
-    let head = '<th class="sticky1" style="width:42px">序号</th><th class="sticky2 m" style="width:86px">姓名</th>';
+    /* 表里只留「人 + 各项目次数 + 填报天数 + 总分值」：序号、总次数（项目列相加即是）、合计行都能从上面的大卡看出来 */
+    let head = '<th class="sticky2 m" style="width:100px">姓名</th>';
     M.ps.forEach(p=> head += '<th><span class="ptn">'+esc(p.name)+'</span><span class="sc">'+scoreOf(p)+'分</span>'+(p.off?'<span class="off">已停用</span>':'')+'</th>');
-    head += '<th style="width:84px">填报天数</th><th style="width:76px">总次数</th><th class="colscore" style="width:84px">总分值</th>';
+    head += '<th style="width:84px">填报天数</th><th class="colscore" style="width:90px">总分值</th>';
     $("#monHead").innerHTML = head;
 
     $("#monBody").innerHTML = M.rows.length ? M.rows.map(r=>
-      '<tr><td class="num sticky1">'+r.idx+'</td><td class="sticky2 m">'+esc(r.person)+'</td>'+
+      '<tr><td class="sticky2 m">'+esc(r.person)+'</td>'+
       r.perProj.map(v=>'<td class="num">'+(v?fmt(v):"")+'</td>').join("")+
-      '<td class="num">'+(r.days||"")+'</td><td class="num">'+(r.cnt?fmt(r.cnt):"")+'</td><td class="num score">'+(r.sc?fmt(r.sc):"")+'</td></tr>'
-    ).join("") : '<tr><td class="empty" colspan="'+(M.ps.length+5)+'">暂无人员，请先到【设置】里填写人员名单。</td></tr>';
+      '<td class="num">'+(r.days||"")+'</td><td class="num score">'+(r.sc?fmt(r.sc):"")+'</td></tr>'
+    ).join("") : '<tr><td class="empty" colspan="'+(M.ps.length+3)+'">暂无人员，请先到【设置】里填写人员名单。</td></tr>';
 
-    const totProj = M.ps.map((p,i)=> M.rows.reduce((s,r)=> s+r.perProj[i],0));
-    const totDays = M.rows.reduce((s,r)=> s+r.days,0);
-    const totCnt = M.rows.reduce((s,r)=> s+r.cnt,0);
     const totSc = Math.round(M.rows.reduce((s,r)=> s+r.sc,0)*100)/100;
-    $("#monFoot").innerHTML = '<td class="sticky1"></td><td class="sticky2 m">合计</td>'+
-      totProj.map(v=>'<td class="num">'+(v?fmt(v):"")+'</td>').join("")+
-      '<td class="num">'+(totDays||"")+'</td><td class="num">'+(totCnt?fmt(totCnt):"")+'</td><td class="num score">'+(totSc?fmt(totSc):"")+'</td>';
 
-    /* 分类汇总 */
+    /* 分类汇总：只留「分类 + 各人 + 合计分值 + 占比」，合计次数与合计行都和上面的分值卡重复 */
     let gh = '<th style="width:150px">分类</th>';
     M.people.forEach(n=> gh += '<th>'+esc(n)+'</th>');
-    gh += '<th style="width:90px">合计分值</th><th style="width:84px">合计次数</th><th style="width:78px">分值占比</th>';
+    gh += '<th style="width:96px">合计分值</th><th style="width:82px">分值占比</th>';
     $("#grpHead").innerHTML = gh;
 
     $("#grpBody").innerHTML = M.groupRows.length ? M.groupRows.map(g=>
       '<tr><td style="text-align:left;padding-left:12px" title="'+esc(g.projects.join("、"))+'">'+esc(g.group)+'</td>'+
       g.byPerson.map(v=>'<td class="num">'+(v?fmt(v):"")+'</td>').join("")+
-      '<td class="num score">'+(g.sc?fmt(g.sc):"")+'</td><td class="num">'+(g.cnt?fmt(g.cnt):"")+'</td>'+
+      '<td class="num score">'+(g.sc?fmt(g.sc):"")+'</td>'+
       '<td class="num">'+((totSc && g.sc)?Math.round(g.sc/totSc*1000)/10+"%":"")+'</td></tr>'
-    ).join("") : '<tr><td class="empty" colspan="'+(M.people.length+4)+'">暂无分类，请到【设置】给项目填写“分类”。</td></tr>';
-
-    const gSc = Math.round(M.groupRows.reduce((s,g)=>s+g.sc,0)*100)/100;
-    const gCnt = M.groupRows.reduce((s,g)=>s+g.cnt,0);
-    const personSc = M.people.map((n,i)=> Math.round(M.groupRows.reduce((s,g)=>s+g.byPerson[i],0)*100)/100);
-    $("#grpFoot").innerHTML = "<td style='text-align:left;padding-left:12px'>合计</td>"+
-      personSc.map(v=>'<td class="num">'+(v?fmt(v):"")+'</td>').join("")+
-      '<td class="num score">'+(gSc?fmt(gSc):"")+'</td><td class="num">'+(gCnt?fmt(gCnt):"")+'</td><td class="num">'+(gSc?"100%":"")+'</td>';
+    ).join("") : '<tr><td class="empty" colspan="'+(M.people.length+3)+'">暂无分类，请到【设置】给项目填写“分类”。</td></tr>';
 
     /* 按人导出明细 */
     const sel = $("#detailPerson");
@@ -3418,49 +3412,40 @@
     applyScopeUI("#yrScope", uiScope("yrScope"));
     $("#yrYear").innerHTML = yearOptions(Y.y);
     $("#yearBadge").textContent = Y.y+"年";
+    /* 顶部与日/月汇总同一套双卡（人次 / 分值），天数与人数并到标题右边一行小字 */
     $("#yearStats").innerHTML =
-      '<div class="stat"><b>'+fmt(Y.totSc)+'</b><span>全年总分值</span></div>'+
-      '<div class="stat"><b>'+fmt(Y.totCnt)+'</b><span>全年总人次</span></div>'+
-      '<div class="stat"><b>'+Y.activeDays+'</b><span>有工作量的天数</span></div>'+
-      '<div class="stat"><b>'+Y.activePeople+'</b><span>参与人员</span></div>';
+      '<div class="daykpi">'+
+        '<div class="dk-top"><span class="dk-t">全年小结</span>'+
+          '<span class="dk-m">'+Y.y+'年　·　<b>'+Y.activeDays+'</b> 天有工作量　·　<b>'+Y.activePeople+'</b> 人参与</span></div>'+
+        '<div class="dk-row">'+
+          '<div class="dk-card'+(Y.totCnt?'':' zero')+'"><b>'+fmt(Y.totCnt)+'</b><u>人次</u></div>'+
+          '<div class="dk-card s'+(Y.totSc?'':' zero')+'"><b>'+fmt(Y.totSc)+'</b><u>分值</u></div>'+
+        '</div>'+
+      '</div>';
 
-    let head = '<th class="sticky1" style="width:42px">序号</th><th class="sticky2 m" style="width:86px">姓名</th>';
+    /* 月份列本身就是分值，全年人次与上面的人次卡重复，只留全年分值与填报天数 */
+    let head = '<th class="sticky2 m" style="width:100px">姓名</th>';
     for(let m=1;m<=12;m++) head += '<th style="min-width:56px">'+m+'月</th>';
-    head += '<th style="width:76px">全年人次</th><th class="colscore" style="width:84px">全年分值</th><th style="width:80px">填报天数</th>';
+    head += '<th class="colscore" style="width:90px">全年分值</th><th style="width:84px">填报天数</th>';
     $("#yrHead").innerHTML = head;
 
     $("#yrBody").innerHTML = Y.rows.length ? Y.rows.map(r=>
-      '<tr><td class="num sticky1">'+r.idx+'</td><td class="sticky2 m">'+esc(r.person)+'</td>'+
+      '<tr><td class="sticky2 m">'+esc(r.person)+'</td>'+
       r.mScore.map(v=>'<td class="num">'+(v?fmt(v):"")+'</td>').join("")+
-      '<td class="num">'+(r.cnt?fmt(r.cnt):"")+'</td>'+
       '<td class="num score">'+(r.sc?fmt(r.sc):"")+'</td>'+
       '<td class="num">'+(r.days||"")+'</td></tr>'
-    ).join("") : '<tr><td class="empty" colspan="17">这一年还没有记录。</td></tr>';
-
-    const mTot = new Array(12).fill(0);
-    Y.rows.forEach(r=> r.mScore.forEach((v,i)=> mTot[i] += v));
-    const totDays = Y.rows.reduce((s,r)=> s + r.days, 0);
-    $("#yrFoot").innerHTML = '<td class="sticky1"></td><td class="sticky2 m">合计</td>'+
-      mTot.map(v=>'<td class="num">'+(v?fmt(Math.round(v*100)/100):"")+'</td>').join("")+
-      '<td class="num">'+(Y.totCnt?fmt(Y.totCnt):"")+'</td>'+
-      '<td class="num score">'+(Y.totSc?fmt(Y.totSc):"")+'</td>'+
-      '<td class="num">'+(totDays||"")+'</td>';
+    ).join("") : '<tr><td class="empty" colspan="15">这一年还没有记录。</td></tr>';
 
     let gh = '<th style="width:150px">分类</th>';
     Y.people.forEach(n=> gh += '<th>'+esc(n)+'</th>');
-    gh += '<th style="width:90px">合计分值</th><th style="width:84px">合计人次</th><th style="width:78px">分值占比</th>';
+    gh += '<th style="width:96px">合计分值</th><th style="width:82px">分值占比</th>';
     $("#yrGrpHead").innerHTML = gh;
     $("#yrGrpBody").innerHTML = Y.groupRows.length ? Y.groupRows.map(g=>
       '<tr><td style="text-align:left;padding-left:12px">'+esc(g.group)+'</td>'+
       g.byPerson.map(v=>'<td class="num">'+(v?fmt(v):"")+'</td>').join("")+
-      '<td class="num score">'+(g.sc?fmt(g.sc):"")+'</td><td class="num">'+(g.cnt?fmt(g.cnt):"")+'</td>'+
+      '<td class="num score">'+(g.sc?fmt(g.sc):"")+'</td>'+
       '<td class="num">'+((Y.totSc && g.sc)?Math.round(g.sc/Y.totSc*1000)/10+"%":"")+'</td></tr>'
-    ).join("") : '<tr><td class="empty" colspan="'+(Y.people.length+4)+'">这一年还没有数据。</td></tr>';
-    const personScY = Y.people.map((n,i)=> Math.round(Y.groupRows.reduce((s,g)=> s + g.byPerson[i], 0)*100)/100);
-    $("#yrGrpFoot").innerHTML = "<td style='text-align:left;padding-left:12px'>合计</td>"+
-      personScY.map(v=>'<td class="num">'+(v?fmt(v):"")+'</td>').join("")+
-      '<td class="num score">'+(Y.totSc?fmt(Y.totSc):"")+'</td>'+
-      '<td class="num">'+(Y.totCnt?fmt(Y.totCnt):"")+'</td><td class="num">'+(Y.totSc?"100%":"")+'</td>';
+    ).join("") : '<tr><td class="empty" colspan="'+(Y.people.length+3)+'">这一年还没有数据。</td></tr>';
 
     $("#yrProjHead").innerHTML = '<th style="width:42px">序号</th><th style="min-width:220px;text-align:left;padding-left:12px">项目</th><th style="width:110px">分类</th>'+
       '<th style="width:86px">单项分值</th><th style="width:90px">全年人次</th><th class="colscore" style="width:96px">全年分值</th><th style="width:88px">分值占比</th>';
@@ -3470,9 +3455,6 @@
       '<td class="num">'+(p.cnt?fmt(p.cnt):"")+'</td><td class="num score">'+(p.sc?fmt(p.sc):"")+'</td>'+
       '<td class="num">'+((Y.totSc && p.sc)?Math.round(p.sc/Y.totSc*1000)/10+"%":"")+'</td></tr>'
     ).join("") : '<tr><td class="empty" colspan="7">这一年还没有数据。</td></tr>';
-    $("#yrProjFoot").innerHTML = '<td></td><td>合计</td><td></td><td></td>'+
-      '<td class="num">'+(Y.totCnt?fmt(Y.totCnt):"")+'</td>'+
-      '<td class="num score">'+(Y.totSc?fmt(Y.totSc):"")+'</td><td class="num">'+(Y.totSc?"100%":"")+'</td>';
     renderYearChart();
   }
   $$("#yrScope button").forEach(b=> b.addEventListener("click", function(){
