@@ -689,21 +689,12 @@
           <tbody id="monBody"></tbody>
         </table>
       </div>
-
-      <!-- 同一张卡片内的分组：分类汇总 -->
+      <!-- 逐条明细导出留一条细横条，不占正文 -->
       <div class="subbar">
-        <h3>按分类看占比</h3>
-        <span class="badge" id="groupBadge"></span>
         <div class="grow"></div>
-        <span class="muted">按人导出明细</span>
+        <span class="muted">导出逐条明细</span>
         <select id="detailPerson" style="padding:5px 8px"></select>
         <button class="btn mini" id="detailCsv">导出明细 CSV</button>
-      </div>
-      <div class="tablewrap">
-        <table id="groupTable">
-          <thead><tr id="grpHead"></tr></thead>
-          <tbody id="grpBody"></tbody>
-        </table>
       </div>
     </div>
 
@@ -2991,36 +2982,16 @@
     $("#monYear").innerHTML = yearOptions(M.y);
     $("#monMonth").innerHTML = monthNumOptions(M.m);
     $("#monthBadge").textContent = M.y+"年"+M.m+"月";
-    /* 分类小标题旁不再重复写一遍年月（卡片顶上已有），空胶囊直接收起来 */
-    const gb = $("#groupBadge");
-    if(gb){ gb.textContent = ""; gb.style.display = "none"; }
-
-    /* 表里只留「人 + 各项目次数 + 填报天数 + 总分值」：序号、总次数（项目列相加即是）、合计行都能从上面的大卡看出来 */
-    let head = '<th class="sticky2 m" style="width:100px">姓名</th>';
+    /* 表里只留「人 + 各项目次数」：序号的用处不大，总次数就是各项目列相加，
+       填报天数与总分值上面的人次/分值双卡里已经有了，都不再重复列出 */
+    let head = '<th class="sticky2 m" style="width:120px">姓名</th>';
     M.ps.forEach(p=> head += '<th><span class="ptn">'+esc(p.name)+'</span><span class="sc">'+scoreOf(p)+'分</span>'+(p.off?'<span class="off">已停用</span>':'')+'</th>');
-    head += '<th style="width:84px">填报天数</th><th class="colscore" style="width:90px">总分值</th>';
     $("#monHead").innerHTML = head;
 
     $("#monBody").innerHTML = M.rows.length ? M.rows.map(r=>
       '<tr><td class="sticky2 m">'+esc(r.person)+'</td>'+
-      r.perProj.map(v=>'<td class="num">'+(v?fmt(v):"")+'</td>').join("")+
-      '<td class="num">'+(r.days||"")+'</td><td class="num score">'+(r.sc?fmt(r.sc):"")+'</td></tr>'
-    ).join("") : '<tr><td class="empty" colspan="'+(M.ps.length+3)+'">暂无人员，请先到【设置】里填写人员名单。</td></tr>';
-
-    const totSc = Math.round(M.rows.reduce((s,r)=> s+r.sc,0)*100)/100;
-
-    /* 分类汇总：只留「分类 + 各人 + 合计分值 + 占比」，合计次数与合计行都和上面的分值卡重复 */
-    let gh = '<th style="width:150px">分类</th>';
-    M.people.forEach(n=> gh += '<th>'+esc(n)+'</th>');
-    gh += '<th style="width:96px">合计分值</th><th style="width:82px">分值占比</th>';
-    $("#grpHead").innerHTML = gh;
-
-    $("#grpBody").innerHTML = M.groupRows.length ? M.groupRows.map(g=>
-      '<tr><td style="text-align:left;padding-left:12px" title="'+esc(g.projects.join("、"))+'">'+esc(g.group)+'</td>'+
-      g.byPerson.map(v=>'<td class="num">'+(v?fmt(v):"")+'</td>').join("")+
-      '<td class="num score">'+(g.sc?fmt(g.sc):"")+'</td>'+
-      '<td class="num">'+((totSc && g.sc)?Math.round(g.sc/totSc*1000)/10+"%":"")+'</td></tr>'
-    ).join("") : '<tr><td class="empty" colspan="'+(M.people.length+3)+'">暂无分类，请到【设置】给项目填写“分类”。</td></tr>';
+      r.perProj.map(v=>'<td class="num">'+(v?fmt(v):"")+'</td>').join("")+'</tr>'
+    ).join("") : '<tr><td class="empty" colspan="'+(M.ps.length+1)+'">暂无人员，请先到【设置】里填写人员名单。</td></tr>';
 
     /* 按人导出明细 */
     const sel = $("#detailPerson");
