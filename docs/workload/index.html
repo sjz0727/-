@@ -2484,7 +2484,16 @@
     drawChartPanel(body, {cols:cols, avgLabel:"日均", side:byProjS,
       sideTitle:"这 7 天各项目分值", empty:"这 7 天还没有记录"});
     const bd = $("#wkBadge");
-    if(bd) bd.textContent = filled ? (fmt(totS)+" 分 · "+fmt(totN)+" 人次") : "这 7 天还没有记录";
+    if(bd){
+      /* 徽标里带上这段窗口的起止日期，避免跟汇总页的"整月合计"看混 */
+      if(filled){
+        bd.textContent = cols[0].label+"–"+cols[cols.length-1].label+" · "+fmt(totS)+" 分 · "+fmt(totN)+" 人次";
+        bd.title = "从 "+days[0]+" 到 "+day+" 这 7 天的合计（"+(adminAll?"全科":"只算 "+((meNow&&meNow.name)||"我"))+"）";
+      }else{
+        bd.textContent = "这 7 天还没有记录";
+        bd.title = "";
+      }
+    }
     const nt = $("#wkNote");
     if(nt) nt.textContent = adminAll ? "全科合计" : (meNow ? ("只算 "+meNow.name) : "");
     /* 合计条上那句「比前一天多 / 少多少人」用人次算，基准就是这天前面那一天，不再用 7 天日均 */
@@ -2614,7 +2623,15 @@
         title:dayLabel(ds)+" "+wdOf(ds)+"："+(o.n>0?(fmt(o.n)+" 人次 / "+fmt(sv)+" 分"):"没记录")});
     }
     const bd = $("#dayChartBadge");
-    if(bd) bd.textContent = cnt ? (fmt(Math.round(tot*100)/100)+" 分 · "+fmt(cnt)+" 人次") : "这个月还没有记录";
+    if(bd){
+      if(cnt){
+        bd.textContent = fmt(Math.round(tot*100)/100)+" 分 · "+fmt(cnt)+" 人次";
+        bd.title = "2026年"+Number(ym.slice(5,7))+"月整月合计（不是最近 7 天）";
+      }else{
+        bd.textContent = "这个月还没有记录";
+        bd.title = "";
+      }
+    }
     const nt = $("#dayChartNote");
     if(nt) nt.textContent = (scope==="mine" && me()) ? ("只算 "+me().name) : "全科合计";
     drawChartPanel(bodyEl, {cols:cols, avgLabel:"日均", side:A.byProjS,
@@ -3253,10 +3270,7 @@
           '<td class="sticky2 pcell">'+esc(pn)+'</td>'+cells+'</tr>');
       });
       grandCnt += tCnt; grandSc += tSc;
-      if(set.length > 1 && dPersons > 1 && (tCnt || tSc)){
-        parts.push('<tr class="daytotal"><td class="sticky1"></td><td class="sticky2">当天小计</td>'+
-          tProj.map(v=>'<td class="num proj">'+(v?fmt(v):"")+'</td>').join("")+'</tr>');
-      }
+      /* 不再补「当天小计」行：哪天多少人都写在上面小结里，表里只留逐人明细 */
     });
     $("#dayBody").innerHTML = parts.join("");
 
