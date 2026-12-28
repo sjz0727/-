@@ -42,12 +42,12 @@
 
   .card{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);margin-top:16px;overflow:hidden}
   .card-h{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:13px 16px;border-bottom:1px solid var(--line);background:#fbfdfd}
-  .card-h h2{font-size:17px;margin:0;font-weight:700;color:var(--brand-d);letter-spacing:.2px;display:flex;align-items:center;gap:9px}
-  .card-h h2::before{content:"";width:4px;height:17px;border-radius:3px;background:linear-gradient(180deg,#18a08d,#0b4f4f);flex:0 0 auto}
-  .card-h h2.h2big{font-size:20px}
-  .card-h h2.h2big::before{width:5px;height:20px}
-  .card-h h2.h2mid{font-size:19px}
-  .card-h h2.h2mid::before{width:5px;height:19px}
+  .card-h h2{font-size:18px;margin:0;font-weight:800;color:var(--brand-d);letter-spacing:.2px;display:flex;align-items:center;gap:9px}
+  .card-h h2::before{content:"";width:4px;height:18px;border-radius:3px;background:linear-gradient(180deg,#18a08d,#0b4f4f);flex:0 0 auto}
+  .card-h h2.h2big{font-size:21px}
+  .card-h h2.h2big::before{width:5px;height:21px}
+  .card-h h2.h2mid{font-size:20px}
+  .card-h h2.h2mid::before{width:5px;height:20px}
   .card-h .grow{flex:1}
   .toolbar{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}
   .field{display:flex;flex-direction:column;gap:4px}
@@ -233,11 +233,15 @@
   .daytab td.lbl{font-size:12.5px;color:#6f8b86;background:#fbfefd}
   .daytab th.dtot,.daytab td.dtot{background:#f0f8f6;color:var(--brand-d);font-weight:700}
   .daytab td.num2{font-size:21px;font-weight:700;color:#173f3b;font-variant-numeric:tabular-nums}
-  /* 只剩「分值 / 人次」两项时的两排版：标题一行，下面一行把两个大数字并排摆开，宽度铺满右侧 */
-  .daytab.pair thead th{height:42px;font-size:12.5px}
+  /* 只剩「人次 / 分值」两项时的两排版：标题一行，下面一行把两个大数字并排摆开，宽度铺满右侧 */
+  .daytab.pair thead th{height:44px;font-size:14px;font-weight:800;color:#3d5f59}
   .daytab.pair th:first-child,.daytab.pair td:first-child{width:150px;padding-left:18px}
-  .daytab.pair td.lbl{font-size:13px;letter-spacing:.2px}
+  .daytab.pair td.lbl{font-size:13.5px;font-weight:700;color:#3d5f59;letter-spacing:.2px}
   .daytab.pair td.num2{font-size:42px;letter-spacing:-.5px}
+  /* 大数字自己带一块浅绿底，比纯文字更抓眼 */
+  .daytab.pair td.num2 .big{display:inline-block;background:#eaf7f3;border:1px solid #d6ebe5;border-radius:14px;
+    padding:10px 40px;min-width:196px;font-size:44px;font-weight:800;color:#044d48;letter-spacing:-1px;
+    font-variant-numeric:tabular-nums}
   .daytab td.num2 .pc{font-size:11.5px;font-weight:400;color:#9ab0ac;margin-left:6px}
   .daytab td.dtot.num2{color:var(--brand-d)}
   .daytab td.zero{color:#c3d2cf;font-weight:400}
@@ -286,13 +290,16 @@
   .esum{border-top:1px solid var(--line);background:#fbfefd;padding:16px 20px 19px}
   .es-head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;min-width:0}
   .es-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-width:0;margin-top:12px}
-  .es-k{font-size:19px;font-weight:800;color:#0a5c53;letter-spacing:.4px;white-space:nowrap;
+  .es-k{font-size:22px;font-weight:800;color:#0a5c53;letter-spacing:.4px;white-space:nowrap;
     display:inline-flex;align-items:center;gap:9px}
-  .es-k::before{content:"";width:4px;height:19px;border-radius:2px;background:linear-gradient(180deg,#18a08d,#0b4f4f);flex:0 0 auto}
+  .es-k::before{content:"";width:4px;height:22px;border-radius:2px;background:linear-gradient(180deg,#18a08d,#0b4f4f);flex:0 0 auto}
   .es-div{width:1px;height:26px;background:#e4eeec;flex:0 0 auto;margin:0 2px}
-  .es-b{display:inline-flex;align-items:baseline;gap:8px;background:#e9f6f2;border-radius:12px;padding:10px 19px 11px;white-space:nowrap}
-  .es-b b{font-size:34px;font-weight:800;color:#07524d;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
-  .es-b u{font-size:12.5px;color:#5c8079;text-decoration:none}
+  /* 人次 / 分值：两块竖排 KPI 卡，数字在上、单位在下，一眼看到数字 */
+  .es-b{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    background:#eaf7f3;border:1px solid #d6ebe5;border-radius:14px;padding:11px 26px 10px;white-space:nowrap;
+    min-width:138px;box-shadow:0 1px 0 rgba(255,255,255,.9) inset}
+  .es-b b{font-size:44px;font-weight:800;color:#044d48;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-1px}
+  .es-b u{font-size:12.5px;color:#4d746d;text-decoration:none;letter-spacing:.6px;font-weight:600}
   .es-b.zero{background:#f4f7f8}
   .es-b.zero b{color:#d2dee3}
   .es-b.zero u{color:#aab7bf}
@@ -373,13 +380,14 @@
     .es-k{font-size:16px}
     .es-k::before{height:16px}
     .es-row{gap:9px;margin-top:9px}
-    .es-b{padding:6px 13px}
-    .es-b b{font-size:27px}
+    .es-b{padding:7px 16px 6px;min-width:104px}
+    .es-b b{font-size:32px}
     .es-day{font-size:14px}
     .es-chips{flex:1 1 100%;gap:6px;margin-top:2px}
     .es-pt{font-size:12px;padding:3px 10px}
     .chartbody{grid-template-columns:1fr;gap:14px}
     .chartbody .mb-top{height:auto;min-height:180px}
+    .daytab.pair td.num2 .big{min-width:0;padding:8px 16px;font-size:30px}
     .pb{display:none}
     .mb-chart{gap:3px}
   }
@@ -3246,8 +3254,9 @@
       return;
     }
     box.innerHTML =
-      '<div class="daytabwrap"><table class="daytab pair"><thead><tr><th>当日小结</th><th>分值</th><th>人次</th></tr></thead><tbody>'+
-      '<tr><td class="lbl">合计</td><td class="num2">'+fmt(Math.round(sc*100)/100)+'</td><td class="num2">'+fmt(cnt)+'</td></tr>'+
+      '<div class="daytabwrap"><table class="daytab pair"><thead><tr><th>当日小结</th><th>人次</th><th>分值</th></tr></thead><tbody>'+
+      '<tr><td class="lbl">合计</td><td class="num2"><span class="big">'+fmt(cnt)+'</span></td>'+
+      '<td class="num2"><span class="big">'+fmt(Math.round(sc*100)/100)+'</span></td></tr>'+
       '</tbody></table></div>';
   }
   $$("#dayScope button").forEach(b=> b.addEventListener("click", function(){
