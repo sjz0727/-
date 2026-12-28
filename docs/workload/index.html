@@ -233,6 +233,11 @@
   .daytab td.lbl{font-size:12.5px;color:#6f8b86;background:#fbfefd}
   .daytab th.dtot,.daytab td.dtot{background:#f0f8f6;color:var(--brand-d);font-weight:700}
   .daytab td.num2{font-size:21px;font-weight:700;color:#173f3b;font-variant-numeric:tabular-nums}
+  /* 只剩「分值 / 人次」两项时的两排版：标题一行，下面一行把两个大数字并排摆开，宽度铺满右侧 */
+  .daytab.pair thead th{height:42px;font-size:12.5px}
+  .daytab.pair th:first-child,.daytab.pair td:first-child{width:150px;padding-left:18px}
+  .daytab.pair td.lbl{font-size:13px;letter-spacing:.2px}
+  .daytab.pair td.num2{font-size:42px;letter-spacing:-.5px}
   .daytab td.num2 .pc{font-size:11.5px;font-weight:400;color:#9ab0ac;margin-left:6px}
   .daytab td.dtot.num2{color:var(--brand-d)}
   .daytab td.zero{color:#c3d2cf;font-weight:400}
@@ -3221,7 +3226,8 @@
     $("#dayFoot").innerHTML = "";
     renderDayStats(set);
   }
-  /* 日汇总顶部四格：只看所选的那几天（跟着“全科 / 只看我”走），每格主数字 + 一行小注 */
+  /* 日汇总顶部小结：只留「分值」「人次」两项（跟着“全科 / 只看我”走），
+     表格自己带行列线，宽度铺满日历右边全部空间，既不左右留白，也不出现大片空白 */
   function renderDayStats(set){
     const box = $("#dayStats");
     if(!box) return;
@@ -3230,47 +3236,7 @@
       && (scope !== "mine" || (u && r.person === u.name)));
     let cnt=0, sc=0;
     rs.forEach(r=>{ cnt+=recCount(r); sc+=recScore(r); });
-    const days = new Set(rs.map(r=>r.date)).size;
-    const projs = new Set();
-    /* 顺手按分类（中医 / 理疗）各记一份，用于卡片下面那行小注 */
-    const byG = {}, projByG = {};
-    rs.forEach(r=>{ scoringProjects().forEach(p=>{
-      const n = Number((r.counts||{})[p.id]) || 0;
-      if(!n) return;
-      projs.add(p.id);
-      const g = p.group || "其他";
-      const o = byG[g] || (byG[g] = {c:0, s:0});
-      o.c += n; o.s += n*scoreOf(p);
-      (projByG[g] || (projByG[g] = new Set())).add(p.id);
-    }); });
-    /* 列固定成设置里的全部分类，不随所选日期跳动；某类那天没做就显示“—” */
-    const gList = (Array.isArray(state.groups)&&state.groups.length) ? state.groups.slice() : Object.keys(byG);
-    const gOrder = gList.filter(g=>byG[g]);
-    const names = [];
-    scoringProjects().forEach(p=>{ if(projs.has(p.id)) names.push(p.name); });
-    const noteDays = !Array.isArray(set)||!set.length ? "还没选日期"
-      : (days+" / "+set.length+" 天有记录");
-    /* 一张按分类对照的小表：行＝分值 / 人次 / 项目数 / 有记录的天数，列＝各分类 + 合计 */
-    const GCOL = ["#0f7b6c","#5aa9e6","#f0a93b","#b07cc6","#e2725b"];
-    function headCells(){
-      if(!gList.length) return '<th class="dtot">合计</th>';
-      return '<th class="dtot">合计</th>'
-        + gList.map((g,k)=>'<th><span class="gd" style="background:'+GCOL[k%GCOL.length]+'"></span>'+esc(g)+'</th>').join("");
-    }
-    function cells(pick, tot, dec){
-      const totTd = '<td class="num2 dtot '+(tot?"":"zero")+'">'+(tot?fmt(tot):"—")+'</td>';
-      if(!gList.length) return totTd;
-      let h = gList.map(g=>{
-        const v = pick(g, byG[g] || {}) || 0;
-        const t = dec ? (Math.round(v*100)/100) : v;
-        if(!t) return '<td class="num2 zero">—</td>';
-        const pc = tot ? Math.round(v/tot*100) : 0;
-        return '<td class="num2">'+fmt(t)+(tot?'<span class="pc">'+pc+'%</span>':'')+'</td>';
-      }).join("");
-      return totTd + h;
-    }
     const dayTot = (Array.isArray(set)&&set.length) ? set.length : 0;
-    const spanAll = gList.length + 1;
     if(!dayTot){
       box.innerHTML = '<div class="daytab-empty">还没选日期　·　点左边日历上的日子，这里就显示那天的汇总</div>';
       return;
@@ -3280,13 +3246,8 @@
       return;
     }
     box.innerHTML =
-      '<div class="daytabwrap"><table class="daytab"><thead><tr><th>当日小结</th>'+headCells()+'</tr></thead><tbody>'+
-      '<tr><td class="lbl">分值</td>'+cells((g,o)=>o.s, Math.round(sc*100)/100, true)+'</tr>'+
-      '<tr><td class="lbl">人次</td>'+cells((g,o)=>o.c, cnt)+'</tr>'+
-      '<tr><td class="lbl">项目数</td>'+cells(g=>(projByG[g]?projByG[g].size:0), projs.size)+'</tr>'+
-      '<tr><td class="lbl">有记录的天数</td><td class="dnote" colspan="'+spanAll+'">'+
-        (dayTot ? '<b>'+days+'</b> / <b>'+dayTot+'</b> 天有记录' : '还没选日期')+
-      '</td></tr>'+
+      '<div class="daytabwrap"><table class="daytab pair"><thead><tr><th>当日小结</th><th>分值</th><th>人次</th></tr></thead><tbody>'+
+      '<tr><td class="lbl">合计</td><td class="num2">'+fmt(Math.round(sc*100)/100)+'</td><td class="num2">'+fmt(cnt)+'</td></tr>'+
       '</tbody></table></div>';
   }
   $$("#dayScope button").forEach(b=> b.addEventListener("click", function(){
