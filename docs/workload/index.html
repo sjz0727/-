@@ -318,7 +318,7 @@
   #wkBody .mb-days{gap:10px;justify-content:space-between;padding-left:0}  #view-entry{display:flex;flex-direction:column;min-height:0}
   #view-entry .card{display:flex;flex-direction:column}
   /* 图表卡（日 / 月 / 年汇总共用）：左边柱状图 + 右边横条排行，高度固定，不随内容乱跑 */
-  .chartbody{display:grid;grid-template-columns:minmax(0,1fr) 272px;gap:18px;align-items:stretch;padding:16px 18px 18px}
+  .chartbody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr);gap:20px;align-items:stretch;padding:16px 18px 18px}
   .chartbody .mb-top{height:auto;min-height:236px;max-height:300px}
   .mb-top{display:flex;flex-direction:column;gap:3px;min-height:0;justify-content:center}
   /* 本月每天的分值柱：柱子高度跟着卡片长短伸缩，底下一条虚线基线 */
@@ -344,13 +344,13 @@
   .mb-days span.we{color:#c3ced6}
   .mb-days span.today{color:#8a5a00;font-weight:800;background:#fff7e8;border-color:#f3d39a}
   /* 右边：本月各项目人次排行（横条） */
-  .pb{display:flex;flex-direction:column;gap:9px;min-width:0;align-self:center;padding-right:8px}
-  .pb-t{font-size:13px;font-weight:700;color:#5d6f7c}
-  .pb-r{display:grid;grid-template-columns:92px minmax(0,1fr) 44px;align-items:center;gap:9px;font-size:14px;color:#3f5f5a}
+  .pb{display:flex;flex-direction:column;gap:9px;min-width:0;align-self:center;padding-right:6px}
+  .pb-t{font-size:13.5px;font-weight:700;color:#5d6f7c}
+  .pb-r{display:grid;grid-template-columns:118px minmax(0,1fr) 56px;align-items:center;gap:10px;font-size:14px;color:#3f5f5a}
   .pb-r .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .pb-r .tr{height:8px;border-radius:99px;background:#eef4f4;overflow:hidden}
   .pb-r .tr i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#8fd0c2,#0f7b6c)}
-  .pb-r .vv{text-align:right;font-weight:800;font-size:15px;color:#0a4a45;font-variant-numeric:tabular-nums;letter-spacing:-.2px}
+  .pb-r .vv{text-align:right;font-weight:800;font-size:16px;color:#0a4a45;font-variant-numeric:tabular-nums;letter-spacing:-.2px}
   .pb-r.zero .vv{color:#c3d2cf;font-weight:400}
   .pb-empty{font-size:12px;color:#9aa8b4;border:1px dashed #e3eef0;border-radius:10px;padding:14px;text-align:center}
   /* 项目多（8 项以上）时右栏自动收紧行距与字号，避免比左侧柱图高出一大截 */
@@ -659,11 +659,6 @@
           <tfoot><tr id="grpFoot"></tr></tfoot>
         </table>
       </div>
-      <div class="tip">
-        右上角「全科 / 只看我」切换：全科＝科里每个人一行；只看我＝只列我自己那一行（表格和分类占比都跟着变）。
-        分类取自【设置】里每个项目的“分类”栏，默认“中医 / 理疗”两类（可在设置里增删改名）。
-        导出明细为逐条记录（日期/姓名/分类/项目/数量/单项分值/分值/备注），可选单人，也可选“全部人员”导出当月全部明细。
-      </div>
     </div>
 
     <div class="card chartcard" id="monChartCard">
@@ -718,7 +713,6 @@
           <tfoot><tr id="dayFoot"></tr></tfoot>
         </table>
       </div>
-      <div class="tip">右上角「<b>全科 / 只看我</b>」切换看谁：全科＝科里所有人在那几天的情况，<b>日期纵跨当天那几行</b>，右面每人一行；只看我＝<b>一天一行，日期就在行首</b>，跟月汇总一个读法。表格里<b>每个治疗项目单独一列</b>，直接看到那天各项目的<b>人次数</b>，最右两列是合计人次和分值；全科看多天时每天补一行“当天小计”，最底下一行是所选几天的总计。点日历上的日子直接看那天，再点一次同一天就取消；浅绿底＝那天有记录，深绿＝你正在看的，今天永远带黄边和右上角“今”字角标（选中今天时黄边更粗）。下面那张图是<b>日历所在月份</b>每天的分值走势。</div>
     </div>
 
     <div class="card chartcard" id="dayChartCard">
@@ -757,7 +751,6 @@
           <tfoot><tr id="yrFoot"></tr></tfoot>
         </table>
       </div>
-      <div class="tip">每格是该人当月总分值，右侧为全年人次与全年分值；“填报天数”为该人全年实际有工作量的天数。右上角「全科 / 只看我」切换看全科还是只看自己。</div>
     </div>
 
     <div class="card">
