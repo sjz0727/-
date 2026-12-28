@@ -85,7 +85,14 @@
   .tablewrap{overflow:auto}
   table{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}
   th,td{border-bottom:1px solid var(--line);padding:0;text-align:center;white-space:nowrap;background:#fff}
-  thead th{background:#f0f6f5;color:#2c4b4b;font-weight:700;font-size:13.5px;padding:9px 8px;border-bottom:1px solid #d9e7e5;position:sticky;top:0;z-index:3}
+  /* 全站表头统一一层：淡青渐变底 + 底部 2px 实线 + 固定字重；
+     项目名一类“主名”用 .ptn，下面的分值等副信息用 .sc 小胶囊 —— 日/月/年汇总与每日录入同一套 */
+  thead th{background:linear-gradient(180deg,#e7f4f1,#f3faf8);color:#12544d;font-weight:800;font-size:13.5px;
+    padding:9px 8px;border-bottom:2px solid #cbe0db;position:sticky;top:0;z-index:3;letter-spacing:.2px}
+  thead th .ptn{display:block;line-height:1.22}
+  thead th .sc{display:block;width:fit-content;margin:5px auto 0;padding:0 7px;border-radius:999px;
+    background:#fff;border:1px solid #dbebe7;color:#6f8983;font-size:11px;font-weight:600;letter-spacing:0}
+  thead th .off{display:block;margin-top:3px;font-size:10px;font-weight:600;color:#b06a00;letter-spacing:0}
   tbody td{height:38px}
   tbody tr:hover td{background:#fafcfd}
   td.num{font-variant-numeric:tabular-nums}
@@ -98,7 +105,7 @@
   .rowdel:hover{background:#fdf3f2;color:#b42318}
   th.sticky1,td.sticky1{position:sticky;left:0;z-index:2;box-shadow:1px 0 0 var(--line)}
   th.sticky2,td.sticky2{position:sticky;left:146px;z-index:2;box-shadow:1px 0 0 var(--line)}
-  thead th.sticky1,thead th.sticky2{z-index:4;background:#f0f6f5}
+  thead th.sticky1,thead th.sticky2{z-index:4;background:linear-gradient(180deg,#e7f4f1,#f3faf8)}
   tfoot td{border-top:2px solid #b7d6ce}
   .empty{padding:34px 12px;color:var(--muted);text-align:center;font-size:13px}
   .emptystart{padding:38px 12px;text-align:center}
@@ -122,9 +129,9 @@
   tfoot td.sticky1,tfoot td.sticky2{position:sticky;z-index:2;box-shadow:1px 0 0 var(--line)}
   /* 日汇总：格子留白更宽松，不再挤在一起 */
   #dayTable th,#dayTable td{padding:4px 8px}
-  #dayTable thead th{padding:10px 8px;font-size:12.5px}
+  #dayTable thead th{padding:9px 8px;font-size:13.5px}
   #dayTable tbody td{height:38px;font-size:13.5px}
-  #dayTable tbody td.sticky1{font-weight:600;padding-left:12px}
+  #dayTable tbody td.sticky1{font-weight:600}
   #dayTable .thsub{font-weight:400;color:#7b8a99;font-size:11px}
   #dayTable .wd{color:#8a99a8;font-size:11.5px;margin-left:5px;font-weight:400}
   /* 日汇总：日历 + 已选日期条 */
@@ -295,15 +302,12 @@
     background:linear-gradient(180deg,#e7f4f1,#f3faf8);
     color:#12544d;font-size:14.5px;font-weight:800;letter-spacing:.2px;
     border-bottom:2px solid #cbe0db}
-  #entryTable thead th .ptn{display:block;line-height:1.2}
-  #entryTable thead th .sc{display:block;width:fit-content;margin:5px auto 0;padding:0 7px;border-radius:999px;
-    background:#fff;border:1px solid #dbebe7;color:#6f8983;font-size:11px;font-weight:600;letter-spacing:0}
   #entryTable thead th.blank{background:#f3faf8}
   #entryTable tbody td{height:70px}
-  /* 日期 + 姓名 合起来当“一块身份牌”：日期列收窄、左对齐，中间不再留一条空 */
+  /* 日期 + 姓名 两列都按“居中的身份牌”处理：表头与内容同一条竖轴 */
   #entryTable th.sticky1,#entryTable td.sticky1{width:64px;text-align:center;box-shadow:none}
-  #entryTable th.sticky2,#entryTable td.sticky2{left:64px;width:88px;text-align:left;padding-left:12px}
-  #entryTable thead th.sticky2{text-align:left;padding-left:12px;font-size:16.5px;letter-spacing:0}
+  #entryTable th.sticky2,#entryTable td.sticky2{left:64px;width:88px;text-align:center;padding-left:0}
+  #entryTable thead th.sticky2{text-align:center;padding-left:0;font-size:16.5px;letter-spacing:0}
   #entryTable thead th.sticky1{font-size:15.5px;letter-spacing:.3px}
   #entryTable td.sticky1 .dval{display:block;font-size:15.5px;font-weight:700;color:#0a4a45;line-height:1.15;letter-spacing:.2px}
   #entryTable td.sticky1 .dwd{display:block;font-size:12px;color:#9aa8b4;line-height:1.25;margin-top:3px}
@@ -2957,7 +2961,7 @@
     $("#groupBadge").textContent = M.y+"年"+M.m+"月";
 
     let head = '<th class="sticky1" style="width:42px">序号</th><th class="sticky2 m" style="width:86px">姓名</th>';
-    M.ps.forEach(p=> head += '<th>'+esc(p.name)+'<br><span style="font-weight:400;color:#7b8a99;font-size:11px">'+scoreOf(p)+'分</span>'+(p.off?'<br><span style="font-weight:400;color:#b06a00;font-size:10px">已停用</span>':'')+'</th>');
+    M.ps.forEach(p=> head += '<th><span class="ptn">'+esc(p.name)+'</span><span class="sc">'+scoreOf(p)+'分</span>'+(p.off?'<span class="off">已停用</span>':'')+'</th>');
     head += '<th style="width:84px">填报天数</th><th style="width:76px">总次数</th><th class="colscore" style="width:84px">总分值</th>';
     $("#monHead").innerHTML = head;
 
@@ -3174,7 +3178,7 @@
        人次、分值、当日合计行都不在表里了——当日合计已经在表格上方的四格里 */
     let head = '<th class="sticky1" style="width:112px">日期</th>';
     if(withPerson) head += '<th class="sticky2" style="width:88px">人员</th>';
-    ps.forEach(p=> head += '<th class="projth" title="'+esc(p.name)+"（"+scoreOf(p)+' 分/人次）">'+esc(p.name)+'<br><span class="thsub">'+scoreOf(p)+'分</span></th>');
+    ps.forEach(p=> head += '<th class="projth" title="'+esc(p.name)+"（"+scoreOf(p)+' 分/人次）"><span class="ptn">'+esc(p.name)+'</span><span class="sc">'+scoreOf(p)+'分</span></th>');
     $("#dayHead").innerHTML = head;
 
     /* 把所选日期的记录压成“哪天 · 谁 · 哪个项目 = 几次数” */
