@@ -716,6 +716,7 @@
     <div class="card chartcard" id="monChartCard">
       <div class="card-h">
         <h2>本年每月人次与分值</h2>
+        <span class="badge" id="monChartBadge"></span>
         <div class="grow"></div>
         <span class="muted" id="monChartNote"></span>
       </div>
@@ -769,6 +770,7 @@
     <div class="card chartcard" id="dayChartCard">
       <div class="card-h">
         <h2>本月每日人次与分值</h2>
+        <span class="badge" id="dayChartBadge"></span>
         <div class="grow"></div>
         <span class="muted" id="dayChartNote"></span>
       </div>
@@ -827,7 +829,7 @@
 
     <div class="card chartcard" id="yrChartCard">
       <div class="card-h">
-        <h2>历年分值</h2>
+        <h2>历年人次与分值</h2>
         <div class="grow"></div>
         <span class="muted" id="yrChartNote"></span>
       </div>
@@ -2536,8 +2538,8 @@
     });
     const avgV = filled ? Math.round(tot/filled*10)/10 : 0;
     const avgPct = filled ? Math.min(82, Math.max(2, Math.round(84*tot/filled/maxS))) : 0;
-    /* 只有一个月/一天有数时“均值线”跟最高柱重叠，等于噪声，直接不画 */
-    const showAvg = filled > 1 && avgV < maxS*0.95;
+    /* 只有一个月/一天有数时“均值线”跟最高柱重叠，等于噪声，直接不画；卡上明确要这条线时（forceAvg）照样画 */
+    const showAvg = opt.forceAvg ? (filled > 0) : (filled > 1 && avgV < maxS*0.95);
     const side = Object.keys(opt.side||{}).map(k=>({n:k, v:opt.side[k]})).sort((a,b)=> b.v-a.v);
     const top = side.length ? side[0].v : 0;
     bodyEl.innerHTML =
@@ -2612,15 +2614,27 @@
     const today = isoOf(new Date());
     const A = monthAgg(ym, scope);
     const cols = [];
-    let tot = 0, cnt = 0;
+    let tot = 0, cnt = 0, fDays = 0;
     for(let d=1; d<=dim; d++){
       const ds = ym+"-"+String(d).padStart(2,"0");
       const o = A.per[ds] || {n:0, s:0};
       const sv = Math.round(o.s*100)/100;
       const wd = new Date(ds+"T00:00:00").getDay();
-      tot += o.s; cnt += o.n;
+      tot += o.s; cnt += o.n; if(o.n > 0) fDays++;
       cols.push({label:d, v:o.n, now:(ds===today), fut:(ds>today), we:(wd===0||wd===6),
         title:dayLabel(ds)+" "+wdOf(ds)+"："+(o.n>0?(fmt(o.n)+" 人次 / "+fmt(sv)+" 分"):"没记录")});
+    }
+    /* 标题右侧只报日均：有记录的天数做分母，跟图里那条「日均」虚线同一个口径 */
+    const bd = $("#dayChartBadge");
+    if(bd){
+      if(fDays){
+        bd.style.display = "";
+        bd.textContent = "日均 "+fmt(Math.round(cnt/fDays*10)/10)+" 人次 · "+fmt(Math.round(tot/fDays*10)/10)+" 分";
+        bd.title = "本月有记录的 "+fDays+" 天平均（共 "+fmt(cnt)+" 人次 / "+fmt(Math.round(tot*100)/100)+" 分），"+
+          ((scope==="mine" && me()) ? ("只算 "+me().name) : "全科合计");
+      }else{
+        bd.textContent = ""; bd.title = ""; bd.style.display = "none";
+      }
     }
     const nt = $("#dayChartNote");
     if(nt) nt.textContent = (scope==="mine" && me()) ? ("只算 "+me().name) : "全科合计";
@@ -2658,9 +2672,23 @@
       cols.push({label:(i+1)+"月", v:cnt[i], now:((i+1)===M.m),
         title:M.y+"年"+(i+1)+"月："+(sv>0?(fmt(cnt[i])+" 人次 / "+fmt(sv)+" 分"):"没记录")});
     }
+    /* 标题右侧只报月均：有记录的月份数做分母，跟图里那条「月均」虚线同一个口径 */
+    let fMon = 0, totN = 0, totS = 0;
+    for(let i=0;i<12;i++){ if(cnt[i] > 0){ fMon++; totN += cnt[i]; totS += per[i]; } }
+    const bd = $("#monChartBadge");
+    if(bd){
+      if(fMon){
+        bd.style.display = "";
+        bd.textContent = "月均 "+fmt(Math.round(totN/fMon*10)/10)+" 人次 · "+fmt(Math.round(totS/fMon*10)/10)+" 分";
+        bd.title = "今年有记录的 "+fMon+" 个月平均（共 "+fmt(totN)+" 人次 / "+fmt(Math.round(totS*100)/100)+" 分），"+
+          ((scope==="mine" && u) ? ("只算 "+u.name) : "全科合计");
+      }else{
+        bd.textContent = ""; bd.title = ""; bd.style.display = "none";
+      }
+    }
     const nt = $("#monChartNote");
     if(nt) nt.textContent = (scope==="mine" && u) ? ("只算 "+u.name) : "全科合计";
-    drawChartPanel(bodyEl, {cols:cols, avgLabel:"月均", side:byProjS,
+    drawChartPanel(bodyEl, {cols:cols, avgLabel:"月均", forceAvg:true, side:byProjS,
       sideTitle:M.y+"年"+M.m+"月各项目分值", empty:"这个月还没有记录"});
   }
   /* 年汇总的图：历年一根柱（最多 12 根），右边是这一年的项目排行 */
