@@ -301,11 +301,15 @@
   /* 月 / 年汇总表去掉「序号」列后，姓名列要贴到最左边，冻结列才不会错位 */
   #monthTable th.sticky2,#monthTable td.sticky2,
   #yearTable th.sticky2,#yearTable td.sticky2{left:0}
-  /* 年汇总每个月一格：上面分值、下面人次，两行叠着放 */
+  /* 年汇总每个月一格：上面人次、下面分值，两行叠着放 */
   #yearTable td.mcell{line-height:1.15;padding-top:6px;padding-bottom:6px}
   #yearTable td.mcell b{font-weight:800;font-size:13.5px;color:var(--ink);font-variant-numeric:tabular-nums}
   #yearTable td.mcell i{display:block;font-style:normal;font-size:10.5px;color:var(--muted);
-    margin-top:2px;font-variant-numeric:tabular-nums}
+    margin-bottom:2px;font-variant-numeric:tabular-nums}
+  /* 「本月 / 本年」快捷回位按钮：淡青底，一眼看出是“跳回当下”而不是普通工具按钮 */
+  .btn.btn-cur{background:#e9f6f1;border-color:#bfdcd4;color:#12544d;font-weight:700}
+  .btn.btn-cur:hover{background:#ddf0ea;border-color:#a9d3c9}
+
   /* 每日录入：表格更舒展、输入框更大好点 */
   /* 表头单独做一层“表头感”：淡青渐变底 + 底下 2px 实线，项目名加粗、分值做成小胶囊，
      跟下面白底、70px 高的录入行一眼就分得开 */
@@ -686,6 +690,7 @@
         <div class="grow"></div>
         <div class="toolbar">
           <div class="ymsel"><select id="monYear" title="年份"></select><select id="monMonth" title="月份"></select></div>
+          <button class="btn btn-cur" id="monNow" title="回到本月">本月</button>
           <div class="dayscope" id="monScope">
             <button data-scope="mine" class="on">只看我</button>
             <button data-scope="all">全科</button>
@@ -784,6 +789,7 @@
         <div class="grow"></div>
         <div class="toolbar">
           <select id="yrYear" class="ymsel" title="年份"></select>
+          <button class="btn btn-cur" id="yrNow" title="回到本年">本年</button>
           <div class="dayscope" id="yrScope">
             <button data-scope="mine" class="on">只看我</button>
             <button data-scope="all">全科</button>
@@ -2061,6 +2067,13 @@
     if(tab === "day") state.ui.dayScope = "mine";
     if(tab === "month") state.ui.monScope = "mine";
     if(tab === "year") state.ui.yrScope = "mine";
+    /* 月/年汇总每次点进来，时间默认落到当下（想翻别的月份再自己选，或点「本月/本年」回来） */
+    if(tab === "month"){
+      const n = new Date();
+      state.ui.year = n.getFullYear();
+      state.ui.month = n.getMonth() + 1;
+    }
+    if(tab === "year") state.ui.yr = new Date().getFullYear();
     /* 每日录入：不在补录状态时，永远回到今天（查看态也一起收起） */
     if(tab === "entry" && !BF){
       VIEW = false;
@@ -3020,6 +3033,14 @@
   }));
   $("#monYear").addEventListener("change", function(){ state.ui.year=Number(this.value); if(!ONLINE) saveLocal(); renderMonth(); });
   $("#monMonth").addEventListener("change", function(){ state.ui.month=Number(this.value); if(!ONLINE) saveLocal(); renderMonth(); });
+  /* 「本月」：一键把年月拉回当下 */
+  $("#monNow").addEventListener("click", function(){
+    const n = new Date();
+    state.ui.year = n.getFullYear();
+    state.ui.month = n.getMonth() + 1;
+    if(!ONLINE) saveLocal();
+    renderMonth();
+  });
   $("#monPrint").addEventListener("click", ()=>window.print());
   $("#monCsv").addEventListener("click", function(){
     const M = buildMonth();
@@ -3419,7 +3440,7 @@
         '</div>'+
       '</div>';
 
-    /* 每个月一格：上面是当月分值、下面是当月人次；12 列都能看到「钱」和「量」 */
+    /* 每个月一格：上面是当月人次、下面是当月分值 */
     let head = '<th class="sticky2 m" style="width:100px">姓名</th>';
     for(let m=1;m<=12;m++) head += '<th style="min-width:66px">'+m+'月</th>';
     $("#yrHead").innerHTML = head;
@@ -3429,18 +3450,18 @@
       r.mScore.map((v,i)=>{
         const c = r.mCnt[i]||0;
         if(!v && !c) return '<td class="num mcell"></td>';
-        return '<td class="num mcell"><b>'+fmt(v)+'</b><i>'+fmt(c)+' 人次</i></td>';
+        return '<td class="num mcell"><i>'+fmt(c)+' 人次</i><b>'+fmt(v)+'</b></td>';
       }).join("")+
       '</tr>'
     ).join("") : '<tr><td class="empty" colspan="13">这一年还没有记录。</td></tr>';
 
-    let gh = '<th style="width:150px">分类</th><th style="width:74px">人数</th>';
+    let gh = '<th style="width:150px">分类</th><th style="width:78px">人数</th>';
     Y.people.forEach(n=> gh += '<th>'+esc(n)+'</th>');
     gh += '<th style="width:96px">合计分值</th><th style="width:82px">分值占比</th>';
     $("#yrGrpHead").innerHTML = gh;
     $("#yrGrpBody").innerHTML = Y.groupRows.length ? Y.groupRows.map(g=>
       '<tr><td style="text-align:left;padding-left:12px">'+esc(g.group)+'</td>'+
-      '<td class="num">'+(g.peopleCnt?fmt(g.peopleCnt):"")+'</td>'+
+      '<td class="num">'+(g.peopleCnt?g.peopleCnt+' 人':'')+'</td>'+
       g.byPerson.map(v=>'<td class="num">'+(v?fmt(v):"")+'</td>').join("")+
       '<td class="num score">'+(g.sc?fmt(g.sc):"")+'</td>'+
       '<td class="num">'+((Y.totSc && g.sc)?Math.round(g.sc/Y.totSc*1000)/10+"%":"")+'</td></tr>'
@@ -3462,6 +3483,12 @@
     renderYear();
   }));
   $("#yrYear").addEventListener("change", function(){ state.ui.yr = Number(this.value); if(!ONLINE) saveLocal(); renderYear(); });
+  /* 「本年」：一键把年份拉回当下 */
+  $("#yrNow").addEventListener("click", function(){
+    state.ui.yr = new Date().getFullYear();
+    if(!ONLINE) saveLocal();
+    renderYear();
+  });
   $("#yrPrint").addEventListener("click", ()=> window.print());
   $("#yrCsv").addEventListener("click", function(){
     const Y = buildYear();
