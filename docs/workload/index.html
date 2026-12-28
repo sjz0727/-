@@ -301,6 +301,11 @@
   /* 月 / 年汇总表去掉「序号」列后，姓名列要贴到最左边，冻结列才不会错位 */
   #monthTable th.sticky2,#monthTable td.sticky2,
   #yearTable th.sticky2,#yearTable td.sticky2{left:0}
+  /* 年汇总每个月一格：上面分值、下面人次，两行叠着放 */
+  #yearTable td.mcell{line-height:1.15;padding-top:6px;padding-bottom:6px}
+  #yearTable td.mcell b{font-weight:800;font-size:13.5px;color:var(--ink);font-variant-numeric:tabular-nums}
+  #yearTable td.mcell i{display:block;font-style:normal;font-size:10.5px;color:var(--muted);
+    margin-top:2px;font-variant-numeric:tabular-nums}
   /* 每日录入：表格更舒展、输入框更大好点 */
   /* 表头单独做一层“表头感”：淡青渐变底 + 底下 2px 实线，项目名加粗、分值做成小胶囊，
      跟下面白底、70px 高的录入行一眼就分得开 */
@@ -3345,6 +3350,7 @@
     const recs = state.records.filter(r=> inYear(r.date,y) && (scope !== "mine" || people.indexOf(r.person) >= 0));
     const ps = colsFor(recs);
     const mScore = people.map(()=> new Array(12).fill(0));
+    const mCnt = people.map(()=> new Array(12).fill(0));
     const perProj = people.map(()=> ps.map(()=>0));
     const daySet = people.map(()=> ({}));
     recs.forEach(r=>{
@@ -3357,12 +3363,13 @@
       });
       if(cn > 0) daySet[pi][r.date] = 1;
       mScore[pi][mi] += Math.round(sc*100)/100;
+      mCnt[pi][mi] += cn;
     });
     const rows = people.map((person,i)=>{
       const cnt = perProj[i].reduce((a,b)=>a+b,0);
       const sc = Math.round(ps.reduce((s,p,j)=> s + perProj[i][j]*scoreOf(p), 0)*100)/100;
       return {person, idx:i+1, mScore:mScore[i].map(v=>Math.round(v*100)/100),
-              cnt, sc, days:Object.keys(daySet[i]).length, perProj:perProj[i]};
+              mCnt:mCnt[i], cnt, sc, days:Object.keys(daySet[i]).length, perProj:perProj[i]};
     });
     const groups = [];
     ps.forEach(p=>{ const g = groupOf(p); if(groups.indexOf(g)<0) groups.push(g); });
@@ -3383,7 +3390,11 @@
     const totCnt = rows.reduce((s,r)=> s + r.cnt, 0);
     const totSc = Math.round(rows.reduce((s,r)=> s + r.sc, 0)*100)/100;
     const activeDays = Object.keys(recs.filter(r=>recCount(r)>0).reduce((o,r)=>{ o[r.date]=1; return o; }, {})).length;
-    return {y, ps, people, rows, groupRows, projRows, totCnt, totSc, activeDays,
+    /* 有记录的月份数：月均人次/分值一律除以它，空月份不拉低平均 */
+    const monTotal = new Array(12).fill(0);
+    rows.forEach(r=> r.mScore.forEach((v,i)=> monTotal[i] += v));
+    const activeMonths = monTotal.filter(v=> v>0).length;
+    return {y, ps, people, rows, groupRows, projRows, totCnt, totSc, activeDays, activeMonths,
             activePeople: rows.filter(r=>r.cnt>0).length};
   }
   function renderYear(){
@@ -3391,25 +3402,35 @@
     applyScopeUI("#yrScope", uiScope("yrScope"));
     $("#yrYear").innerHTML = yearOptions(Y.y);
     $("#yearBadge").textContent = Y.y+"年";
-    /* 顶部与日/月汇总同一套双卡（人次 / 分值），天数与人数并到标题右边一行小字 */
+    /* 顶部与日/月汇总同一套双卡（人次 / 分值），左边大数字、下面月均，右边写年份/天数/范围 */
+    const meta = [Y.y+"年"];
+    if(Y.activeDays) meta.push('<b>'+Y.activeDays+'</b> 天有记录');
+    meta.push(uiScope("yrScope")==="mine" ? ('只看我'+(me()?'　'+esc(me().name):'')) : '全科');
+    const am = Y.activeMonths || 0;
     $("#yearStats").innerHTML =
       '<div class="daykpi">'+
         '<div class="dk-top"><span class="dk-t">全年小结</span>'+
-          '<span class="dk-m">'+Y.y+'年　·　<b>'+Y.activeDays+'</b> 天有工作量</span></div>'+
+          '<span class="dk-m">'+meta.join('　·　')+'</span></div>'+
         '<div class="dk-row">'+
-          '<div class="dk-card'+(Y.totCnt?'':' zero')+'"><b>'+fmt(Y.totCnt)+'</b><u>人次</u></div>'+
-          '<div class="dk-card s'+(Y.totSc?'':' zero')+'"><b>'+fmt(Y.totSc)+'</b><u>分值</u></div>'+
+          '<div class="dk-card'+(Y.totCnt?'':' zero')+'"><b>'+fmt(Y.totCnt)+'</b><u>人次</u>'+
+            (am ? '<i title="按有记录的 '+am+' 个月平均（全年共 '+fmt(Y.totCnt)+' 人次）">月均 '+fmt(Math.round(Y.totCnt/am*10)/10)+' 人次</i>' : '')+'</div>'+
+          '<div class="dk-card s'+(Y.totSc?'':' zero')+'"><b>'+fmt(Y.totSc)+'</b><u>分值</u>'+
+            (am ? '<i title="按有记录的 '+am+' 个月平均（全年共 '+fmt(Y.totSc)+' 分）">月均 '+fmt(Math.round(Y.totSc/am*10)/10)+' 分</i>' : '')+'</div>'+
         '</div>'+
       '</div>';
 
-    /* 月份列本身就是分值，全年总分已在上面双卡里，这里不再重复「全年分值」「填报天数」 */
+    /* 每个月一格：上面是当月分值、下面是当月人次；12 列都能看到「钱」和「量」 */
     let head = '<th class="sticky2 m" style="width:100px">姓名</th>';
-    for(let m=1;m<=12;m++) head += '<th style="min-width:56px">'+m+'月</th>';
+    for(let m=1;m<=12;m++) head += '<th style="min-width:66px">'+m+'月</th>';
     $("#yrHead").innerHTML = head;
 
     $("#yrBody").innerHTML = Y.rows.length ? Y.rows.map(r=>
       '<tr><td class="sticky2 m">'+esc(r.person)+'</td>'+
-      r.mScore.map(v=>'<td class="num">'+(v?fmt(v):"")+'</td>').join("")+
+      r.mScore.map((v,i)=>{
+        const c = r.mCnt[i]||0;
+        if(!v && !c) return '<td class="num mcell"></td>';
+        return '<td class="num mcell"><b>'+fmt(v)+'</b><i>'+fmt(c)+' 人次</i></td>';
+      }).join("")+
       '</tr>'
     ).join("") : '<tr><td class="empty" colspan="13">这一年还没有记录。</td></tr>';
 
