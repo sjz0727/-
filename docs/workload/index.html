@@ -149,6 +149,7 @@
   #dayTable tr.grp td{background:#eef6f4;border-top:2px solid #cfe4df}
   #dayTable tr.grp td.grpcell{text-align:left;padding-left:14px;font-size:12.5px;color:#4a6b66}
   #dayTable tr.grp:hover td{background:#eef6f4}
+  #dayTable tfoot tr:empty{display:none}
   #dayTable tr.daytotal td{background:#f6fbfa;font-weight:700;color:#0a4a45}
   #dayTable td.pcell{font-weight:600;color:#0a3a37;text-align:left;padding-left:12px}
   #dayTable td.lay{background:#fff}
@@ -3117,19 +3118,19 @@
     const withPerson = (scope !== "mine");
 
     if(!people.length || !ps.length){
-      $("#dayHead").innerHTML = '<th class="sticky1" style="width:130px">日期</th><th class="colscore" style="width:110px">分值</th>';
-      $("#dayBody").innerHTML = '<tr><td class="empty" colspan="2">'+(people.length ? "设置里还没有可用的治疗项目。" : "设置里还没有人员名单。")+'</td></tr>';
+      $("#dayHead").innerHTML = '<th class="sticky1" style="width:130px">日期</th>';
+      $("#dayBody").innerHTML = '<tr><td class="empty" colspan="1">'+(people.length ? "设置里还没有可用的治疗项目。" : "设置里还没有人员名单。")+'</td></tr>';
       $("#dayFoot").innerHTML = "";
       renderDayStats(set);
       return;
     }
 
     const r2 = v=>Math.round(v*100)/100;
-    /* 表头：日期 |（人员）| 每个治疗项目一列（显示到项目人次） | 人次 | 分值 */
+    /* 表头：日期 |（人员）| 每个治疗项目一列（显示到项目人次）
+       人次、分值、当日合计行都不在表里了——当日合计已经在表格上方的四格里 */
     let head = '<th class="sticky1" style="width:112px">日期</th>';
     if(withPerson) head += '<th class="sticky2" style="width:88px">人员</th>';
     ps.forEach(p=> head += '<th class="projth" title="'+esc(p.name)+"（"+scoreOf(p)+' 分/人次）">'+esc(p.name)+'<br><span class="thsub">'+scoreOf(p)+'分</span></th>');
-    head += '<th style="width:62px">人次</th><th class="colscore" style="width:74px">分值</th>';
     $("#dayHead").innerHTML = head;
 
     /* 把所选日期的记录压成“哪天 · 谁 · 哪个项目 = 几次数” */
@@ -3162,7 +3163,7 @@
         const c = perCell[ds+"|"+pn] || {n:0, sc:0};
         if(!(c.n || c.sc)){
           parts.push('<tr><td class="sticky1 dcell">'+dlab+'</td>'+
-            '<td class="nodata" colspan="'+(ps.length+2)+'">这天没有记录</td></tr>');
+            '<td class="nodata" colspan="'+ps.length+'">这天没有记录</td></tr>');
           return;
         }
         const cells = ps.map((p,pi)=>{
@@ -3170,9 +3171,7 @@
           tProj[pi] += v; projTot[pi] += v;
           return '<td class="num proj">'+(v ? fmt(v) : "")+'</td>';
         }).join("");
-        parts.push('<tr><td class="sticky1 dcell">'+dlab+'</td>'+cells+
-          '<td class="num">'+fmt(c.n)+'</td>'+
-          '<td class="num score">'+fmt(r2(c.sc))+'</td></tr>');
+        parts.push('<tr><td class="sticky1 dcell">'+dlab+'</td>'+cells+'</tr>');
         grandCnt += c.n; grandSc += c.sc;
         return;
       }
@@ -3190,7 +3189,7 @@
       });
       if(!list.length){
         parts.push('<tr><td class="sticky1 dcell">'+dlab+'</td>'+
-          '<td class="nodata" colspan="'+(ps.length+3)+'">这天还没有记录</td></tr>');
+          '<td class="nodata" colspan="'+(ps.length+1)+'">这天还没有记录</td></tr>');
         return;
       }
       list.forEach((pn,idx)=>{
@@ -3203,30 +3202,23 @@
         tCnt += c.n; tSc += c.sc;
         parts.push('<tr>'+
           (idx===0 ? '<td class="sticky1 dcell" rowspan="'+list.length+'">'+dlab+'</td>' : '')+
-          '<td class="sticky2 pcell">'+esc(pn)+'</td>'+cells+
-          '<td class="num">'+(c.n ? fmt(c.n) : "")+'</td>'+
-          '<td class="num score">'+(c.sc ? fmt(r2(c.sc)) : "")+'</td></tr>');
+          '<td class="sticky2 pcell">'+esc(pn)+'</td>'+cells+'</tr>');
       });
       grandCnt += tCnt; grandSc += tSc;
       if(set.length > 1 && dPersons > 1 && (tCnt || tSc)){
         parts.push('<tr class="daytotal"><td class="sticky1"></td><td class="sticky2">当天小计</td>'+
-          tProj.map(v=>'<td class="num proj">'+(v?fmt(v):"")+'</td>').join("")+
-          '<td class="num">'+fmt(tCnt)+'</td><td class="num score">'+fmt(r2(tSc))+'</td></tr>');
+          tProj.map(v=>'<td class="num proj">'+(v?fmt(v):"")+'</td>').join("")+'</tr>');
       }
     });
     $("#dayBody").innerHTML = parts.join("");
 
-    const footLabel = (set.length===1) ? "当日合计" : ("所选 "+set.length+" 天合计");
+    /* 表尾不再重复合计：所选几天的总分值/人次在表格上方的四格里已经是主数字 */
     if(!grandCnt && !grandSc){
-      $("#dayFoot").innerHTML = '<td class="empty" colspan="'+(ps.length+(withPerson?4:3))+'">'+(set.length?"这几天都还没有记录。":"还没选日期。")+'</td>';
+      $("#dayFoot").innerHTML = '<td class="empty" colspan="'+(ps.length+(withPerson?2:1))+'">'+(set.length?"这几天都还没有记录。":"还没选日期。")+'</td>';
       renderDayStats(set);
       return;
     }
-    $("#dayFoot").innerHTML = '<td class="sticky1">'+footLabel+'</td>'+
-      (withPerson?'<td class="sticky2">全科</td>':'')+
-      projTot.map(v=>'<td class="num proj">'+(v?fmt(v):"")+'</td>').join("")+
-      '<td class="num">'+fmt(grandCnt)+'</td>'+
-      '<td class="num score">'+fmt(r2(grandSc))+'</td>';
+    $("#dayFoot").innerHTML = "";
     renderDayStats(set);
   }
   /* 日汇总顶部四格：只看所选的那几天（跟着“全科 / 只看我”走），每格主数字 + 一行小注 */
