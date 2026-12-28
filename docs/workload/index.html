@@ -3455,17 +3455,17 @@
       '</tr>'
     ).join("") : '<tr><td class="empty" colspan="13">这一年还没有记录。</td></tr>';
 
-    let gh = '<th style="width:150px">分类</th><th style="width:78px">人数</th>';
-    Y.people.forEach(n=> gh += '<th>'+esc(n)+'</th>');
-    gh += '<th style="width:96px">合计分值</th><th style="width:82px">分值占比</th>';
+    /* 年分类汇总：只看「这个分类多少人次、多少分、占多少」，不再按人摊开 */
+    let gh = '<th style="width:40%;text-align:left;padding-left:12px">分类</th>'+
+      '<th style="width:18%">人次</th><th class="colscore" style="width:22%">合计分值</th>'+
+      '<th style="width:20%">分值占比</th>';
     $("#yrGrpHead").innerHTML = gh;
     $("#yrGrpBody").innerHTML = Y.groupRows.length ? Y.groupRows.map(g=>
       '<tr><td style="text-align:left;padding-left:12px">'+esc(g.group)+'</td>'+
-      '<td class="num">'+(g.peopleCnt?g.peopleCnt+' 人':'')+'</td>'+
-      g.byPerson.map(v=>'<td class="num">'+(v?fmt(v):"")+'</td>').join("")+
+      '<td class="num">'+(g.cnt?fmt(g.cnt):"")+'</td>'+
       '<td class="num score">'+(g.sc?fmt(g.sc):"")+'</td>'+
       '<td class="num">'+((Y.totSc && g.sc)?Math.round(g.sc/Y.totSc*1000)/10+"%":"")+'</td></tr>'
-    ).join("") : '<tr><td class="empty" colspan="'+(Y.people.length+4)+'">这一年还没有数据。</td></tr>';
+    ).join("") : '<tr><td class="empty" colspan="4">这一年还没有数据。</td></tr>';
 
     $("#yrProjHead").innerHTML = '<th style="width:42px">序号</th><th style="min-width:220px;text-align:left;padding-left:12px">项目</th><th style="width:110px">分类</th>'+
       '<th style="width:86px">单项分值</th><th style="width:90px">全年人次</th><th class="colscore" style="width:96px">全年分值</th><th style="width:88px">分值占比</th>';
@@ -3506,9 +3506,9 @@
     lines.push(["合计",""].concat(new Array(12).fill("")).concat([Y.totCnt, Y.totSc, ""]).join(","));
     lines.push("");
     lines.push(["年度分类汇总"].join(","));
-    lines.push(["分类"].concat(["人数"]).concat(Y.people).concat(["合计分值","合计人次","分值占比"]).join(","));
+    lines.push(["分类","人次","合计分值","分值占比"].join(","));
     Y.groupRows.forEach(g=>{
-      lines.push([g.group].concat([g.peopleCnt]).concat(g.byPerson).concat([g.sc, g.cnt, Y.totSc?Math.round(g.sc/Y.totSc*1000)/10+"%":""]).join(","));
+      lines.push([g.group, g.cnt, g.sc, Y.totSc?Math.round(g.sc/Y.totSc*1000)/10+"%":""].join(","));
     });
     lines.push("");
     lines.push(["年度项目汇总"].join(","));
