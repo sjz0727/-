@@ -289,13 +289,22 @@
   #monStats .stat b{font-size:24px;line-height:1.05;letter-spacing:.2px}
   #monStats .stat span{font-size:11.5px;color:var(--muted);white-space:nowrap}
   /* 每日录入：表格更舒展、输入框更大好点 */
-  #entryTable thead th{padding:10px 8px}
+  /* 表头单独做一层“表头感”：淡青渐变底 + 底下 2px 实线，项目名加粗、分值做成小胶囊，
+     跟下面白底、70px 高的录入行一眼就分得开 */
+  #entryTable thead th{padding:8px 6px;height:58px;vertical-align:middle;
+    background:linear-gradient(180deg,#e7f4f1,#f3faf8);
+    color:#12544d;font-size:14.5px;font-weight:800;letter-spacing:.2px;
+    border-bottom:2px solid #cbe0db}
+  #entryTable thead th .ptn{display:block;line-height:1.2}
+  #entryTable thead th .sc{display:block;width:fit-content;margin:5px auto 0;padding:0 7px;border-radius:999px;
+    background:#fff;border:1px solid #dbebe7;color:#6f8983;font-size:11px;font-weight:600;letter-spacing:0}
+  #entryTable thead th.blank{background:#f3faf8}
   #entryTable tbody td{height:70px}
   /* 日期 + 姓名 合起来当“一块身份牌”：日期列收窄、左对齐，中间不再留一条空 */
   #entryTable th.sticky1,#entryTable td.sticky1{width:64px;text-align:center;box-shadow:none}
   #entryTable th.sticky2,#entryTable td.sticky2{left:64px;width:88px;text-align:left;padding-left:12px}
-  #entryTable thead th.sticky2{text-align:left;padding-left:12px}
-  #entryTable thead th.sticky1,#entryTable thead th.sticky2{font-size:15.5px;letter-spacing:.3px}
+  #entryTable thead th.sticky2{text-align:left;padding-left:12px;font-size:16.5px;letter-spacing:0}
+  #entryTable thead th.sticky1{font-size:15.5px;letter-spacing:.3px}
   #entryTable td.sticky1 .dval{display:block;font-size:15.5px;font-weight:700;color:#0a4a45;line-height:1.15;letter-spacing:.2px}
   #entryTable td.sticky1 .dwd{display:block;font-size:12px;color:#9aa8b4;line-height:1.25;margin-top:3px}
   #entryTable tbody td.sticky2 .pname{font-weight:700;color:#0a3a37;font-size:16.5px}
@@ -326,6 +335,10 @@
   .es-row .es-b{flex:1 1 0;min-width:0;padding:12px 20px 11px}
   .es-row .es-b b{font-size:52px}
   .es-b u{font-size:12.5px;color:#4d746d;text-decoration:none;letter-spacing:.6px;font-weight:600}
+  /* 分值那张卡用浅蓝，跟日汇总的「分值」卡一个色，两页看起来是同一套 */
+  .es-b.s{background:#eef6fd;border-color:#d9e8f6}
+  .es-b.s b{color:#1c4f74}
+  .es-b.s u{color:#5b7f9c}
   .es-b.zero{background:#f4f7f8}
   .es-b.zero b{color:#d2dee3}
   .es-b.zero u{color:#aab7bf}
@@ -2300,9 +2313,10 @@
     }
 
     const ps = enabledProjects();
-    let h = '<th class="sticky1" style="width:72px">日期</th><th class="sticky2" style="width:88px">姓名</th>';
-    ps.forEach(p=> h += '<th title="'+esc(p.name)+" "+scoreOf(p)+'分">'+esc(p.name)+'<br><span style="font-weight:400;color:#7b8a99;font-size:11.5px">'+scoreOf(p)+'分</span></th>');
-    h += '<th style="width:42px"></th>';
+    let h = '<th class="sticky1">日期</th><th class="sticky2">姓名</th>';
+    ps.forEach(p=> h += '<th title="'+esc(p.name)+" "+scoreOf(p)+'分"><span class="ptn">'+esc(p.name)+'</span>'+
+      '<span class="sc">'+scoreOf(p)+'分</span></th>');
+    h += '<th class="blank"></th>';
     $("#entryHead").innerHTML = h;
 
     const people = personList();
@@ -2419,7 +2433,7 @@
       '</div>'+
       '<div class="es-row">'+
         '<span class="es-b'+(st.n?'':' zero')+'"><b>'+(st.n?fmt(st.n):'0')+'</b><u>人次</u></span>'+
-        '<span class="es-b'+(st.s?'':' zero')+'"><b>'+(st.s?fmt(st.s):'0')+'</b><u>分值</u></span>'+
+        '<span class="es-b s'+(st.s?'':' zero')+'"><b>'+(st.s?fmt(st.s):'0')+'</b><u>分值</u></span>'+
       '</div>';
   }
   /* 「最近 7 天」：以当前录入的那天为终点，往前 7 天，一天一根柱（柱＝当天人次，右侧排行＝项目分值） */
@@ -2469,16 +2483,23 @@
     if(bd) bd.textContent = filled ? (fmt(totS)+" 分 · "+fmt(totN)+" 人次") : "这 7 天还没有记录";
     const nt = $("#wkNote");
     if(nt) nt.textContent = adminAll ? "全科合计" : (meNow ? ("只算 "+meNow.name) : "");
-    /* 合计条上那句「比最近 7 天日均多 / 少多少人」用人次算，数据从上面这组数来，不重复算一遍 */
+    /* 合计条上那句「比前一天多 / 少多少人」用人次算，基准就是这天前面那一天，不再用 7 天日均 */
     const vs = $("#esVs");
     if(vs){
+      const prevDay = days[days.length - 2] || "";
+      const prevN = (prevDay && per[prevDay]) ? per[prevDay].n : 0;
       const curN = per[day] ? per[day].n : 0;
-      const avgN = filled ? Math.round(totN/filled*10)/10 : 0;
-      if(filled > 1 && avgN > 0 && curN > 0){
-        const dn = Math.round(curN - avgN);
-        vs.innerHTML = '最近 7 天日均 <b>'+fmt(avgN)+'</b> 人次 · '+
-          (dn > 0 ? '<i class="up">今天多 '+fmt(dn)+' 人次</i>'
-                  : (dn < 0 ? '<i class="dn">今天少 '+fmt(-dn)+' 人次</i>' : '<i>和日均持平</i>'));
+      const isToday = day === isoOf(new Date());
+      const who = isToday ? "今天" : "这天";
+      if(prevN > 0){
+        const dn = Math.round(curN - prevN);
+        vs.innerHTML = '前一天 <b>'+fmt(prevN)+'</b> 人次' +
+          (curN > 0
+            ? ' · '+(dn > 0 ? '<i class="up">'+who+'多 '+fmt(dn)+' 人次</i>'
+                    : (dn < 0 ? '<i class="dn">'+who+'少 '+fmt(-dn)+' 人次</i>' : '<i>和前一天持平</i>'))
+            : '');
+      }else if(curN > 0){
+        vs.innerHTML = '前一天没有记录';
       }else{
         vs.textContent = '';
       }
