@@ -314,12 +314,12 @@
   #wkBody .mb-col .bar{max-width:38px}
   #wkBody .mb-col .v{font-size:11.5px}
   #wkBody .mb-days span{max-width:104px;font-size:11.5px}
-  #wkBody .mb-chart{gap:12px;justify-content:flex-start;padding-left:2px}
-  #wkBody .mb-days{gap:12px;justify-content:flex-start;padding-left:2px}  #view-entry{display:flex;flex-direction:column;min-height:0}
+  #wkBody .mb-chart{gap:10px;justify-content:space-between;padding-left:0}
+  #wkBody .mb-days{gap:10px;justify-content:space-between;padding-left:0}  #view-entry{display:flex;flex-direction:column;min-height:0}
   #view-entry .card{display:flex;flex-direction:column}
   /* 图表卡（日 / 月 / 年汇总共用）：左边柱状图 + 右边横条排行，高度固定，不随内容乱跑 */
-  .chartbody{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:22px;align-items:stretch;padding:16px 18px 18px}
-  .chartbody .mb-top{height:236px}
+  .chartbody{display:grid;grid-template-columns:minmax(0,1fr) 272px;gap:18px;align-items:stretch;padding:16px 18px 18px}
+  .chartbody .mb-top{height:auto;min-height:236px;max-height:300px}
   .mb-top{display:flex;flex-direction:column;gap:3px;min-height:0;justify-content:center}
   /* 本月每天的分值柱：柱子高度跟着卡片长短伸缩，底下一条虚线基线 */
   .mb-wrap{flex:1 1 auto;min-height:120px;position:relative;display:flex;align-items:flex-end}
@@ -344,7 +344,7 @@
   .mb-days span.we{color:#c3ced6}
   .mb-days span.today{color:#8a5a00;font-weight:800;background:#fff7e8;border-color:#f3d39a}
   /* 右边：本月各项目人次排行（横条） */
-  .pb{display:flex;flex-direction:column;gap:9px;min-width:0;align-self:center;padding-right:16px}
+  .pb{display:flex;flex-direction:column;gap:9px;min-width:0;align-self:center;padding-right:8px}
   .pb-t{font-size:13px;font-weight:700;color:#5d6f7c}
   .pb-r{display:grid;grid-template-columns:92px minmax(0,1fr) 44px;align-items:center;gap:9px;font-size:14px;color:#3f5f5a}
   .pb-r .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -353,6 +353,11 @@
   .pb-r .vv{text-align:right;font-weight:800;font-size:15px;color:#0a4a45;font-variant-numeric:tabular-nums;letter-spacing:-.2px}
   .pb-r.zero .vv{color:#c3d2cf;font-weight:400}
   .pb-empty{font-size:12px;color:#9aa8b4;border:1px dashed #e3eef0;border-radius:10px;padding:14px;text-align:center}
+  /* 项目多（8 项以上）时右栏自动收紧行距与字号，避免比左侧柱图高出一大截 */
+  .pb.dense{gap:6px}
+  .pb.dense .pb-r{gap:7px;font-size:13.5px}
+  .pb.dense .pb-r .vv{font-size:14px}
+  .pb.dense .pb-r .tr{height:7px}
   @media (max-width:900px){
     #monStats{grid-template-columns:repeat(2,minmax(0,1fr))}
     #monStats .stat:nth-child(3){border-left:0}
@@ -368,7 +373,7 @@
     .es-chips{flex:1 1 100%;gap:6px;margin-top:2px}
     .es-pt{font-size:12px;padding:3px 10px}
     .chartbody{grid-template-columns:1fr;gap:14px}
-    .chartbody .mb-top{height:180px}
+    .chartbody .mb-top{height:auto;min-height:180px}
     .pb{display:none}
     .mb-chart{gap:3px}
   }
@@ -2490,7 +2495,7 @@
         (showAvg ? '<div class="gl avg" style="bottom:'+avgPct+'%"><span>'+esc(opt.avgLabel||"日均")+' '+fmt(avgV)+' 人次</span></div>' : '')+
         '<div class="mb-chart">'+bars+'</div>'+
       '</div><div class="mb-days">'+labs+'</div></div>'+
-      '<div class="pb"><div class="pb-t">'+esc(opt.sideTitle||"")+'</div>'+
+      '<div class="pb'+(side.length>7?' dense':'')+'"><div class="pb-t">'+esc(opt.sideTitle||"")+'</div>'+
         (side.length
           ? side.map(o=>'<div class="pb-r">'+
               '<span class="nm" title="'+esc(o.n)+'">'+esc(o.n)+'</span>'+
