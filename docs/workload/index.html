@@ -428,10 +428,11 @@
   .chartbody .mb-top.side .mb-col.zero .bar{background:#eff4f8}
   .chartbody .mb-top.side .mb-col .v{color:#5d7893}
   .chartbody .mb-top.side .gl.avg span{color:#2a6c9c}
-  /* 右栏的日期比左栏淡一档（内容一样，两栏对位）；今天那格不铺黄底，高亮只在左栏出现一次 */
+  /* 右栏的日期比左栏淡一档（内容一样，两栏对位）；今天/本月/本年那格跟左栏一样铺黄底 */
   .chartbody .mb-top.side .mb-days span{color:#c2ced9}
+  .chartbody .mb-top.side .mb-days .gh{visibility:hidden}
   .chartbody .mb-top.side .mb-days span.we{color:#d3dbe1}
-  .chartbody .mb-top.side .mb-days span.today{color:#8fa6b8;font-weight:700;background:transparent;border-color:transparent}
+  .chartbody .mb-top.side .mb-days span.today{color:#8a5a00;font-weight:800;background:#fff7e8;border-color:#f3d39a}
   .mb-top{display:flex;flex-direction:column;gap:3px;min-height:0;justify-content:center}
   /* 本月每天的分值柱：柱子高度跟着卡片长短伸缩，底下一条虚线基线 */
   .mb-wrap{flex:1 1 auto;min-height:120px;position:relative;display:flex;align-items:flex-end}
