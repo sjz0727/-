@@ -369,6 +369,9 @@
   .es-side{display:flex;align-items:center;gap:10px;white-space:nowrap}
   .es-side .es-filled{font-size:12px;color:#93a3ac}
   .es-side .es-filled b{font-weight:800;color:#5b7a75;font-variant-numeric:tabular-nums}
+  /* 「本月已填 X 天」：一行浅灰轻声提示，挂在「当天合计」标题右侧 */
+  .es-side .es-mdays{font-size:12.5px;color:#93a3ac;padding-left:2px}
+  .es-side .es-mdays b{font-weight:800;color:#2f6a62;font-variant-numeric:tabular-nums;margin:0 1px}
   .chip{display:inline-flex;align-items:center;gap:6px;background:#f2f8f6;border:1px solid #dcebe6;border-radius:999px;
     padding:4px 11px;font-size:12px;color:#0a4a45;white-space:nowrap}
   .chip b{font-weight:800;font-size:13px;color:var(--brand-d);font-variant-numeric:tabular-nums}
@@ -381,7 +384,12 @@
   #wkBody .mb-days span{max-width:104px;font-size:11.5px}
   #wkBody .mb-chart{gap:10px;justify-content:space-between;padding-left:0}
   #wkBody .mb-days{gap:10px;justify-content:space-between;padding-left:0}  #view-entry{display:flex;flex-direction:column;min-height:0}
-  #view-entry .card{display:flex;flex-direction:column}
+  /* 「当天合计」两张卡加高一截（原来贴着表格显得单薄），整块往下垫一点，底部留出呼吸位 */
+  #entrySum{display:flex;flex-direction:column}
+  #entrySum .es-row{align-items:stretch;margin-top:14px}
+  #entrySum .es-b{min-height:186px}
+  #entrySum .es-b b{font-size:60px}
+  #entrySum{padding-bottom:26px}
   /* 图表卡（日 / 月 / 年汇总共用）：左边柱状图 + 右边横条排行，高度固定，不随内容乱跑 */
   .chartbody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr);gap:20px;align-items:stretch;padding:16px 18px 18px}
   .chartbody .mb-top{height:auto;min-height:236px;max-height:300px}
@@ -2449,12 +2457,28 @@
   function renderEntrySummary(){
     const box = $("#entrySum"); if(!box) return;
     const st = entryDomStats();
+    /* 本月已填几天：按当前录入的月份，数这个人在该月有记录的天数（今天刚填还没保存的也算一天） */
+    const monDay = entryDayStr();
+    const ymNow = String(monDay).slice(0,7);
+    const adminAllNow = ALLM && !!isAdmin();
+    const meNow = me();
+    const dset = {};
+    state.records.forEach(r=>{
+      if(String(r.date).slice(0,7) !== ymNow) return;
+      if(!adminAllNow && (!meNow || r.person !== meNow.name)) return;
+      if(!recCount(r)) return;
+      dset[r.date] = 1;
+    });
+    if(st.n > 0 && !dset[monDay]) dset[monDay] = 1;
+    const nDays = Object.keys(dset).length;
+    const monLabel = Number(ymNow.slice(5,7)) + "月";
     box.innerHTML =
       '<div class="es-head">'+
         '<span class="es-k">当天合计</span>'+
         '<span class="es-side">'+
           (st.rows>1 ? '<span class="es-filled"><b>'+st.filled+'</b>/'+st.rows+' 人已填</span>' : '')+
           '<span class="es-vs" id="esVs"></span>'+
+          '<span class="es-mdays">'+monLabel+'已填 <b>'+nDays+'</b> 天</span>'+
         '</span>'+
       '</div>'+
       '<div class="es-row">'+
