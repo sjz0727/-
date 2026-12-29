@@ -301,28 +301,12 @@
   /* 月 / 年汇总表去掉「序号」列后，姓名列要贴到最左边，冻结列才不会错位 */
   #monthTable th.sticky2,#monthTable td.sticky2,
   #yearTable th.sticky2,#yearTable td.sticky2{left:0}
-  /* 年汇总表：月份当行首、项目当列（跟日汇总同一套读法） */
+  /* 年汇总表：人员当行首、项目当列（跟月汇总同一套读法，只是把「一个月」换成「一整年」） */
   #yearTable tbody td{height:56px}
-  /* 没记录的月份压成薄行，只留「M月」和一句极淡的提示，不占版面 */
+  /* 这一年没记录的人压成薄行，只留姓名和一句极淡的提示，不占版面 */
   #yearTable tr.mempty td{height:34px}
   #yearTable tr.mempty td.ymon,#yearTable tr.mempty td.sticky2{color:#9aa8b4;font-weight:600}
   #yearTable td.ymon{white-space:nowrap;color:#0a3a37;font-weight:700;font-size:13.5px}
-  /* 「按人看」每人一行的人名格里挂一个「每月▾」的小开关，点开就把这个人摊成 12 个月 */
-  #yearTable td.sticky2.m{padding:6px 8px}
-  #yearTable td.sticky2.m .pn{display:block;font-weight:700;color:#0a3a37;font-size:14px;line-height:1.3;white-space:nowrap}
-  #yearTable .xbtn{margin-top:3px;display:inline-block;border:1px solid #cfe3dd;background:#f4fbf8;color:#12695f;
-    font-size:11px;font-weight:700;padding:1px 6px;border-radius:6px;cursor:pointer;line-height:1.5;font-family:inherit}
-  #yearTable .xbtn:hover{background:#e8f6f1;border-color:#a9cec6}
-  #yearTable .xbtn.on{background:#0d6e6e;border-color:#0d6e6e;color:#fff}
-  #yearTable .xbtn::after{content:"";display:inline-block;width:0;height:0;margin-left:4px;vertical-align:1px;
-    border-left:3.5px solid transparent;border-right:3.5px solid transparent;border-top:4px solid currentColor}
-  #yearTable .xbtn.on::after{border-top:0;border-bottom:4px solid currentColor;vertical-align:-1px}
-  /* 展开出来的月份子行：比主行矮一档、底色回到白，月份号前面挂一个小折角，一眼看出隶属上面那个人 */
-  #yearTable tr.subrow td{height:42px;background:#fff}
-  #yearTable tr.subrow td.submon{color:#7b8a99;font-weight:600;font-size:12.5px;padding-left:20px}
-  #yearTable tr.subrow td.submon::before{content:"└";color:#c3d6d2;margin-right:5px;font-weight:400}
-  #yearTable tr.subrow td.num{color:#3d5a60}
-  #yearTable tr.prow.open td{background:#eef8f4}
   #yearTable td.nodata,#yearTable td.empty{background:#fff;color:#98a7b4;font-size:12.5px;
     text-align:center;letter-spacing:.3px}
   /* 「本月 / 本年」快捷回位按钮：淡青底，一眼看出是“跳回当下”而不是普通工具按钮 */
@@ -835,16 +819,12 @@
   <section id="view-year" hidden>
     <div class="card">
       <div class="card-h">
-        <h2 id="yrTitle">年汇总（按月·按项目）</h2>
+        <h2 id="yrTitle">年汇总（按人·按项目）</h2>
         <span class="badge" id="yearBadge"></span>
         <div class="grow"></div>
         <div class="toolbar">
           <select id="yrYear" class="ymsel" title="年份"></select>
           <button class="btn btn-cur" id="yrNow" title="回到本年">本年</button>
-          <div class="dayscope" id="yrMode" title="表格的读法">
-            <button data-mode="month" class="on">按月看</button>
-            <button data-mode="person">按人看</button>
-          </div>
           <div class="dayscope" id="yrScope">
             <button data-scope="mine" class="on">只看我</button>
             <button data-scope="all">全科</button>
@@ -3314,12 +3294,6 @@
     });
   }
   function dayScope(){ return uiScope("dayScope"); }
-  /* 年表的两种读法：按月看（月份 × 项目）/ 按人看（人员 × 项目），默认按月 */
-  function yrMode(){ return state.ui.yrMode === "person" ? "person" : "month"; }
-  function applyYrMode(){
-    const m = yrMode();
-    $$("#yrMode button").forEach(b=> b.classList.toggle("on", b.dataset.mode === m));
-  }
   function renderDay(){
     const now = new Date();
     const todayStr = isoOf(now);
@@ -3540,10 +3514,6 @@
     const mScore = people.map(()=> new Array(12).fill(0));
     const mCnt = people.map(()=> new Array(12).fill(0));
     const perProj = people.map(()=> ps.map(()=>0));
-    /* 月份 × 项目 的人次矩阵：年表按「每个月一行、每个项目一列」来排，跟日/月汇总同一种读法 */
-    const mPerProj = new Array(12).fill(0).map(()=> ps.map(()=>0));
-    /* 人 × 月 × 项目：按人看展开某人之后，那一层「这个人每个月各项目多少人（次）」 */
-    const pMProj = people.map(()=> new Array(12).fill(0).map(()=> ps.map(()=>0)));
     const daySet = people.map(()=> ({}));
     recs.forEach(r=>{
       const pi = people.indexOf(r.person); if(pi < 0) return;
@@ -3551,7 +3521,7 @@
       let sc = 0, cn = 0;
       ps.forEach((p,j)=>{
         const v = Number((r.counts||{})[p.id])||0;
-        if(v){ cn += v; sc += v*scoreOf(p); perProj[pi][j] += v; mPerProj[mi][j] += v; pMProj[pi][mi][j] += v; }
+        if(v){ cn += v; sc += v*scoreOf(p); perProj[pi][j] += v; }
       });
       if(cn > 0) daySet[pi][r.date] = 1;
       mScore[pi][mi] += Math.round(sc*100)/100;
@@ -3561,8 +3531,7 @@
       const cnt = perProj[i].reduce((a,b)=>a+b,0);
       const sc = Math.round(ps.reduce((s,p,j)=> s + perProj[i][j]*scoreOf(p), 0)*100)/100;
       return {person, idx:i+1, mScore:mScore[i].map(v=>Math.round(v*100)/100),
-              mCnt:mCnt[i], cnt, sc, days:Object.keys(daySet[i]).length, perProj:perProj[i],
-              mPerProj:pMProj[i]};
+              mCnt:mCnt[i], cnt, sc, days:Object.keys(daySet[i]).length, perProj:perProj[i]};
     });
     const groups = [];
     ps.forEach(p=>{ const g = groupOf(p); if(groups.indexOf(g)<0) groups.push(g); });
@@ -3588,7 +3557,7 @@
     rows.forEach(r=> r.mScore.forEach((v,i)=> monTotal[i] += v));
     const activeMonths = monTotal.filter(v=> v>0).length;
     return {y, ps, people, rows, groupRows, projRows, totCnt, totSc, activeDays, activeMonths,
-            activePeople: rows.filter(r=>r.cnt>0).length, mPerProj};
+            activePeople: rows.filter(r=>r.cnt>0).length};
   }
   function renderYear(){
     const Y = buildYear();
@@ -3612,12 +3581,8 @@
         '</div>'+
       '</div>';
 
-    /* 同一张表两种读法：
-       「按月看」= 每个月一行 + 每个项目一列（看这一年每个月的各项目人次）
-       「按人看」= 每个人一行 + 每个项目一列（看全科每个人全年干了多少），表样跟月汇总一致 */
-    const MODE = yrMode();
-    applyYrMode();
-    $("#yrTitle").textContent = "年汇总" + (MODE === "person" ? "（按人·按项目）" : "（按月·按项目）");
+    /* 年表只有一种读法：每个人一行 + 每个项目一列，格内是这个人这一年这个项目的人次，
+       表样跟月汇总保持一致，只是把「一个月」换成「一整年」；不再按月份铺表 */
     const projHead = (first, w, cls)=> {
       let h = '<th class="'+cls+'" style="width:'+w+'px">'+first+'</th>';
       Y.ps.forEach(p=> h += '<th title="'+esc(p.name)+'（'+scoreOf(p)+' 分/人次）">'+
@@ -3626,57 +3591,19 @@
       return h;
     };
 
-    if(MODE === "person"){
-      $("#yrHead").innerHTML = projHead("人员", 120, "sticky2 m");
-      if(!Y.ps.length){
-        $("#yrBody").innerHTML = '<tr><td class="empty" colspan="1">设置里还没有可用的治疗项目。</td></tr>';
-      } else if(!Y.rows.length){
-        $("#yrBody").innerHTML = '<tr><td class="empty" colspan="'+(Y.ps.length+1)+'">设置里还没有人员名单。</td></tr>';
-      } else {
-        const OPEN = (state.ui.yrOpen && typeof state.ui.yrOpen === "object") ? state.ui.yrOpen : {};
-        $("#yrBody").innerHTML = Y.rows.map(r=>{
-          const tot = r.perProj.reduce((a,b)=>a+b,0);
-          if(!tot) return '<tr class="mempty"><td class="sticky2 m">'+esc(r.person)+'</td>'+
-            '<td class="nodata" colspan="'+Y.ps.length+'">没有记录</td></tr>';
-          /* 单人范围默认把这个人摊开；全科默认收起，想看谁按月点谁 */
-          const open = Object.prototype.hasOwnProperty.call(OPEN, r.person) ? !!OPEN[r.person] : (Y.rows.length === 1);
-          let h = '<tr class="prow'+(open?' open':'')+'">'+
-            '<td class="sticky2 m"><span class="pn">'+esc(r.person)+'</span>'+
-              '<button class="xbtn'+(open?' on':'')+'" data-person="'+esc(r.person)+'" title="看这个人每个月的各项目人次">'+
-              (open?'收起':'每月')+'</button></td>'+
-            r.perProj.map(v=>'<td class="num">'+(v?fmt(v):"")+'</td>').join("")+'</tr>';
-          if(open){
-            /* 只摊有记录的月份：空月份不占行，月份号跳过去一眼也看得出来，不铺一屏「没有记录」 */
-            for(let m=1;m<=12;m++){
-              const arr = (r.mPerProj && r.mPerProj[m-1]) || [];
-              const t = arr.reduce((a,b)=>a+b,0);
-              if(!t) continue;
-              h += '<tr class="subrow"><td class="sticky2 submon">'+m+'月</td>'+
-                arr.map(v=>'<td class="num">'+(v?fmt(v):"")+'</td>').join("")+'</tr>';
-            }
-          }
-          return h;
-        }).join("");
-      }
+    $("#yrHead").innerHTML = projHead("人员", 120, "sticky2 m");
+    if(!Y.ps.length){
+      $("#yrBody").innerHTML = '<tr><td class="empty" colspan="1">设置里还没有可用的治疗项目。</td></tr>';
+    } else if(!Y.rows.length){
+      $("#yrBody").innerHTML = '<tr><td class="empty" colspan="'+(Y.ps.length+1)+'">设置里还没有人员名单。</td></tr>';
     } else {
-      $("#yrHead").innerHTML = projHead("月份", 112, "sticky1");
-      if(!Y.ps.length){
-        $("#yrBody").innerHTML = '<tr><td class="empty" colspan="1">设置里还没有可用的治疗项目。</td></tr>';
-      } else {
-        const mrows = [];
-        for(let m=1;m<=12;m++){
-          const arr = Y.mPerProj[m-1] || [];
-          const tot = arr.reduce((a,b)=>a+b,0);
-          if(!tot){
-            mrows.push('<tr class="mempty"><td class="sticky1 ymon">'+m+'月</td>'+
-              '<td class="nodata" colspan="'+Y.ps.length+'">没有记录</td></tr>');
-            continue;
-          }
-          const cells = Y.ps.map((p,j)=>'<td class="num">'+(arr[j]?fmt(arr[j]):"")+'</td>').join("");
-          mrows.push('<tr><td class="sticky1 ymon">'+m+'月</td>'+cells+'</tr>');
-        }
-        $("#yrBody").innerHTML = mrows.join("");
-      }
+      $("#yrBody").innerHTML = Y.rows.map(r=>{
+        const tot = r.perProj.reduce((a,b)=>a+b,0);
+        if(!tot) return '<tr class="mempty"><td class="sticky2 m">'+esc(r.person)+'</td>'+
+          '<td class="nodata" colspan="'+Y.ps.length+'">没有记录</td></tr>';
+        return '<tr><td class="sticky2 m">'+esc(r.person)+'</td>'+
+          r.perProj.map(v=>'<td class="num">'+(v?fmt(v):"")+'</td>').join("")+'</tr>';
+      }).join("");
     }
 
     /* 年分类汇总：只看「这个分类多少人次、多少分、占多少」，不再按人摊开 */
@@ -3707,22 +3634,6 @@
     if(!ONLINE) saveLocal();
     renderYear();
   }));
-  $$("#yrMode button").forEach(b=> b.addEventListener("click", function(){
-    state.ui.yrMode = b.dataset.mode;
-    if(!ONLINE) saveLocal();
-    renderYear();
-  }));
-  /* 「按人看」里点某人的「每月▾」，把这个人摊成 12 个月（人×月×项目三层） */
-  $("#yrBody").addEventListener("click", function(e){
-    const b = e.target.closest(".xbtn"); if(!b) return;
-    const who = b.dataset.person || "";
-    /* 以按钮当前形态为准判断开合：单人范围默认是摊开的，不能只看记忆值 */
-    const nowOpen = b.classList.contains("on");
-    if(!state.ui.yrOpen || typeof state.ui.yrOpen !== "object") state.ui.yrOpen = {};
-    state.ui.yrOpen[who] = !nowOpen;
-    if(!ONLINE) saveLocal();
-    renderYear();
-  });
   $("#yrYear").addEventListener("change", function(){ state.ui.yr = Number(this.value); if(!ONLINE) saveLocal(); renderYear(); });
   /* 「本年」：一键把年份拉回当下 */
   $("#yrNow").addEventListener("click", function(){
@@ -3739,21 +3650,12 @@
     lines.push(["门诊工作量年度汇总","统计年份",Y.y+"年","统计范围",scName].join(","));
     lines.push(["导出时间",tsFull(Date.now())].join(","));
     lines.push("");
-    /* 跟页面上的年表同一张、同一个读法：按月看是「月份 × 各项目」，按人看是「人员 × 各项目」 */
-    if(yrMode() === "person"){
-      lines.push([Y.y+"年 各人各项目人次（全年）"].join(","));
-      lines.push(["人员"].concat(Y.ps.map(p=>p.name)).join(","));
-      Y.rows.forEach(r=>{
-        lines.push([r.person].concat(r.perProj.map(v=> v ? v : "")).join(","));
-      });
-    } else {
-      lines.push([Y.y+"年 各月各项目人次"].join(","));
-      lines.push(["月份"].concat(Y.ps.map(p=>p.name)).join(","));
-      for(let m=1;m<=12;m++){
-        const arr = Y.mPerProj[m-1] || [];
-        lines.push([m+"月"].concat(arr.map(v=> v ? v : "")).join(","));
-      }
-    }
+    /* 跟页面上的年表同一张：人员 × 各项目，格内是这个人这一年这个项目的人次 */
+    lines.push([Y.y+"年 各人各项目人次（全年）"].join(","));
+    lines.push(["人员"].concat(Y.ps.map(p=>p.name)).join(","));
+    Y.rows.forEach(r=>{
+      lines.push([r.person].concat(r.perProj.map(v=> v ? v : "")).join(","));
+    });
     lines.push("");
     lines.push(["年度分类汇总"].join(","));
     lines.push(["分类","人次","合计分值","分值占比"].join(","));
