@@ -400,8 +400,8 @@
     transition:background .25s ease,color .25s ease,box-shadow .25s ease}
   .slimcard .sk-d.on{background:linear-gradient(180deg,#2bb6a0,#0e7468);color:#fff;
     box-shadow:0 1px 2px rgba(11,98,90,.22)}
-  .slimcard .sk-d.now{box-shadow:inset 0 0 0 1.5px #7fc9bd}
-  .slimcard .sk-d.now.on{box-shadow:inset 0 0 0 1.5px #084d46,0 1px 2px rgba(11,98,90,.22)}
+  .slimcard .sk-d.now{box-shadow:inset 0 0 0 2px #0b625a;background:#e4f2ee;color:#0b625a;font-weight:800}
+  .slimcard .sk-d.now.on{box-shadow:inset 0 0 0 2px rgba(255,255,255,.88),0 1px 2px rgba(11,98,90,.22);font-weight:800}
   .slimcard .mdays-line{flex:0 0 auto;display:flex;align-items:baseline;gap:5px;white-space:nowrap;
     font-size:13px;font-weight:600;color:#6f8b93}
   .slimcard .mdays-line b{font-size:38px;line-height:.9;font-weight:800;color:#0a5c53;
@@ -2467,27 +2467,30 @@
         '</div>'+
       '</div>';
   }
-  /* 表下「当天合计」与「今日小结」：都从表格当前的值算，输入数字时实时跟着变 */
-  function entryDomStats(){
-    const pmap = {}; scoringProjects().forEach(p=>{ pmap[p.id] = p; });
-    const trs = $$('#entryBody tr[data-id]');
+  /* 表下「当天合计」：只算已保存的记录，还没点「保存」的输入不计入 */
+  function entrySavedStats(){
+    const day = entryDayStr();
+    const adminAll = ALLM && !!isAdmin();
+    const meNow = me();
     let n=0, s=0, filled=0; const byName = {};
-    trs.forEach(tr=>{
-      let rn=0, rs=0;
-      tr.querySelectorAll("input.qty").forEach(i=>{
-        const v = Number(i.value)||0; if(!v) return;
-        const p = pmap[i.dataset.pid]; if(!p) return;
-        rn += v; rs += v*scoreOf(p); byName[p.name] = (byName[p.name]||0)+v;
+    state.records.forEach(r=>{
+      if(String(r.date) !== day) return;
+      if(!adminAll && (!meNow || r.person !== meNow.name)) return;
+      const c = recCount(r); if(!c) return;
+      n += c; s += recScore(r); filled++;
+      scoringProjects().forEach(p=>{
+        const v = Number((r.counts||{})[p.id])||0; if(!v) return;
+        byName[p.name] = (byName[p.name]||0) + v;
       });
-      n += rn; s += rs; if(rn>0) filled++;
     });
-    return {n:n, s:Math.round(s*100)/100, filled:filled, rows:trs.length, byName:byName};
+    const trs = $$('#entryBody tr[data-id]');
+    return {n:n, s:Math.round(s*100)/100, filled:filled, rows:Math.max(trs.length, filled), byName:byName};
   }
   /* 表下的「当天合计」：人次 / 分值 两个浅绿底大数字块是视觉重心，后面接「比最近 7 天日均」与项目小胶囊 */
   function renderEntrySummary(){
     const box = $("#entrySum"); if(!box) return;
-    const st = entryDomStats();
-    /* 本月已填几天：按当前录入的月份，数这个人在该月有记录的天数（今天刚填还没保存的也算一天） */
+    const st = entrySavedStats();
+    /* 本月已填几天：按当前录入的月份，数这个人在该月**已保存**记录的天数（没保存的输入不算） */
     const monDay = entryDayStr();
     const ymNow = String(monDay).slice(0,7);
     const adminAllNow = ALLM && !!isAdmin();
@@ -2499,7 +2502,6 @@
       if(!recCount(r)) return;
       dset[r.date] = 1;
     });
-    if(st.n > 0 && !dset[monDay]) dset[monDay] = 1;
     const nDays = Object.keys(dset).length;
     const monLabel = Number(ymNow.slice(5,7)) + "月";
     box.innerHTML =
@@ -2545,7 +2547,7 @@
       const ds = String(r.date);
       if(days.indexOf(ds) < 0) return;
       if(!adminAll && (!meNow || r.person !== meNow.name)) return;
-      const c = (draft[r.id] || r).counts || {};
+      const c = r.counts || {};
       let n=0, s=0;
       scoringProjects().forEach(p=>{
         const v = Number(c[p.id])||0; if(!v) return;
