@@ -428,8 +428,9 @@
   .chartbody .mb-top.side .mb-col.zero .bar{background:#eff4f8}
   .chartbody .mb-top.side .mb-col .v{color:#5d7893}
   .chartbody .mb-top.side .gl.avg span{color:#2a6c9c}
-  /* 右栏的日期只作对位，比左栏淡一档，避免 7 个日期重复两遍抢视线 */
-  .chartbody .mb-top.side .mb-days span{color:#c2ced9;font-size:10px}
+  /* 右栏的日期只作对位，比左栏淡一档；「周几」留着占行高但看不见，两栏柱底才齐平 */
+  .chartbody .mb-top.side .mb-days span{color:#c2ced9}
+  .chartbody .mb-top.side .mb-days .gh{visibility:hidden}
   .chartbody .mb-top.side .mb-days span.we{color:#d3dbe1}
   .chartbody .mb-top.side .mb-days span.today{color:#8fa6b8;font-weight:700;background:transparent;border-color:transparent}
   .mb-top{display:flex;flex-direction:column;gap:3px;min-height:0;justify-content:center}
@@ -2668,14 +2669,14 @@
         title:dayLabel(ds)+" "+wd+"："+(o.n>0?(fmt(o.n)+" 人次 / "+fmt(sv)+" 分"):"没记录")};
     });
     totS = Math.round(totS*100)/100;
-    /* 左栏柱＝每天人次，右栏柱＝每天分值（同一条日期轴，鼠标停上去也能看到两个数）；右栏不再重复标星期 */
+    /* 左栏柱＝每天人次，右栏柱＝每天分值（同一条日期轴，鼠标停上去也能看到两个数）；右栏的「周几」占位但不显示，好让两栏柱子从同一条基线起步 */
     const scoreCols = days.map(ds=>{
       const o = per[ds] || {n:0, s:0};
       const sv = Math.round(o.s*100)/100;
       const wd = wdOf(ds);
       const d0 = new Date(ds+"T00:00:00").getDay();
       return {label:Number(ds.slice(5,7))+"/"+Number(ds.slice(8,10)),
-        labelHtml:Number(ds.slice(5,7))+"/"+Number(ds.slice(8,10)),
+        labelHtml:Number(ds.slice(5,7))+"/"+Number(ds.slice(8,10))+'<br><span class="gh">'+esc(wd)+'</span>',
         v:sv, now:(ds===day), we:(d0===0||d0===6),
         title:dayLabel(ds)+" "+wd+"："+(o.n>0?(fmt(o.n)+" 人次 / "+fmt(sv)+" 分"):"没记录")};
     });
