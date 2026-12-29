@@ -418,7 +418,20 @@
   .chartbody.noside .mb-col{max-width:76px}
   .chartbody.noside .mb-col .bar{max-width:48px}
   .chartbody.noside .mb-days span{max-width:76px}
-  .chartbody .mb-top{height:auto;min-height:236px;max-height:300px}
+  .chartbody .mb-top{height:auto;min-height:236px;max-height:300px;position:relative}
+  /* 左右两栏的角标：左「人次」右「分值」，放在各自柱组右上角 */
+  .mb-cap{position:absolute;top:-1px;right:2px;font-size:11px;font-weight:800;letter-spacing:1px;color:#a9bac6;background:transparent;pointer-events:none}
+  /* 右栏（分值）柱：蓝色系，跟左栏人次的青绿区分开 */
+  .chartbody .mb-top.side .mb-col .bar{background:linear-gradient(180deg,#c7dff2,#82b3d6)}
+  .chartbody .mb-top.side .mb-col.we .bar{background:linear-gradient(180deg,#d5e7f5,#a6c8df)}
+  .chartbody .mb-top.side .mb-col.now .bar{background:linear-gradient(180deg,#6ba9d6,#2a6c9c)}
+  .chartbody .mb-top.side .mb-col.zero .bar{background:#eff4f8}
+  .chartbody .mb-top.side .mb-col .v{color:#5d7893}
+  .chartbody .mb-top.side .gl.avg span{color:#2a6c9c}
+  /* 右栏的日期只作对位，比左栏淡一档，避免 7 个日期重复两遍抢视线 */
+  .chartbody .mb-top.side .mb-days span{color:#c2ced9;font-size:10px}
+  .chartbody .mb-top.side .mb-days span.we{color:#d3dbe1}
+  .chartbody .mb-top.side .mb-days span.today{color:#8fa6b8;font-weight:700;background:transparent;border-color:transparent}
   .mb-top{display:flex;flex-direction:column;gap:3px;min-height:0;justify-content:center}
   /* 本月每天的分值柱：柱子高度跟着卡片长短伸缩，底下一条虚线基线 */
   .mb-wrap{flex:1 1 auto;min-height:120px;position:relative;display:flex;align-items:flex-end}
@@ -493,6 +506,8 @@
     .dk-t{font-size:16px}
     .dk-card b{font-size:40px}
     .pb{display:none}
+    /* 窄屏只留左栏人次柱，右栏分值柱堆在下面反而重复 */
+    .chartbody .mb-top.side{display:none}
     .mb-chart{gap:3px}
   }
 
@@ -2625,7 +2640,7 @@
       d.setDate(d.getDate()-i);
       days.push(isoOf(d));
     }
-    const per = {}, byProjS = {};
+    const per = {};
     state.records.forEach(r=>{
       const ds = String(r.date);
       if(days.indexOf(ds) < 0) return;
@@ -2635,7 +2650,6 @@
       scoringProjects().forEach(p=>{
         const v = Number(c[p.id])||0; if(!v) return;
         n += v; s += v*scoreOf(p);
-        byProjS[p.name] = (byProjS[p.name]||0) + v*scoreOf(p);
       });
       if(!n) return;
       const o = per[ds] || (per[ds] = {n:0, s:0});
@@ -2654,8 +2668,18 @@
         title:dayLabel(ds)+" "+wd+"："+(o.n>0?(fmt(o.n)+" 人次 / "+fmt(sv)+" 分"):"没记录")};
     });
     totS = Math.round(totS*100)/100;
-    drawChartPanel(body, {cols:cols, avgLabel:"日均", side:byProjS,
-      sideTitle:"这 7 天各项目分值", empty:"这 7 天还没有记录"});
+    /* 左栏柱＝每天人次，右栏柱＝每天分值（同一条日期轴，鼠标停上去也能看到两个数）；右栏不再重复标星期 */
+    const scoreCols = days.map(ds=>{
+      const o = per[ds] || {n:0, s:0};
+      const sv = Math.round(o.s*100)/100;
+      const wd = wdOf(ds);
+      const d0 = new Date(ds+"T00:00:00").getDay();
+      return {label:Number(ds.slice(5,7))+"/"+Number(ds.slice(8,10)),
+        labelHtml:Number(ds.slice(5,7))+"/"+Number(ds.slice(8,10)),
+        v:sv, now:(ds===day), we:(d0===0||d0===6),
+        title:dayLabel(ds)+" "+wd+"："+(o.n>0?(fmt(o.n)+" 人次 / "+fmt(sv)+" 分"):"没记录")};
+    });
+    drawChartPanel(body, {cols:cols, avgLabel:"日均", sideCols:scoreCols, cap:"人次", sideCap:"分值"});
     const ttl = $("#wkTitle");
     if(ttl) ttl.textContent = (day === today) ? "最近 7 天"
       : ("截至 "+Number(day.slice(5,7))+"/"+Number(day.slice(8,10))+" 的 7 天");
@@ -2699,13 +2723,39 @@
     /* 卡上没有右侧排行时（noSide），不占右半栏，柱状图直接铺满整卡 */
     const noSide = !!opt.noSide;
     bodyEl.classList.toggle("noside", noSide);
+    /* 右栏也可以是一组柱（左人次、右分值）：同一条日期轴，各按自己的最大值比例画 */
+    const sc = opt.sideCols || null;
+    let second = "";
+    if(sc && sc.length){
+      let m2 = 1, t2 = 0, f2 = 0;
+      sc.forEach(c=>{ if(c.v > m2) m2 = c.v; if(c.v > 0){ t2 += c.v; f2++; } });
+      const a2 = f2 ? Math.round(t2/f2*10)/10 : 0;
+      const a2p = f2 ? Math.min(82, Math.max(2, Math.round(84*t2/f2/m2))) : 0;
+      const s2 = opt.forceAvg ? (f2 > 0) : (f2 > 1 && a2 < m2*0.95);
+      let b2 = "", l2 = "";
+      sc.forEach(c=>{
+        const h = c.v>0 ? Math.max(4, Math.round(84*c.v/m2)) : 1.6;
+        const cls = "mb-col"+(c.v>0?"":" zero")+(c.now?" now":"")+(c.fut?" fut":"")+(c.we?" we":"");
+        b2 += '<div class="'+cls+'" title="'+esc(c.title||c.label)+'">'+
+          '<div class="v'+(c.v>0?"":" hide")+'" style="bottom:calc('+h+'% + 5px)">'+(c.v>0?fmt(c.v):"")+'</div>'+
+          '<i class="bar" style="height:'+h+'%"></i></div>';
+        l2 += '<span class="'+(c.now?"today":"")+(c.we?" we":"")+'">'+(c.labelHtml||esc(c.label))+'</span>';
+      });
+      second = '<div class="mb-top side"><div class="mb-wrap">'+
+          '<div class="gl mid"></div><div class="gl base"></div>'+
+          (s2 ? '<div class="gl avg" style="bottom:'+a2p+'%"><span>'+esc(opt.sideAvgLabel||opt.avgLabel||"日均")+' '+fmt(a2)+' 分</span></div>' : '')+
+          '<div class="mb-chart">'+b2+'</div>'+
+        '</div><div class="mb-days">'+l2+'</div>'+
+        (opt.sideCap ? '<div class="mb-cap">'+esc(opt.sideCap)+'</div>' : '')+
+      '</div>';
+    }
     bodyEl.innerHTML =
       '<div class="mb-top"><div class="mb-wrap">'+
         '<div class="gl mid"></div><div class="gl base"></div>'+
         (showAvg ? '<div class="gl avg" style="bottom:'+avgPct+'%"><span>'+esc(opt.avgLabel||"日均")+' '+fmt(avgV)+' 人次</span></div>' : '')+
         '<div class="mb-chart">'+bars+'</div>'+
-      '</div><div class="mb-days">'+labs+'</div></div>'+
-      (noSide ? '' :
+      '</div><div class="mb-days">'+labs+'</div>'+(opt.cap?'<div class="mb-cap">'+esc(opt.cap)+'</div>':'')+'</div>'+
+      (second ? second : (noSide ? '' :
       '<div class="pb'+(side.length>7?' dense':'')+'"><div class="pb-t">'+esc(opt.sideTitle||"")+'</div>'+
         (side.length
           ? side.map(o=>'<div class="pb-r">'+
@@ -2713,7 +2763,7 @@
               '<span class="tr"><i style="width:'+Math.max(4, Math.round(100*o.v/top))+'%"></i></span>'+
               '<span class="vv">'+fmt(o.v)+'</span></div>').join("")
           : '<div class="pb-empty">'+esc(opt.empty||"还没有记录")+'</div>')+
-      '</div>');
+      '</div>'));
     /* 中线、基线、日均线只画到最后一根柱子，别拖到右侧空白里去 */
     fitGuides(bodyEl);
   }
