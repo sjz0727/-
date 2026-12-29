@@ -413,6 +413,11 @@
   .slimcard .mdays-line b.zero{color:#c9d8d4}
   /* 图表卡（日 / 月 / 年汇总共用）：左边柱状图 + 右边横条排行，高度固定，不随内容乱跑 */
   .chartbody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr);gap:20px;align-items:stretch;padding:16px 18px 18px}
+  /* 图上没有右侧排行时（noSide）：不预留右半栏，柱状图铺满整卡，每根柱放宽一点 */
+  .chartbody.noside{grid-template-columns:1fr}
+  .chartbody.noside .mb-col{max-width:76px}
+  .chartbody.noside .mb-col .bar{max-width:48px}
+  .chartbody.noside .mb-days span{max-width:76px}
   .chartbody .mb-top{height:auto;min-height:236px;max-height:300px}
   .mb-top{display:flex;flex-direction:column;gap:3px;min-height:0;justify-content:center}
   /* 本月每天的分值柱：柱子高度跟着卡片长短伸缩，底下一条虚线基线 */
@@ -2691,12 +2696,16 @@
     const showAvg = opt.forceAvg ? (filled > 0) : (filled > 1 && avgV < maxS*0.95);
     const side = Object.keys(opt.side||{}).map(k=>({n:k, v:opt.side[k]})).sort((a,b)=> b.v-a.v);
     const top = side.length ? side[0].v : 0;
+    /* 卡上没有右侧排行时（noSide），不占右半栏，柱状图直接铺满整卡 */
+    const noSide = !!opt.noSide;
+    bodyEl.classList.toggle("noside", noSide);
     bodyEl.innerHTML =
       '<div class="mb-top"><div class="mb-wrap">'+
         '<div class="gl mid"></div><div class="gl base"></div>'+
         (showAvg ? '<div class="gl avg" style="bottom:'+avgPct+'%"><span>'+esc(opt.avgLabel||"日均")+' '+fmt(avgV)+' 人次</span></div>' : '')+
         '<div class="mb-chart">'+bars+'</div>'+
       '</div><div class="mb-days">'+labs+'</div></div>'+
+      (noSide ? '' :
       '<div class="pb'+(side.length>7?' dense':'')+'"><div class="pb-t">'+esc(opt.sideTitle||"")+'</div>'+
         (side.length
           ? side.map(o=>'<div class="pb-r">'+
@@ -2704,7 +2713,7 @@
               '<span class="tr"><i style="width:'+Math.max(4, Math.round(100*o.v/top))+'%"></i></span>'+
               '<span class="vv">'+fmt(o.v)+'</span></div>').join("")
           : '<div class="pb-empty">'+esc(opt.empty||"还没有记录")+'</div>')+
-      '</div>';
+      '</div>');
     /* 中线、基线、日均线只画到最后一根柱子，别拖到右侧空白里去 */
     fitGuides(bodyEl);
   }
@@ -2819,8 +2828,6 @@
       if(!n) return;
       per[mi] += s; cnt[mi] += n;
     });
-    const byProjS = {};
-    Y.projRows.forEach(p=>{ if(p.sc) byProjS[p.name] = p.sc; });
     const cols = [];
     for(let i=0;i<12;i++){
       const sv = Math.round(per[i]*100)/100;
@@ -2845,8 +2852,8 @@
     if(nt) nt.textContent = (scope==="mine" && u) ? ("只算 "+u.name) : "全科合计";
     const h2 = $("#monChartTitle");
     if(h2) h2.textContent = (Y.y===thisY ? "本年" : (Y.y+"年"))+"每月人次与分值";
-    drawChartPanel(bodyEl, {cols:cols, avgLabel:"月均", forceAvg:true, side:byProjS,
-      sideTitle:Y.y+"年各项目分值", empty:"这一年还没有记录"});
+    drawChartPanel(bodyEl, {cols:cols, avgLabel:"月均", forceAvg:true, noSide:true,
+      empty:"这一年还没有记录"});
   }
   /* 年汇总的图：一年一条横条，左边年份、中间条、右边人次和分值。
      历年本来就是"一年两个数"，条数少，横向铺开才不空；也不跟「本年每月」那张竖柱卡撞形态。 */
