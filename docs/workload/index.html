@@ -302,10 +302,18 @@
   #monthTable th.sticky2,#monthTable td.sticky2,
   #yearTable th.sticky2,#yearTable td.sticky2{left:0}
   /* 年汇总每个月一格：上面人次、下面分值，两行叠着放 */
-  #yearTable td.mcell{line-height:1.15;padding-top:6px;padding-bottom:6px}
-  #yearTable td.mcell b{font-weight:800;font-size:13.5px;color:var(--ink);font-variant-numeric:tabular-nums}
-  #yearTable td.mcell i{display:block;font-style:normal;font-size:10.5px;color:var(--muted);
-    margin-bottom:2px;font-variant-numeric:tabular-nums}
+  #yearTable td.mcell{line-height:1;padding-top:8px;padding-bottom:8px}
+  #yearTable tbody td{height:64px}
+  /* 月份格里两行：上面人次放进一枚淡青小胶囊、下面分值裸排深青大字，
+     不再每格重复写「人次」两个字，靠底色和字号区分两层 */
+  #yearTable td.mcell i{display:flex;justify-content:center;font-style:normal;margin-bottom:5px}
+  #yearTable td.mcell i em{display:inline-block;min-width:36px;padding:2px 7px 3px;border-radius:8px;
+    background:#eef7f4;box-shadow:inset 0 0 0 1px #dbeae5;
+    font-style:normal;font-size:12.5px;font-weight:800;color:#2f625d;font-variant-numeric:tabular-nums}
+  /* 分值行：比人次再大一档，用全站「分值=深青」的同一套颜色 */
+  #yearTable td.mcell b{font-weight:900;font-size:17px;color:#08494a;font-variant-numeric:tabular-nums}
+  /* 年表下面一行极淡的读法说明，跟数据行明确拉开档次 */
+  .mcell-tip{padding:2px 18px 9px;font-size:11px;color:#95a3ae;text-align:right;letter-spacing:.2px}
   /* 「本月 / 本年」快捷回位按钮：淡青底，一眼看出是“跳回当下”而不是普通工具按钮 */
   .btn.btn-cur{background:#e9f6f1;border-color:#bfdcd4;color:#12544d;font-weight:700}
   .btn.btn-cur:hover{background:#ddf0ea;border-color:#a9d3c9}
@@ -837,6 +845,7 @@
           <tbody id="yrBody"></tbody>
         </table>
       </div>
+      <div class="mcell-tip">每月格内：上面是当月人次，下面是当月分值</div>
     </div>
 
     <div class="card">
@@ -3588,7 +3597,7 @@
       r.mScore.map((v,i)=>{
         const c = r.mCnt[i]||0;
         if(!v && !c) return '<td class="num mcell"></td>';
-        return '<td class="num mcell"><i>'+fmt(c)+' 人次</i><b>'+fmt(v)+'</b></td>';
+        return '<td class="num mcell"><i><em>'+fmt(c)+'</em></i><b>'+fmt(v)+'</b></td>';
       }).join("")+
       '</tr>'
     ).join("") : '<tr><td class="empty" colspan="13">这一年还没有记录。</td></tr>';
