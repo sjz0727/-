@@ -381,13 +381,16 @@
   #wkBody .mb-days span{max-width:104px;font-size:11.5px}
   #wkBody .mb-chart{gap:10px;justify-content:space-between;padding-left:0}
   #wkBody .mb-days{gap:10px;justify-content:space-between;padding-left:0}  #view-entry{display:flex;flex-direction:column;min-height:0}
-  /* 「当天合计」两张卡定高 150px（数字 55px），「X月已填 N 天」挪到整块底下的脚注行 */
-  #entrySum{display:flex;flex-direction:column;padding-bottom:18px}
+  /* 「当天合计」两张卡定高 150px（数字 55px）；「X月已填 N 天」单独做成下面一张小卡 */
+  #entrySum{display:flex;flex-direction:column;padding-bottom:16px}
   #entrySum .es-row{align-items:stretch;margin-top:12px}
   #entrySum .es-b{min-height:150px}
   #entrySum .es-b b{font-size:55px}
-  .es-foot{margin-top:14px;font-size:12.5px;color:#93a3ac;display:flex;align-items:center;gap:6px}
-  .es-foot b{font-weight:800;color:#2f6a62;font-variant-numeric:tabular-nums;margin:0 1px}
+  .slimcard{margin-top:14px}
+  .slimcard .card-h{padding:13px 20px}
+  .slimcard .card-h h2{font-size:16px}
+  .mdays-line{font-size:13px;color:#7b8f99;white-space:nowrap}
+  .mdays-line b{font-size:19px;font-weight:800;color:#0a5c53;font-variant-numeric:tabular-nums;margin:0 3px}
   /* 图表卡（日 / 月 / 年汇总共用）：左边柱状图 + 右边横条排行，高度固定，不随内容乱跑 */
   .chartbody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr);gap:20px;align-items:stretch;padding:16px 18px 18px}
   .chartbody .mb-top{height:auto;min-height:236px;max-height:300px}
@@ -674,6 +677,14 @@
       </div>
       <div class="esum" id="entrySum"></div>
       <div class="tip small" id="entryTip" hidden></div>
+    </div>
+    <div class="card slimcard">
+      <div class="card-h">
+        <h2>本月填报</h2>
+        <span class="badge" id="mdaysBadge">12月</span>
+        <div class="grow"></div>
+        <span class="mdays-line" id="mdaysLine">已填 <b id="mdaysN">0</b> 天</span>
+      </div>
     </div>
   </section>
 
@@ -2481,8 +2492,10 @@
       '<div class="es-row">'+
         '<span class="es-b'+(st.n?'':' zero')+'"><b>'+(st.n?fmt(st.n):'0')+'</b><u>人次</u></span>'+
         '<span class="es-b s'+(st.s?'':' zero')+'"><b>'+(st.s?fmt(st.s):'0')+'</b><u>分值</u></span>'+
-      '</div>'+
-      '<div class="es-foot">'+monLabel+'已填 <b>'+nDays+'</b> 天</div>';
+      '</div>';
+    /* 本月填报：单独一张小卡，显示这个月已经填了几天 */
+    const nb = $("#mdaysN"); if(nb) nb.textContent = nDays;
+    const bg = $("#mdaysBadge"); if(bg) bg.textContent = ymNow.slice(0,4)+"年"+monLabel;
   }
   /* 「比前一天多/少多少人」：以当前录入的那天为终点，往前取 7 天里的人次做基准（柱状图已搬到日汇总） */
   function renderEntryWeek(){
@@ -3016,9 +3029,9 @@
       /* 有没保存的输入时给两条路：放弃这些输入直接切回，或者先留着继续改，不再只弹一个「知道了」卡住 */
       if(draftCount()){
         const giveUp = await askConfirm({
-          title: "有改动还没保存",
-          text: "这些输入还没点「保存」，切回「只看我」就会丢掉。要放弃它们切回去吗？",
-          okText: "放弃改动，切回",
+          title: "还有数字没保存",
+          text: "切回「只看我」后，这些刚填的数字会丢掉，不会记到任何人名下。",
+          okText: "丢掉并切回",
           cancelText: "先留着",
           danger: true
         });
