@@ -669,16 +669,6 @@
       <div class="esum" id="entrySum"></div>
       <div class="tip small" id="entryTip" hidden></div>
     </div>
-
-    <div class="card chartcard" id="entryWeekCard">
-      <div class="card-h">
-        <h2 class="h2mid">最近 7 天</h2>
-        <span class="badge" id="wkBadge"></span>
-        <div class="grow"></div>
-        <span class="muted" id="wkNote"></span>
-      </div>
-      <div class="chartbody" id="wkBody"></div>
-    </div>
   </section>
 
   <!-- ===== 视图：月汇总 ===== -->
@@ -715,14 +705,15 @@
       </div>
     </div>
 
-    <div class="card chartcard" id="monChartCard">
+    <!-- 本月每日：从日汇总挪到月汇总（跟着选中的年月走） -->
+    <div class="card chartcard" id="dayChartCard">
       <div class="card-h">
-        <h2>本年每月人次与分值</h2>
-        <span class="badge" id="monChartBadge"></span>
+        <h2 id="dayChartTitle">本月每日人次与分值</h2>
+        <span class="badge" id="dayChartBadge"></span>
         <div class="grow"></div>
-        <span class="muted" id="monChartNote"></span>
+        <span class="muted" id="dayChartNote"></span>
       </div>
-      <div class="chartbody" id="monChartBody"></div>
+      <div class="chartbody" id="dayChartBody"></div>
     </div>
   </section>
 
@@ -769,14 +760,15 @@
       </div>
     </div>
 
-    <div class="card chartcard" id="dayChartCard">
+    <!-- 最近 7 天：从每日录入挪到日汇总（跟着正在看的这一天走） -->
+    <div class="card chartcard" id="wkCard">
       <div class="card-h">
-        <h2>本月每日人次与分值</h2>
-        <span class="badge" id="dayChartBadge"></span>
+        <h2 class="h2mid" id="wkTitle">最近 7 天</h2>
+        <span class="badge" id="wkBadge"></span>
         <div class="grow"></div>
-        <span class="muted" id="dayChartNote"></span>
+        <span class="muted" id="wkNote"></span>
       </div>
-      <div class="chartbody" id="dayChartBody"></div>
+      <div class="chartbody" id="wkBody"></div>
     </div>
   </section>
 
@@ -825,6 +817,17 @@
           <tbody id="yrProjBody"></tbody>
         </table>
       </div>
+    </div>
+
+    <!-- 本年每月：从月汇总挪到年汇总（跟着选中的年份走） -->
+    <div class="card chartcard" id="monChartCard">
+      <div class="card-h">
+        <h2 id="monChartTitle">本年每月人次与分值</h2>
+        <span class="badge" id="monChartBadge"></span>
+        <div class="grow"></div>
+        <span class="muted" id="monChartNote"></span>
+      </div>
+      <div class="chartbody" id="monChartBody"></div>
     </div>
 
     <div class="card chartcard" id="yrChartCard">
@@ -2459,9 +2462,8 @@
         '<span class="es-b s'+(st.s?'':' zero')+'"><b>'+(st.s?fmt(st.s):'0')+'</b><u>分值</u></span>'+
       '</div>';
   }
-  /* 「最近 7 天」：以当前录入的那天为终点，往前 7 天，一天一根柱（柱＝当天人次，右侧排行＝项目分值） */
+  /* 「比前一天多/少多少人」：以当前录入的那天为终点，往前取 7 天里的人次做基准（柱状图已搬到日汇总） */
   function renderEntryWeek(){
-    const body = $("#wkBody"); if(!body) return;
     const day = entryDayStr();
     const adminAll = ALLM && !!isAdmin();
     const meNow = me();
@@ -2488,36 +2490,11 @@
       o.n += n; o.s += s;
     });
     let totN = 0, totS = 0, filled = 0;
-    const cols = days.map(ds=>{
+    days.forEach(ds=>{
       const o = per[ds] || {n:0, s:0};
-      const sv = Math.round(o.s*100)/100;
-      totN += o.n; totS += sv; if(o.n > 0 || sv > 0) filled++;
-      const wd = wdOf(ds);
-      const d0 = new Date(ds+"T00:00:00").getDay();
-      return {label:Number(ds.slice(5,7))+"/"+Number(ds.slice(8,10)),
-        labelHtml:Number(ds.slice(5,7))+"/"+Number(ds.slice(8,10))+'<br>'+esc(wd),
-        v:o.n, now:(ds===day), we:(d0===0||d0===6),
-        title:dayLabel(ds)+" "+wd+"："+(o.n>0?(fmt(o.n)+" 人次 / "+fmt(sv)+" 分"):"没记录")};
+      totN += o.n; totS += o.s; if(o.n > 0 || o.s > 0) filled++;
     });
-    totS = Math.round(totS*100)/100;
-    drawChartPanel(body, {cols:cols, avgLabel:"日均", side:byProjS,
-      sideTitle:"这 7 天各项目分值", empty:"这 7 天还没有记录"});
-    const bd = $("#wkBadge");
-    if(bd){
-      /* 只报日均：窗口内 7 天里有记录的那几天平均下来是多少（跟散点/柱子的口径一致，不再与汇总页整月合计撞数） */
-      if(filled){
-        const aN = Math.round(totN/filled*10)/10;
-        const aS = Math.round(totS/filled*10)/10;
-        bd.textContent = "日均 "+fmt(aN)+" 人次 · "+fmt(aS)+" 分";
-        bd.title = "按这 7 天里有记录的天数 "+filled+" 天平均（共 "+fmt(totN)+" 人次 / "+fmt(totS)+" 分），"+
-          (adminAll?"全科":"只算 "+((meNow&&meNow.name)||"我"));
-      }else{
-        bd.textContent = "这 7 天还没有记录";
-        bd.title = "";
-      }
-    }
-    const nt = $("#wkNote");
-    if(nt) nt.textContent = adminAll ? "全科合计" : (meNow ? ("只算 "+meNow.name) : "");
+    /* 这张 7 天柱状图已经搬到日汇总页，这里只负责合计条上那句「比前一天多/少多少人」 */
     /* 合计条上那句「比前一天多 / 少多少人」用人次算，基准就是这天前面那一天，不再用 7 天日均 */
     const vs = $("#esVs");
     if(vs){
@@ -2539,6 +2516,68 @@
         vs.textContent = '';
       }
     }
+  }
+  /* 日汇总底下的「最近 7 天」：终点是正在看的那一天，范围跟日汇总的只看我/全科一致 */
+  function renderDayWeek(){
+    const body = $("#wkBody"); if(!body) return;
+    const today = isoOf(new Date());
+    const day = (state.ui.daySet && state.ui.daySet[0]) || today;
+    const scope = dayScope();
+    const meNow = me();
+    const days = [];
+    for(let i=6;i>=0;i--){
+      const d = new Date(day+"T00:00:00");
+      d.setDate(d.getDate()-i);
+      days.push(isoOf(d));
+    }
+    const per = {}, byProjS = {};
+    state.records.forEach(r=>{
+      const ds = String(r.date);
+      if(days.indexOf(ds) < 0) return;
+      if(scope === "mine" && (!meNow || r.person !== meNow.name)) return;
+      const c = r.counts || {};
+      let n=0, s=0;
+      scoringProjects().forEach(p=>{
+        const v = Number(c[p.id])||0; if(!v) return;
+        n += v; s += v*scoreOf(p);
+        byProjS[p.name] = (byProjS[p.name]||0) + v*scoreOf(p);
+      });
+      if(!n) return;
+      const o = per[ds] || (per[ds] = {n:0, s:0});
+      o.n += n; o.s += s;
+    });
+    let totN = 0, totS = 0, filled = 0;
+    const cols = days.map(ds=>{
+      const o = per[ds] || {n:0, s:0};
+      const sv = Math.round(o.s*100)/100;
+      totN += o.n; totS += sv; if(o.n > 0) filled++;
+      const wd = wdOf(ds);
+      const d0 = new Date(ds+"T00:00:00").getDay();
+      return {label:Number(ds.slice(5,7))+"/"+Number(ds.slice(8,10)),
+        labelHtml:Number(ds.slice(5,7))+"/"+Number(ds.slice(8,10))+'<br>'+esc(wd),
+        v:o.n, now:(ds===day), we:(d0===0||d0===6),
+        title:dayLabel(ds)+" "+wd+"："+(o.n>0?(fmt(o.n)+" 人次 / "+fmt(sv)+" 分"):"没记录")};
+    });
+    totS = Math.round(totS*100)/100;
+    drawChartPanel(body, {cols:cols, avgLabel:"日均", side:byProjS,
+      sideTitle:"这 7 天各项目分值", empty:"这 7 天还没有记录"});
+    const ttl = $("#wkTitle");
+    if(ttl) ttl.textContent = (day === today) ? "最近 7 天"
+      : ("截至 "+Number(day.slice(5,7))+"/"+Number(day.slice(8,10))+" 的 7 天");
+    const bd = $("#wkBadge");
+    if(bd){
+      if(filled){
+        bd.style.display = "";
+        bd.textContent = "日均 "+fmt(Math.round(totN/filled*10)/10)+" 人次 · "+fmt(Math.round(totS/filled*10)/10)+" 分";
+        bd.title = "按这 7 天里有记录的天数 "+filled+" 天平均（共 "+fmt(totN)+" 人次 / "+fmt(totS)+" 分），"+
+          ((scope==="mine" && meNow) ? ("只算 "+meNow.name) : "全科合计");
+      }else{
+        bd.textContent = "这 7 天还没有记录";
+        bd.title = "";
+      }
+    }
+    const nt = $("#wkNote");
+    if(nt) nt.textContent = (scope==="mine" && meNow) ? ("只算 "+meNow.name) : "全科合计";
   }
   /* ---------- 汇总页通用图表卡：左边柱状图（柱＝人次，含日均虚线），右边横条排行（分值） ---------- */
   /* opt: {cols:[{label,labelHtml,v,now,fut,we,title}], avgLabel, side:{项目名:分值}, sideTitle, empty} */
@@ -2623,13 +2662,14 @@
     });
     return {per:per, byProj:byProj, byProjS:byProjS};
   }
-  /* 日汇总的图：日历所在月份，每天一根柱 */
+  /* 月汇总页的图：选中的那个月，每天一根柱（从日汇总整段搬过来） */
   function renderDayChart(){
     const bodyEl = $("#dayChartBody"); if(!bodyEl) return;
-    const ym = state.ui.calYm || isoOf(new Date()).slice(0,7);
-    const y = Number(ym.slice(0,4)), m = Number(ym.slice(5,7));
+    const M = buildMonth();
+    const ym = M.y+"-"+String(M.m).padStart(2,"0");
+    const y = M.y, m = M.m;
     if(!(y>2000 && m>=1 && m<=12)) return;
-    const scope = dayScope();
+    const scope = uiScope("monScope");
     const dim = new Date(y, m, 0).getDate();
     const today = isoOf(new Date());
     const A = monthAgg(ym, scope);
@@ -2658,18 +2698,26 @@
     }
     const nt = $("#dayChartNote");
     if(nt) nt.textContent = (scope==="mine" && me()) ? ("只算 "+me().name) : "全科合计";
+    const h2 = $("#dayChartTitle");
+    if(h2){
+      const now = new Date();
+      const isCur = (y===now.getFullYear() && m===(now.getMonth()+1));
+      h2.textContent = (isCur ? "本月" : (y+"年"+(m<10?"0":"")+m+"月"))+"每日人次与分值";
+    }
     drawChartPanel(bodyEl, {cols:cols, avgLabel:"日均", side:A.byProjS,
       sideTitle:"这个月各项目分值", empty:"这个月还没有记录"});
   }
-  /* 月汇总的图：这一年 12 个月一根柱（选中的那个月加深），右边是选中月的项目排行 */
+  /* 年汇总页的图：选中的这一年 12 个月一根柱（当前月加深），右边是这一年各项目分值 */
   function renderMonthChart(){
     const bodyEl = $("#monChartBody"); if(!bodyEl) return;
-    const M = buildMonth();
-    const scope = uiScope("monScope");
+    const Y = buildYear();
+    const scope = uiScope("yrScope");
     const u = me();
+    const nowD = new Date();
+    const thisY = nowD.getFullYear(), thisM = nowD.getMonth()+1;
     const per = new Array(12).fill(0), cnt = new Array(12).fill(0);
     state.records.forEach(r=>{
-      if(!inYear(r.date, M.y)) return;
+      if(!inYear(r.date, Y.y)) return;
       if(scope === "mine" && (!u || r.person !== u.name)) return;
       const mi = Number(String(r.date).slice(5,7)) - 1;
       if(mi < 0 || mi > 11) return;
@@ -2682,15 +2730,12 @@
       per[mi] += s; cnt[mi] += n;
     });
     const byProjS = {};
-    M.recs.forEach(r=> scoringProjects().forEach(p=>{
-      const v = Number((r.counts||{})[p.id])||0; if(!v) return;
-      byProjS[p.name] = (byProjS[p.name]||0) + v*scoreOf(p);
-    }));
+    Y.projRows.forEach(p=>{ if(p.sc) byProjS[p.name] = p.sc; });
     const cols = [];
     for(let i=0;i<12;i++){
       const sv = Math.round(per[i]*100)/100;
-      cols.push({label:(i+1)+"月", v:cnt[i], now:((i+1)===M.m),
-        title:M.y+"年"+(i+1)+"月："+(sv>0?(fmt(cnt[i])+" 人次 / "+fmt(sv)+" 分"):"没记录")});
+      cols.push({label:(i+1)+"月", v:cnt[i], now:(Y.y===thisY && (i+1)===thisM),
+        title:Y.y+"年"+(i+1)+"月："+(sv>0?(fmt(cnt[i])+" 人次 / "+fmt(sv)+" 分"):"没记录")});
     }
     /* 标题右侧只报月均：有记录的月份数做分母，跟图里那条「月均」虚线同一个口径 */
     let fMon = 0, totN = 0, totS = 0;
@@ -2700,7 +2745,7 @@
       if(fMon){
         bd.style.display = "";
         bd.textContent = "月均 "+fmt(Math.round(totN/fMon*10)/10)+" 人次 · "+fmt(Math.round(totS/fMon*10)/10)+" 分";
-        bd.title = "今年有记录的 "+fMon+" 个月平均（共 "+fmt(totN)+" 人次 / "+fmt(Math.round(totS*100)/100)+" 分），"+
+        bd.title = "这一年有记录的 "+fMon+" 个月平均（共 "+fmt(totN)+" 人次 / "+fmt(Math.round(totS*100)/100)+" 分），"+
           ((scope==="mine" && u) ? ("只算 "+u.name) : "全科合计");
       }else{
         bd.textContent = ""; bd.title = ""; bd.style.display = "none";
@@ -2708,8 +2753,10 @@
     }
     const nt = $("#monChartNote");
     if(nt) nt.textContent = (scope==="mine" && u) ? ("只算 "+u.name) : "全科合计";
+    const h2 = $("#monChartTitle");
+    if(h2) h2.textContent = (Y.y===thisY ? "本年" : (Y.y+"年"))+"每月人次与分值";
     drawChartPanel(bodyEl, {cols:cols, avgLabel:"月均", forceAvg:true, side:byProjS,
-      sideTitle:M.y+"年"+M.m+"月各项目分值", empty:"这个月还没有记录"});
+      sideTitle:Y.y+"年各项目分值", empty:"这一年还没有记录"});
   }
   /* 年汇总的图：历年一根柱（最多 12 根），右边是这一年的项目排行 */
   function renderYearChart(){
@@ -3024,7 +3071,7 @@
     sel.innerHTML = '<option value="__all__">全部人员</option>' + M.people.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join("");
     if(keep && Array.from(sel.options).some(o=>o.value===keep)) sel.value = keep;
     renderMonthStats(M);
-    renderMonthChart();
+    renderDayChart();
   }
   $$("#monScope button").forEach(b=> b.addEventListener("click", function(){
     state.ui.monScope = b.dataset.scope;
@@ -3117,8 +3164,7 @@
     $("#calGrid").innerHTML = html;
     $("#calTitle").textContent = yy+"年"+mm+"月";
     state.ui.calYm = ym;
-    /* 日历翻到哪个月，下面的走势图就跟到哪个月 */
-    if(typeof renderDayChart === "function") renderDayChart();
+    /* 本月每日走势图已经搬到月汇总页，月历翻动不再联动图表 */
   }
   function toggleDay(ds){
     if(String(ds) > isoOf(new Date())) return;      /* 未来日期不可选 */
@@ -3288,6 +3334,7 @@
        “这天没有记录”也只在每行里说一次，表尾不再补一句同样的话 */
     $("#dayFoot").innerHTML = "";
     renderDayStats(set);
+    renderDayWeek();
   }
   /* 日汇总顶部小结：一块「当日小结 / 多日小结」，下面两块竖排数字卡（人次、分值）等分铺满，
      不放表格线，数字是唯一主角；选多天时标题自动变成「多日小结」 */
@@ -3475,6 +3522,7 @@
       '<td class="num">'+(p.cnt?fmt(p.cnt):"")+'</td><td class="num score">'+(p.sc?fmt(p.sc):"")+'</td>'+
       '<td class="num">'+((Y.totSc && p.sc)?Math.round(p.sc/Y.totSc*1000)/10+"%":"")+'</td></tr>'
     ).join("") : '<tr><td class="empty" colspan="7">这一年还没有数据。</td></tr>';
+    renderMonthChart();
     renderYearChart();
   }
   $$("#yrScope button").forEach(b=> b.addEventListener("click", function(){
