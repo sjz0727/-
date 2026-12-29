@@ -436,6 +436,8 @@
   .mb-days{display:flex;justify-content:center;gap:5px;padding-top:4px}
   .mb-days span{flex:1 1 0;min-width:0;max-width:64px;text-align:center;font-size:10.5px;color:#9aa8b4;line-height:1.6;border-radius:5px;border:1px solid transparent}
   .mb-days span.we{color:#c3ced6}
+  .mb-days span em{display:block;font-style:normal;font-size:10px;font-weight:600;color:#a9b8c1;letter-spacing:0;margin-top:1px}
+  .mb-days span.today em{color:#b08432}
   .mb-days span.today{color:#8a5a00;font-weight:800;background:#fff7e8;border-color:#f3d39a}
   /* 右边：本月各项目人次排行（横条） */
   .pb{display:flex;flex-direction:column;gap:9px;min-width:0;align-self:center;padding-right:6px}
@@ -452,6 +454,18 @@
   .pb.dense .pb-r{gap:7px;font-size:13.5px}
   .pb.dense .pb-r .vv{font-size:14px}
   .pb.dense .pb-r .tr{height:7px}
+  /* 历年：一年一条横条（年份 / 条 / 人次 / 分值）。只有一两年时也不会显得空 */
+  .yhist{display:flex;flex-direction:column;justify-content:center;gap:14px;min-height:118px;padding:2px 2px 4px}
+  .yhist .yh{display:grid;grid-template-columns:66px minmax(0,1fr) 96px 96px;align-items:center;gap:16px}
+  .yhist .yh b{font-size:14.5px;font-weight:800;color:#5d6f7c;font-variant-numeric:tabular-nums}
+  .yhist .yh.now b{color:#0a4a45}
+  .yhist .yh .bt{height:14px;border-radius:99px;background:#eef4f4;overflow:hidden}
+  .yhist .yh .bt i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#9ad6c8,#2f9d8c)}
+  .yhist .yh.now .bt i{background:linear-gradient(90deg,#6fbdab,#0a6259)}
+  .yhist .yh .n,.yhist .yh .s{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .yhist .yh .n{font-size:17px;font-weight:800;color:#0a4a45}
+  .yhist .yh .s{font-size:15px;font-weight:700;color:#4c6b74}
+  .yhist .yh .n u,.yhist .yh .s u{font-style:normal;text-decoration:none;font-size:11.5px;font-weight:600;color:#8fa3af;margin-left:3px}
   @media (max-width:900px){
     .esum{padding:10px 14px 11px}
     .es-head{gap:8px}
@@ -2834,7 +2848,8 @@
     drawChartPanel(bodyEl, {cols:cols, avgLabel:"月均", forceAvg:true, side:byProjS,
       sideTitle:Y.y+"年各项目分值", empty:"这一年还没有记录"});
   }
-  /* 年汇总的图：历年一根柱（最多 12 根），右边是这一年的项目排行 */
+  /* 年汇总的图：一年一条横条，左边年份、中间条、右边人次和分值。
+     历年本来就是"一年两个数"，条数少，横向铺开才不空；也不跟「本年每月」那张竖柱卡撞形态。 */
   function renderYearChart(){
     const bodyEl = $("#yrChartBody"); if(!bodyEl) return;
     const Y = buildYear();
@@ -2855,18 +2870,25 @@
     });
     const years = Object.keys(per).map(Number).sort((a,b)=> a-b);
     if(!years.length) years.push(Y.y);
-    const cols = years.slice(-12).map(y=>{
+    const list = years.slice(-12).map(y=>{
       const o = per[y] || {n:0, s:0};
-      const sv = Math.round(o.s*100)/100;
-      return {label:String(y), v:o.n, now:(y===Y.y),
-        title:y+"年："+(o.n>0?(fmt(o.n)+" 人次 / "+fmt(sv)+" 分"):"没记录")};
+      return {y:y, n:o.n, s:Math.round(o.s*100)/100};
     });
-    const byProjS = {};
-    Y.projRows.forEach(p=>{ if(p.sc) byProjS[p.name] = p.sc; });
     const nt = $("#yrChartNote");
     if(nt) nt.textContent = (scope==="mine" && u) ? ("只算 "+u.name) : "全科合计";
-    drawChartPanel(bodyEl, {cols:cols, avgLabel:"年均", side:byProjS,
-      sideTitle:Y.y+"年各项目分值", empty:"这一年还没有记录"});
+    bodyEl.style.gridTemplateColumns = "1fr";
+    if(!list.some(o=>o.n > 0)){
+      bodyEl.innerHTML = '<div class="pb-empty">还没有记录</div>';
+      return;
+    }
+    const maxN = Math.max.apply(null, list.map(o=>o.n).concat([1]));
+    bodyEl.innerHTML = '<div class="yhist">'+list.map(o=>
+      '<div class="yh'+(o.y===Y.y?' now':'')+'" title="'+o.y+'年：'+(o.n?fmt(o.n):"0")+' 人次 / '+fmt(o.s)+' 分">'+
+        '<b>'+o.y+'</b>'+
+        '<span class="bt"><i style="width:'+Math.max(6, Math.round(100*o.n/maxN))+'%"></i></span>'+
+        '<span class="n">'+(o.n?fmt(o.n):"0")+'<u>人次</u></span>'+
+        '<span class="s">'+fmt(o.s)+'<u>分</u></span>'+
+      '</div>').join("")+'</div>';
   }
   function findRec(tr){ return state.records.find(r=>r.id===tr.dataset.id); }
   function pushRecord(rec){ if(ONLINE) sync.send("PUT","api/record",rec); else saveLocal(); }
