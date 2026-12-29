@@ -393,15 +393,16 @@
   .slimcard .sk-t{display:flex;align-items:center;gap:9px;font-size:16px;font-weight:800;color:var(--brand-d);letter-spacing:.2px;white-space:nowrap}
   .slimcard .sk-t::before{content:"";width:4px;height:17px;border-radius:3px;background:linear-gradient(180deg,#18a08d,#0b4f4f);flex:0 0 auto}
   .slimcard .sk-m{padding-left:13px;font-size:12.5px;font-weight:600;color:#8ba0a6;letter-spacing:.2px;white-space:nowrap}
-  .slimcard .sk-days{flex:1 1 auto;min-width:80px;display:flex;gap:4px}
-  .slimcard .sk-d{flex:1 1 0;min-width:0;height:28px;border-radius:7px;background:#eaf4f1;
+  .slimcard .sk-days{flex:1 1 auto;min-width:80px;display:flex;gap:4px;padding-bottom:7px}
+  .slimcard .sk-d{position:relative;flex:1 1 0;min-width:0;height:28px;border-radius:7px;background:#eaf4f1;
     display:flex;align-items:center;justify-content:center;
     font-size:11px;font-weight:700;color:#a2b6ba;font-variant-numeric:tabular-nums;
-    transition:background .25s ease,color .25s ease,box-shadow .25s ease}
+    transition:background .25s ease,color .25s ease}
   .slimcard .sk-d.on{background:linear-gradient(180deg,#2bb6a0,#0e7468);color:#fff;
     box-shadow:0 1px 2px rgba(11,98,90,.22)}
-  .slimcard .sk-d.now{box-shadow:inset 0 0 0 2px #0b625a;background:#e4f2ee;color:#0b625a;font-weight:800}
-  .slimcard .sk-d.now.on{box-shadow:inset 0 0 0 2px rgba(255,255,255,.88),0 1px 2px rgba(11,98,90,.22);font-weight:800}
+  /* 今天只用格子底下一条小横杠标出来，格子的底色/字色保持和别的天完全一致 */
+  .slimcard .sk-d.now::after{content:"";position:absolute;left:27%;right:27%;bottom:-6px;height:3px;
+    border-radius:2px;background:#0b625a}
   .slimcard .mdays-line{flex:0 0 auto;display:flex;align-items:baseline;gap:5px;white-space:nowrap;
     font-size:13px;font-weight:600;color:#6f8b93}
   .slimcard .mdays-line b{font-size:38px;line-height:.9;font-weight:800;color:#0a5c53;
@@ -459,8 +460,9 @@
     .es-day{font-size:14px}
     .slimcard{padding:11px 15px 10px 13px;gap:12px}
     .slimcard .sk-t{font-size:14px}
-    .slimcard .sk-days{gap:2px}
+    .slimcard .sk-days{gap:2px;padding-bottom:5px}
     .slimcard .sk-d{height:15px;border-radius:3px;font-size:0}
+    .slimcard .sk-d.now::after{bottom:-4px;height:2px}
     .slimcard .mdays-line b{font-size:30px}
     .chartbody{grid-template-columns:1fr;gap:14px}
     .chartbody .mb-top{height:auto;min-height:180px}
