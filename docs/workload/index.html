@@ -2592,7 +2592,9 @@
   function renderDayWeek(){
     const body = $("#wkBody"); if(!body) return;
     const today = isoOf(new Date());
-    const day = (state.ui.daySet && state.ui.daySet[0]) || today;
+    /* 多选日期时，7 天窗口的终点取所选日子里最晚的那一天（例如选 12/02、12/04、12/28 → 12/22 ~ 12/28） */
+    const selDays = (state.ui.daySet||[]).filter(s=>/^\d{4}-\d{2}-\d{2}$/.test(String(s))).sort();
+    const day = selDays.length ? selDays[selDays.length-1] : today;
     const scope = dayScope();
     const meNow = me();
     const days = [];
