@@ -386,19 +386,23 @@
   #entrySum .es-row{align-items:stretch;margin-top:12px}
   #entrySum .es-b{min-height:150px}
   #entrySum .es-b b{font-size:55px}
-  /* 「本月填报」小卡：整块宽度随内容收拢，一行读完，不铺满、不留空档 */
-  .slimcard{align-self:flex-start;margin-top:14px;display:inline-flex;align-items:center;gap:14px;
-    padding:11px 22px 11px 18px;background:linear-gradient(100deg,#f0faf6 0%,#fbfefd 70%);
-    border-color:#d6e8e3;border-radius:12px}
-  .slimcard .sk-t{display:flex;align-items:center;gap:9px;font-size:15px;font-weight:800;color:var(--brand-d);letter-spacing:.2px;white-space:nowrap}
-  .slimcard .sk-t::before{content:"";width:4px;height:16px;border-radius:3px;background:linear-gradient(180deg,#18a08d,#0b4f4f);flex:0 0 auto}
-  .slimcard .sk-m{font-size:12.5px;font-weight:600;color:#8ba0a6;letter-spacing:.2px;white-space:nowrap}
-  .slimcard .sk-div{width:1px;height:24px;background:#dcebe7;flex:0 0 auto}
-  .mdays-line{display:flex;align-items:baseline;gap:4px;white-space:nowrap;
+  /* 「本月填报」横条：铺满整行，左边月份标签，中间一条进度条刚好占住空档，右边读数 */
+  .slimcard{margin-top:14px;display:flex;align-items:center;gap:24px;
+    padding:15px 24px 14px;background:linear-gradient(100deg,#f2faf7 0%,#fbfefd 58%)}
+  .slimcard .sk-l{display:flex;flex-direction:column;gap:4px;flex:0 0 auto}
+  .slimcard .sk-t{display:flex;align-items:center;gap:9px;font-size:16px;font-weight:800;color:var(--brand-d);letter-spacing:.2px;white-space:nowrap}
+  .slimcard .sk-t::before{content:"";width:4px;height:17px;border-radius:3px;background:linear-gradient(180deg,#18a08d,#0b4f4f);flex:0 0 auto}
+  .slimcard .sk-m{padding-left:13px;font-size:12.5px;font-weight:600;color:#8ba0a6;letter-spacing:.2px;white-space:nowrap}
+  .slimcard .sk-bar{flex:1 1 auto;min-width:80px;display:flex;flex-direction:column;gap:7px}
+  .slimcard .sk-track{height:8px;border-radius:99px;background:#e3f0ed;overflow:hidden}
+  .slimcard .sk-track i{display:block;height:100%;width:0;border-radius:99px;
+    background:linear-gradient(90deg,#22b09a,#0b625a);transition:width .35s ease}
+  .slimcard .sk-cap{display:flex;justify-content:flex-start;font-size:11.5px;font-weight:600;color:#9aadb2;letter-spacing:.2px}
+  .slimcard .mdays-line{flex:0 0 auto;display:flex;align-items:baseline;gap:5px;white-space:nowrap;
     font-size:13px;font-weight:600;color:#6f8b93}
-  .mdays-line b{font-size:28px;line-height:.92;font-weight:800;color:#0a5c53;
-    font-variant-numeric:tabular-nums;letter-spacing:-1px}
-  .mdays-line b.zero{color:#c9d8d4}
+  .slimcard .mdays-line b{font-size:38px;line-height:.9;font-weight:800;color:#0a5c53;
+    font-variant-numeric:tabular-nums;letter-spacing:-1.5px}
+  .slimcard .mdays-line b.zero{color:#c9d8d4}
   /* 图表卡（日 / 月 / 年汇总共用）：左边柱状图 + 右边横条排行，高度固定，不随内容乱跑 */
   .chartbody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr);gap:20px;align-items:stretch;padding:16px 18px 18px}
   .chartbody .mb-top{height:auto;min-height:236px;max-height:300px}
@@ -449,9 +453,9 @@
     .es-b{padding:7px 16px 6px;min-width:104px}
     .es-b b{font-size:32px}
     .es-day{font-size:14px}
-    .slimcard{padding:9px 15px 9px 13px;gap:10px}
+    .slimcard{padding:11px 15px 10px 13px;gap:12px}
     .slimcard .sk-t{font-size:14px}
-    .mdays-line b{font-size:24px}
+    .slimcard .mdays-line b{font-size:30px}
     .chartbody{grid-template-columns:1fr;gap:14px}
     .chartbody .mb-top{height:auto;min-height:180px}
     .daytab.pair td.num2 .big{min-width:0;padding:8px 16px;font-size:30px}
@@ -690,9 +694,14 @@
       <div class="tip small" id="entryTip" hidden></div>
     </div>
     <div class="card slimcard">
-      <div class="sk-t">本月填报</div>
-      <div class="sk-m" id="mdaysBadge">2026年12月</div>
-      <span class="sk-div"></span>
+      <div class="sk-l">
+        <div class="sk-t">本月填报</div>
+        <div class="sk-m" id="mdaysBadge">2026年12月</div>
+      </div>
+      <div class="sk-bar">
+        <div class="sk-track"><i id="mdaysBar"></i></div>
+        <div class="sk-cap" id="mdaysCap">共 31 天</div>
+      </div>
       <div class="mdays-line" id="mdaysLine"><span>已填</span><b id="mdaysN">0</b><span>天</span></div>
     </div>
   </section>
@@ -2502,9 +2511,12 @@
         '<span class="es-b'+(st.n?'':' zero')+'"><b>'+(st.n?fmt(st.n):'0')+'</b><u>人次</u></span>'+
         '<span class="es-b s'+(st.s?'':' zero')+'"><b>'+(st.s?fmt(st.s):'0')+'</b><u>分值</u></span>'+
       '</div>';
-    /* 本月填报：单独一张小卡，显示这个月已经填了几天 */
+    /* 本月填报：单独一条横卡，左边月份、中间进度（已填天数 / 当月天数）、右边读数 */
     const nb = $("#mdaysN"); if(nb){ nb.textContent = nDays; nb.className = nDays ? '' : 'zero'; }
     const bg = $("#mdaysBadge"); if(bg) bg.textContent = ymNow.slice(0,4)+"年"+monLabel;
+    const dim = new Date(Number(ymNow.slice(0,4)), Number(ymNow.slice(5,7)), 0).getDate();
+    const bar = $("#mdaysBar"); if(bar) bar.style.width = Math.min(100, Math.round(nDays/dim*100)) + "%";
+    const cap = $("#mdaysCap"); if(cap) cap.textContent = "共 " + dim + " 天";
   }
   /* 「比前一天多/少多少人」：以当前录入的那天为终点，往前取 7 天里的人次做基准（柱状图已搬到日汇总） */
   function renderEntryWeek(){
