@@ -412,7 +412,7 @@
     font-variant-numeric:tabular-nums;letter-spacing:-1.5px}
   .slimcard .mdays-line b.zero{color:#c9d8d4}
   /* 图表卡（日 / 月 / 年汇总共用）：左边柱状图 + 右边横条排行，高度固定，不随内容乱跑 */
-  .chartbody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr);gap:20px;align-items:stretch;padding:16px 18px 18px}
+  .chartbody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:26px;align-items:stretch;padding:16px 18px 18px}
   /* 图上没有右侧排行时（noSide）：不预留右半栏，柱状图铺满整卡，每根柱放宽一点 */
   .chartbody.noside{grid-template-columns:1fr}
   .chartbody.noside .mb-col{max-width:76px}
@@ -428,9 +428,8 @@
   .chartbody .mb-top.side .mb-col.zero .bar{background:#eff4f8}
   .chartbody .mb-top.side .mb-col .v{color:#5d7893}
   .chartbody .mb-top.side .gl.avg span{color:#2a6c9c}
-  /* 右栏的日期只作对位，比左栏淡一档；「周几」留着占行高但看不见，两栏柱底才齐平 */
+  /* 右栏的日期比左栏淡一档（内容一样，两栏对位）；今天那格不铺黄底，高亮只在左栏出现一次 */
   .chartbody .mb-top.side .mb-days span{color:#c2ced9}
-  .chartbody .mb-top.side .mb-days .gh{visibility:hidden}
   .chartbody .mb-top.side .mb-days span.we{color:#d3dbe1}
   .chartbody .mb-top.side .mb-days span.today{color:#8fa6b8;font-weight:700;background:transparent;border-color:transparent}
   .mb-top{display:flex;flex-direction:column;gap:3px;min-height:0;justify-content:center}
@@ -2669,14 +2668,14 @@
         title:dayLabel(ds)+" "+wd+"："+(o.n>0?(fmt(o.n)+" 人次 / "+fmt(sv)+" 分"):"没记录")};
     });
     totS = Math.round(totS*100)/100;
-    /* 左栏柱＝每天人次，右栏柱＝每天分值（同一条日期轴，鼠标停上去也能看到两个数）；右栏的「周几」占位但不显示，好让两栏柱子从同一条基线起步 */
+    /* 左栏柱＝每天人次，右栏柱＝每天分值（两栏同一条日期轴，鼠标停上去都能看到当天的两个数） */
     const scoreCols = days.map(ds=>{
       const o = per[ds] || {n:0, s:0};
       const sv = Math.round(o.s*100)/100;
       const wd = wdOf(ds);
       const d0 = new Date(ds+"T00:00:00").getDay();
       return {label:Number(ds.slice(5,7))+"/"+Number(ds.slice(8,10)),
-        labelHtml:Number(ds.slice(5,7))+"/"+Number(ds.slice(8,10))+'<br><span class="gh">'+esc(wd)+'</span>',
+        labelHtml:Number(ds.slice(5,7))+"/"+Number(ds.slice(8,10))+'<br>'+esc(wd),
         v:sv, now:(ds===day), we:(d0===0||d0===6),
         title:dayLabel(ds)+" "+wd+"："+(o.n>0?(fmt(o.n)+" 人次 / "+fmt(sv)+" 分"):"没记录")};
     });
@@ -2823,7 +2822,7 @@
     const dim = new Date(y, m, 0).getDate();
     const today = isoOf(new Date());
     const A = monthAgg(ym, scope);
-    const cols = [];
+    const cols = [], scoreCols = [];
     let tot = 0, cnt = 0, fDays = 0;
     for(let d=1; d<=dim; d++){
       const ds = ym+"-"+String(d).padStart(2,"0");
@@ -2831,8 +2830,9 @@
       const sv = Math.round(o.s*100)/100;
       const wd = new Date(ds+"T00:00:00").getDay();
       tot += o.s; cnt += o.n; if(o.n > 0) fDays++;
-      cols.push({label:d, v:o.n, now:(ds===today), fut:(ds>today), we:(wd===0||wd===6),
-        title:dayLabel(ds)+" "+wdOf(ds)+"："+(o.n>0?(fmt(o.n)+" 人次 / "+fmt(sv)+" 分"):"没记录")});
+      const tt = dayLabel(ds)+" "+wdOf(ds)+"："+(o.n>0?(fmt(o.n)+" 人次 / "+fmt(sv)+" 分"):"没记录");
+      cols.push({label:d, v:o.n, now:(ds===today), fut:(ds>today), we:(wd===0||wd===6), title:tt});
+      scoreCols.push({label:d, v:sv, now:(ds===today), fut:(ds>today), we:(wd===0||wd===6), title:tt});
     }
     /* 标题右侧只报日均：有记录的天数做分母，跟图里那条「日均」虚线同一个口径 */
     const bd = $("#dayChartBadge");
@@ -2854,8 +2854,7 @@
       const isCur = (y===now.getFullYear() && m===(now.getMonth()+1));
       h2.textContent = (isCur ? "本月" : (y+"年"+(m<10?"0":"")+m+"月"))+"每日人次与分值";
     }
-    drawChartPanel(bodyEl, {cols:cols, avgLabel:"日均", side:A.byProjS,
-      sideTitle:"这个月各项目分值", empty:"这个月还没有记录"});
+    drawChartPanel(bodyEl, {cols:cols, avgLabel:"日均", sideCols:scoreCols, cap:"人次", sideCap:"分值"});
   }
   /* 年汇总页的图：选中的这一年 12 个月一根柱（当前月加深），右边是这一年各项目分值 */
   function renderMonthChart(){
@@ -2879,11 +2878,12 @@
       if(!n) return;
       per[mi] += s; cnt[mi] += n;
     });
-    const cols = [];
+    const cols = [], scoreCols = [];
     for(let i=0;i<12;i++){
       const sv = Math.round(per[i]*100)/100;
-      cols.push({label:(i+1)+"月", v:cnt[i], now:(Y.y===thisY && (i+1)===thisM),
-        title:Y.y+"年"+(i+1)+"月："+(sv>0?(fmt(cnt[i])+" 人次 / "+fmt(sv)+" 分"):"没记录")});
+      const tt = Y.y+"年"+(i+1)+"月："+(sv>0?(fmt(cnt[i])+" 人次 / "+fmt(sv)+" 分"):"没记录");
+      cols.push({label:(i+1)+"月", v:cnt[i], now:(Y.y===thisY && (i+1)===thisM), title:tt});
+      scoreCols.push({label:(i+1)+"月", v:sv, now:(Y.y===thisY && (i+1)===thisM), title:tt});
     }
     /* 标题右侧只报月均：有记录的月份数做分母，跟图里那条「月均」虚线同一个口径 */
     let fMon = 0, totN = 0, totS = 0;
@@ -2903,8 +2903,7 @@
     if(nt) nt.textContent = (scope==="mine" && u) ? ("只算 "+u.name) : "全科合计";
     const h2 = $("#monChartTitle");
     if(h2) h2.textContent = (Y.y===thisY ? "本年" : (Y.y+"年"))+"每月人次与分值";
-    drawChartPanel(bodyEl, {cols:cols, avgLabel:"月均", forceAvg:true, noSide:true,
-      empty:"这一年还没有记录"});
+    drawChartPanel(bodyEl, {cols:cols, avgLabel:"月均", forceAvg:true, sideCols:scoreCols, cap:"人次", sideCap:"分值"});
   }
   /* 年汇总的图：一年一条横条，左边年份、中间条、右边人次和分值。
      历年本来就是"一年两个数"，条数少，横向铺开才不空；也不跟「本年每月」那张竖柱卡撞形态。 */
