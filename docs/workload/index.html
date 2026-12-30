@@ -988,7 +988,7 @@
             <tbody id="setPeople"></tbody>
           </table>
         </div>
-        <div class="tip">改名会同步到已录历史记录，不会丢数据。删除只影响以后录入，历史汇总里仍按原名统计。</div>
+        <div class="tip">改名会同步到已录历史记录，不会丢数据。删除只影响以后录入，历史汇总里仍按原名统计。<b>只有名单里的姓名才能注册账号</b>：不在这里的人点“注册新账号”会被拦下。</div>
       </div>
     </div>
 
@@ -1579,7 +1579,7 @@
     $("#authPin2Wrap").hidden = !reg;
     $$("#authMask .seg").forEach(b=> b.classList.toggle("on", b.dataset.seg === authMode));
     $("#authHint").innerHTML = reg
-      ? "忘记密码可以联系开发者重置"
+      ? "只有「人员名单」里的姓名才能注册（名单在设置页维护）；忘记密码可以联系开发者重置。"
       : "没注册过就先点上面的“注册新账号”。";
   }
   async function doAuth(){
@@ -1588,6 +1588,13 @@
     if(!name){ alert("请先填姓名。"); $("#authName").focus(); return; }
     if(pin.length < 4 || pin.length > 20 || /\s/.test(pin)){ alert("密码请填 4–20 位，不能有空格。"); $("#authPin").focus(); return; }
     if(authMode === "reg"){
+      /* 注册只对「人员名单」里的人开放：名单由开发者在设置页维护，
+         名单外的人一律拦下，避免同一人换个写法就注册出第二个账号 */
+      const allowBootstrap = !(state.people||[]).length;   /* 万一名单被清空，留一条活路：第一个人仍可建号 */
+      if(!allowBootstrap && !state.people.includes(name)){
+        alert("「"+name+"」不在人员名单里，不能注册。\n请先在「设置 → 人员名单」里加上这个名字（写法要完全一致），再回来注册。");
+        $("#authName").focus(); return;
+      }
       const pin2 = ($("#authPin2").value||"").trim();
       if(pin !== pin2){ alert("两次密码不一样，请重输。"); return; }
       if(userByName(name)){ alert("「"+name+"」已经注册过了，直接登录；忘记密码请联系开发者重置。"); return; }
