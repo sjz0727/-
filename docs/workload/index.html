@@ -83,6 +83,16 @@
   button.btn.locked{opacity:.5}
 
   .tablewrap{overflow:auto}
+  /* 年汇总：项目汇总（左）与分类汇总（右）合成一张卡，两栏 1:1 */
+  .yrduo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;padding:10px 14px 16px;align-items:start}
+  .yrcol{min-width:0;display:flex;flex-direction:column;gap:7px}
+  .yrcol-h{display:flex;align-items:baseline;gap:8px;padding:0 2px 2px;min-width:0}
+  .yrcol-h b{font-size:13.5px;font-weight:800;color:#0a3a37;white-space:nowrap}
+  .yrcol-h .muted{font-size:11.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  /* 半宽后 7 列要挤得下：字号降半档、单元格外边距收紧 */
+  #yearProjTable{font-size:12.5px}
+  #yearProjTable thead th{padding:8px 5px;font-size:12.5px}
+  #yearGrpTable thead th{padding:8px 6px;font-size:12.5px}
   table{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}
   th,td{border-bottom:1px solid var(--line);padding:0;text-align:center;white-space:nowrap;background:#fff}
   /* 全站表头统一一层：淡青渐变底 + 底部 2px 实线 + 固定字重；
@@ -509,6 +519,8 @@
     .pb{display:none}
     /* 窄屏只留左栏人次柱，右栏分值柱堆在下面反而重复 */
     .chartbody .mb-top.side{display:none}
+    /* 年汇总这两张表明细在手机上一栏放不下 7 列，改上下排 */
+    .yrduo{grid-template-columns:1fr;gap:16px}
     .mb-chart{gap:3px}
   }
 
@@ -668,6 +680,9 @@
     thead th{background:#f2f2f2 !important;color:#000;position:static}
     tbody td{height:auto}
     .tablewrap{overflow:visible}
+    .yrduo{gap:10px;padding:6px 0 0}
+    #yearProjTable,#yearGrpTable,#yearProjTable thead th,#yearGrpTable thead th{font-size:10.5px}
+    #yearProjTable thead th,#yearGrpTable thead th{padding:6px 4px}
     input,select{border:none !important;background:transparent !important;box-shadow:none !important;color:#000 !important}
     th.sticky1,td.sticky1,th.sticky2,td.sticky2{position:static;box-shadow:none}
     .rowdel{display:none}
@@ -878,22 +893,26 @@
     </div>
 
     <div class="card">
-      <div class="card-h"><h2>年分类汇总</h2><div class="grow"></div><span class="muted">中医 / 理疗等分类按【设置】里的分类名统计</span></div>
-      <div class="tablewrap">
-        <table id="yearGrpTable">
-          <thead><tr id="yrGrpHead"></tr></thead>
-          <tbody id="yrGrpBody"></tbody>
-        </table>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-h"><h2>年项目汇总</h2><div class="grow"></div><span class="muted">按项目看全年人次、分值与占比</span></div>
-      <div class="tablewrap">
-        <table id="yearProjTable">
-          <thead><tr id="yrProjHead"></tr></thead>
-          <tbody id="yrProjBody"></tbody>
-        </table>
+      <div class="card-h"><h2>年汇总（按项目 · 按分类）</h2><div class="grow"></div><span class="muted">左边逐个项目、右边按分类；都是全年人次 / 分值，占比按全年总分值算</span></div>
+      <div class="yrduo">
+        <div class="yrcol">
+          <div class="yrcol-h"><b>年项目汇总</b><span class="muted">每个项目全年多少人次、多少分</span></div>
+          <div class="tablewrap">
+            <table id="yearProjTable">
+              <thead><tr id="yrProjHead"></tr></thead>
+              <tbody id="yrProjBody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="yrcol">
+          <div class="yrcol-h"><b>年分类汇总</b><span class="muted">中医 / 理疗等分类按【设置】里的分类名统计</span></div>
+          <div class="tablewrap">
+            <table id="yearGrpTable">
+              <thead><tr id="yrGrpHead"></tr></thead>
+              <tbody id="yrGrpBody"></tbody>
+            </table>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -3698,8 +3717,8 @@
       '<td class="num">'+((Y.totSc && g.sc)?Math.round(g.sc/Y.totSc*1000)/10+"%":"")+'</td></tr>'
     ).join("") : '<tr><td class="empty" colspan="4">这一年还没有数据。</td></tr>';
 
-    $("#yrProjHead").innerHTML = '<th style="width:42px">序号</th><th style="min-width:220px;text-align:left;padding-left:12px">项目</th><th style="width:110px">分类</th>'+
-      '<th style="width:86px">单项分值</th><th style="width:90px">全年人次</th><th class="colscore" style="width:96px">全年分值</th><th style="width:88px">分值占比</th>';
+    $("#yrProjHead").innerHTML = '<th style="width:32px">序号</th><th style="min-width:0;text-align:left;padding-left:10px">项目</th>'+
+      '<th style="width:54px">分类</th><th style="width:64px">单项分值</th><th style="width:54px">人次</th><th class="colscore" style="width:56px">分值</th><th style="width:54px">占比</th>';
     $("#yrProjBody").innerHTML = Y.projRows.length ? Y.projRows.map((p,i)=>
       '<tr><td class="num">'+(i+1)+'</td><td style="text-align:left;padding-left:10px">'+esc(p.name)+(p.off?' <span class="muted">（已停用）</span>':'')+'</td>'+
       '<td>'+esc(p.group)+'</td><td class="num">'+fmt(p.score)+'</td>'+
