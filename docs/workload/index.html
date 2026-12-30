@@ -806,7 +806,7 @@
             <button data-scope="all">全科</button>
           </div>
           <button class="btn" id="monPrint"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8V4.5h10V8"/><path d="M7 17H5a1.5 1.5 0 0 1-1.5-1.5V11A1.5 1.5 0 0 1 5 9.5h14A1.5 1.5 0 0 1 20.5 11v4.5A1.5 1.5 0 0 1 19 17h-2"/><rect x="7" y="14" width="10" height="6.5" rx="1.2"/></svg>打印</button>
-          <button class="btn" id="monCsv">导出汇总 CSV</button>
+          <button class="btn" id="monCsv">导出汇总 Excel</button>
         </div>
       </div>
       <div class="kpiwrap" id="monStats"></div>
@@ -821,7 +821,7 @@
         <div class="grow"></div>
         <span>导出逐条明细</span>
         <select id="detailPerson"></select>
-        <button class="btn mini" id="detailCsv">导出明细 CSV</button>
+        <button class="btn mini" id="detailCsv">导出明细 Excel</button>
       </div>
     </div>
 
@@ -907,7 +907,7 @@
             <button data-scope="all">全科</button>
           </div>
           <button class="btn" id="yrPrint"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8V4.5h10V8"/><path d="M7 17H5a1.5 1.5 0 0 1-1.5-1.5V11A1.5 1.5 0 0 1 5 9.5h14A1.5 1.5 0 0 1 20.5 11v4.5A1.5 1.5 0 0 1 19 17h-2"/><rect x="7" y="14" width="10" height="6.5" rx="1.2"/></svg>打印</button>
-          <button class="btn" id="yrCsv">导出年汇总 CSV</button>
+          <button class="btn" id="yrCsv">导出年汇总 Excel</button>
         </div>
       </div>
       <div class="kpiwrap" id="yearStats"></div>
@@ -1042,7 +1042,7 @@
       <div class="rowbtns">
         <button class="btn primary" id="expJson">导出备份（JSON）</button>
         <button class="btn" id="impJson">导入备份</button>
-        <button class="btn" id="expCsv2">导出当月汇总 CSV</button>
+        <button class="btn" id="expCsv2">导出当月汇总 Excel</button>
         <button class="btn danger" id="clearAll">清空全部记录</button>
         <input type="file" id="fileInput" accept=".json,application/json" hidden>
       </div>
@@ -3320,50 +3320,54 @@
   $("#monPrint").addEventListener("click", ()=>window.print());
   $("#monCsv").addEventListener("click", function(){
     const M = buildMonth();
-    const scName = (uiScope("monScope")==="mine" && me()) ? ("只看我（"+me().name+"）") : "全科";
-    const monStr = M.y+"-"+String(M.m).padStart(2,"0");
-    const lines = [];
-    /* 导出文件里先写清“这是哪个月、谁的、什么时候导出的” */
-    lines.push(["门诊工作量月度汇总","统计月份",monStr,"统计范围",scName].join(","));
-    lines.push(["导出时间",tsFull(Date.now())].join(","));
-    /* 与页面同一套口径：只有「姓名 × 各项目人次」一张表，合计单独一行报出来；
-       分类汇总、序号、填报天数、总次数、总分值这些页面早就不列的字段，导出里也不再出现 */
+    const who = (uiScope("monScope")==="mine" && me()) ? me().name : "全科（所有人）";
+    const monStr = M.y+"年"+M.m+"月";
+    /* 与页面同一套口径：只有「姓名 × 各项目人次」一张表，合计单独一行报出来 */
     const totCnt = M.rows.reduce((s,r)=>s+r.cnt,0);
     const totSc = Math.round(M.rows.reduce((s,r)=>s+r.sc,0)*100)/100;
-    lines.push(["本月合计",fmt(totCnt)+" 人次",fmt(totSc)+" 分"].join(","));
-    lines.push("");
-    lines.push(["姓名"].concat(M.ps.map(p=>p.name)).join(","));
+    const rows = [];
+    rows.push([{v:"门诊工作量月度汇总", b:2}]);                       /* 第一行大标题：16 号加粗 */
+    rows.push([{v:"统计月份", b:1}, {v:monStr}]);
+    rows.push([{v:"统计人员", b:1}, {v:who}]);
+    rows.push([{v:"导出时间", b:1}, {v:tsFull(Date.now())}]);
+    rows.push([{v:"本月合计", b:1}, {v:fmt(totCnt)+" 人次"}, {v:fmt(totSc)+" 分"}]);
+    rows.push([]);
+    rows.push([{v:"姓名", b:1}].concat(M.ps.map(p=>({v:p.name, b:1}))));
     M.rows.forEach(r=>{
-      lines.push([r.person].concat(r.perProj.map(v=> v ? v : "")).join(","));
+      /* 没数据的格子写 0，不留空 */
+      rows.push([r.person].concat(r.perProj.map(v=>({v:Number(v)||0, n:true}))));
     });
-    download("门诊工作量汇总_"+M.y+"-"+String(M.m).padStart(2,"0")+".csv", "\ufeff"+lines.join("\r\n"));
+    const widths = [16].concat(M.ps.map(()=>12));
+    saveXlsx("门诊工作量汇总_"+M.y+"-"+String(M.m).padStart(2,"0")+".xlsx", monStr, rows, widths, {0:true});
   });
   $("#detailCsv").addEventListener("click", function(){
     const M = buildMonth();
     const who = $("#detailPerson").value;
-    const rows = M.recs.filter(r=> who==="__all__" ? true : r.person===who)
+    const rows0 = M.recs.filter(r=> who==="__all__" ? true : r.person===who)
       .sort((a,b)=> a.date===b.date ? (a.person<b.person?-1:1) : (a.date<b.date?-1:1));
-    const lines = [];
-    const monStr = M.y+"-"+String(M.m).padStart(2,"0");
-    /* 明细文件先写清统计月份、是谁的、导出时间；下面每行都带具体日期 */
-    lines.push(["工作量明细","统计月份",monStr,"人员",(who==="__all__" ? "全部人员" : who)].join(","));
-    lines.push(["导出时间",tsFull(Date.now())].join(","));
-    lines.push("");
-    lines.push(["日期","姓名","分类","项目","数量","单项分值","分值","备注"].join(","));
+    const monStr = M.y+"年"+M.m+"月";
+    const rows = [];
     let cnt=0, sc=0;
-    rows.forEach(r=>{
+    rows.push([{v:"工作量明细", b:2}]);                               /* 第一行大标题 */
+    rows.push([{v:"统计月份", b:1}, {v:monStr}]);
+    rows.push([{v:"统计人员", b:1}, {v:(who==="__all__" ? "全科（所有人）" : who)}]);
+    rows.push([{v:"导出时间", b:1}, {v:tsFull(Date.now())}]);
+    rows.push([]);
+    rows.push(["日期","姓名","分类","项目","数量","单项分值","分值","备注"].map(v=>({v:v, b:1})));
+    rows0.forEach(r=>{
       M.ps.forEach(p=>{
         const v = Number((r.counts||{})[p.id])||0;
         if(!v) return;
         const s = Math.round(v*scoreOf(p)*100)/100;
         cnt += v; sc += s;
-        lines.push([r.date, r.person, groupOf(p), p.name, v, scoreOf(p), s, (r.note||"").replace(/,/g,"，")].join(","));
+        rows.push([{v:r.date}, {v:r.person}, {v:groupOf(p)}, {v:p.name}, {v:v, n:true}, {v:scoreOf(p), n:true}, {v:s, n:true}, {v:(r.note||"")}]);
       });
     });
-    lines.push("");
-    lines.push(["合计","","","",""+fmt(cnt),"",Math.round(sc*100)/100,""].join(","));
+    rows.push([]);
+    rows.push([{v:"合计", b:1}, "", "", "", {v:Number(cnt)||0, n:true, b:1}, "", {v:Math.round(sc*100)/100, n:true, b:1}, ""]);
+    const widths = [12, 10, 8, 14, 8, 10, 8, 24];
     const name = (who==="__all__" ? "全员" : who);
-    download("工作量明细_"+name+"_"+M.y+"-"+String(M.m).padStart(2,"0")+".csv", "\ufeff"+lines.join("\r\n"));
+    saveXlsx("工作量明细_"+name+"_"+M.y+"-"+String(M.m).padStart(2,"0")+".xlsx", monStr, rows, widths, {0:true});
   });
 
   /* ---------- 按日汇总（自选日期，可跨月、可不连续；一行一天、一列一个人） ---------- */
@@ -3808,32 +3812,37 @@
   $("#yrPrint").addEventListener("click", ()=> window.print());
   $("#yrCsv").addEventListener("click", function(){
     const Y = buildYear();
-    const lines = [];
-    const scName = (uiScope("yrScope")==="mine" && me()) ? ("只看我（"+me().name+"）") : "全科";
-    /* 文件里写清统计年份、范围、导出时间 */
-    lines.push(["门诊工作量年度汇总","统计年份",Y.y+"年","统计范围",scName].join(","));
-    lines.push(["导出时间",tsFull(Date.now())].join(","));
-    lines.push("");
+    const who = (uiScope("yrScope")==="mine" && me()) ? me().name : "全科（所有人）";
+    const rows = [];
+    rows.push([{v:"门诊工作量年度汇总", b:2}]);                        /* 第一行大标题 */
+    rows.push([{v:"统计年份", b:1}, {v:Y.y+"年"}]);
+    rows.push([{v:"统计人员", b:1}, {v:who}]);
+    rows.push([{v:"导出时间", b:1}, {v:tsFull(Date.now())}]);
+    rows.push([{v:"全年合计", b:1}, {v:fmt(Y.totCnt)+" 人次"}, {v:fmt(Y.totSc)+" 分"}]);
+    rows.push([]);
     /* 跟页面上的年表同一张：人员 × 各项目，格内是这个人这一年这个项目的人次 */
-    lines.push([Y.y+"年 各人各项目人次（全年）"].join(","));
-    lines.push(["人员"].concat(Y.ps.map(p=>p.name)).join(","));
+    rows.push([{v:Y.y+"年 各人各项目人次（全年）", b:1}]);
+    rows.push([{v:"人员", b:1}].concat(Y.ps.map(p=>({v:p.name, b:1}))));
     Y.rows.forEach(r=>{
-      lines.push([r.person].concat(r.perProj.map(v=> v ? v : "")).join(","));
+      rows.push([r.person].concat(r.perProj.map(v=>({v:Number(v)||0, n:true}))));
     });
-    lines.push("");
-    lines.push(["年度分类汇总"].join(","));
-    lines.push(["分类","人次","合计分值","分值占比"].join(","));
+    rows.push([]);
+    rows.push([{v:"年度分类汇总", b:1}]);
+    rows.push(["分类","人次","合计分值","分值占比"].map(v=>({v:v, b:1})));
     Y.groupRows.forEach(g=>{
-      lines.push([g.group, g.cnt, g.sc, Y.totSc?Math.round(g.sc/Y.totSc*1000)/10+"%":""].join(","));
+      rows.push([{v:g.group}, {v:Number(g.cnt)||0, n:true}, {v:Number(g.sc)||0, n:true}, {v:(Y.totSc?Math.round(g.sc/Y.totSc*1000)/10+"%":"0%")}]);
     });
-    lines.push("");
-    lines.push(["年度项目汇总"].join(","));
-    lines.push(["序号","项目","单项分值","全年人次","全年分值","分值占比"].join(","));
+    rows.push([]);
+    rows.push([{v:"年度项目汇总", b:1}]);
+    rows.push(["序号","项目","单项分值","全年人次","全年分值","分值占比"].map(v=>({v:v, b:1})));
     Y.projRows.forEach((p,i)=>{
-      lines.push([i+1, p.name+(p.off?"（已停用）":""), p.score, p.cnt, p.sc, Y.totSc?Math.round(p.sc/Y.totSc*1000)/10+"%":""].join(","));
+      rows.push([{v:i+1, n:true}, {v:p.name+(p.off?"（已停用）":"")}, {v:Number(p.score)||0, n:true},
+                 {v:Number(p.cnt)||0, n:true}, {v:Number(p.sc)||0, n:true},
+                 {v:(Y.totSc?Math.round(p.sc/Y.totSc*1000)/10+"%":"0%")}]);
     });
-    lines.push(["合计","","","",Y.totCnt,Y.totSc,""].join(","));
-    download("门诊工作量年度汇总_"+Y.y+".csv", "\ufeff"+lines.join("\r\n"));
+    rows.push([{v:"合计", b:1}, "", "", {v:Number(Y.totCnt)||0, n:true, b:1}, {v:Number(Y.totSc)||0, n:true, b:1}, ""]);
+    const widths = [16].concat(Y.ps.map(()=>12));
+    saveXlsx("门诊工作量年度汇总_"+Y.y+".xlsx", Y.y+"年", rows, widths, {0:true});
   });
 
   /* 设置页顶部那条状态：改了就写“有改动没保存”，点了保存才写“已保存 时间” */
@@ -3903,7 +3912,20 @@
     $("#setPeople").innerHTML = state.people.length ? state.people.map((n,i)=>
       '<tr><td class="idx">'+(i+1)+'</td>'+
       '<td><input class="name" data-i="'+i+'" data-k="person" value="'+esc(n)+'" placeholder="未启用"></td>'+
-      '<td class="ops"><button class="btn mini danger" data-act="delPerson" data-i="'+i+'">×</button></td></tr>'
+      '<td class="ops">'+
+        (function(){
+          /* 名字已注册过才给「停用 / 启用」；和下面账号表的那颗按钮是同一件事 */
+          const nm = String(n||"").trim(), ac = nm ? userByName(nm) : null;
+          if(!ac) return "";
+          const u = me();
+          if(u && u.name === ac.name) return '<button class="btn mini" disabled title="这是你自己的账号，不能在这里停用">停用</button>';
+          if(ac.role === "dev") return '<button class="btn mini" disabled title="开发者账号不能在这里停用">停用</button>';
+          return ac.off
+            ? '<button class="btn mini" data-pact="on" data-i="'+i+'">启用</button>'
+            : '<button class="btn mini" data-pact="off" data-i="'+i+'">停用</button>';
+        })()+
+        '<button class="btn mini danger" data-act="delPerson" data-i="'+i+'">×</button>'+
+      '</td></tr>'
     ).join("") : '<tr><td class="empty" colspan="3">还没有人员，点右上角「＋ 新增人员」。</td></tr>';
 
     $("#groupList").innerHTML = state.groups.map(g=>'<option value="'+esc(g)+'"></option>').join("");
@@ -4151,6 +4173,20 @@
     renderAcct();
   });
   $("#setPeople").addEventListener("click", async function(e){
+    /* 名单里那颗「停用 / 启用」：和账号表那颗按钮是一回事 */
+    const tb = e.target.closest("button[data-pact]");
+    if(tb){
+      if(!isDev()){ await notice("只有开发者能管理账号。", "提示"); return; }
+      const i = Number(tb.dataset.i), nm = String(state.people[i]||"").trim();
+      const ac = nm ? userByName(nm) : null;
+      if(!ac) return;
+      const off = tb.dataset.pact === "off";
+      if(off && !await askConfirm({title:"停用账号", text:"停用「"+ac.name+"」后他不能登录，历史数据保留。",
+        okText:"停用", cancelText:"取消", danger:true})) return;
+      ac.off = off; ac.u = Date.now();
+      addLog("账号", (off?"停用了":"启用了")+"「"+ac.name+"」（人员名单）");
+      touchDoc(); renderSetting(); renderAcct(); return;
+    }
     const b = e.target.closest("button[data-act]"); if(!b) return;
     if(b.dataset.act !== "delPerson") return;
     const i = Number(b.dataset.i);
@@ -4241,6 +4277,146 @@
   $("#expJson").addEventListener("click", function(){
     download("门诊工作量备份_"+new Date().toISOString().slice(0,10)+".json", JSON.stringify(state,null,2), "application/json");
   });
+
+  /* ---------- 导出 Excel(.xlsx)：CSV 撑不起“标题大一号加粗”，这里自己拼一个最小工作簿 ----------
+     s=0 正文；s=1 加粗（表头 / 标签）；s=2 标题（16 号加粗） */
+  const XL_CT = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+    + '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+    + '<Default Extension="xml" ContentType="application/xml"/>'
+    + '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+    + '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+    + '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
+    + '</Types>';
+  const XL_RELS = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+    + '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'
+    + '</Relationships>';
+  const XL_WB_RELS = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+    + '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
+    + '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'
+    + '</Relationships>';
+  const XL_STYLES = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    + '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+    + '<fonts count="3">'
+    + '<font><sz val="11"/><name val="微软雅黑"/></font>'
+    + '<font><b/><sz val="11"/><name val="微软雅黑"/></font>'
+    + '<font><b/><sz val="16"/><name val="微软雅黑"/></font>'
+    + '</fonts>'
+    + '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>'
+    + '<borders count="1"><border/></borders>'
+    + '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+    + '<cellXfs count="3">'
+    + '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+    + '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
+    + '<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
+    + '</cellXfs>'
+    + '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
+    + '</styleSheet>';
+  const XL_CRC = (function(){
+    const t = new Uint32Array(256);
+    for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c = (c & 1) ? (0xEDB88320 ^ (c>>>1)) : (c>>>1); t[n]=c>>>0; }
+    return t;
+  })();
+  function xlCrc32(u8){
+    let c = 0xFFFFFFFF;
+    for(let i=0;i<u8.length;i++) c = XL_CRC[(c ^ u8[i]) & 0xFF] ^ (c>>>8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+  /* 打包成 zip：只存不压（store），够用且不会写坏 */
+  function xlZip(files){
+    const enc = new TextEncoder();
+    const d = new Date();
+    const dosTime = ((d.getHours()&31)<<11) | ((d.getMinutes()&63)<<5) | ((d.getSeconds()/2)&31);
+    const dosDate = (((d.getFullYear()-1980)&127)<<9) | (((d.getMonth()+1)&15)<<5) | (d.getDate()&31);
+    const out = [], central = [];
+    let offset = 0;
+    files.forEach(function(f){
+      const nameB = enc.encode(f.name), data = f.data, crc = xlCrc32(data);
+      const lh = new Uint8Array(30 + nameB.length), dv = new DataView(lh.buffer);
+      dv.setUint32(0, 0x04034b50, true); dv.setUint16(4, 20, true); dv.setUint16(6, 0x0800, true);
+      dv.setUint16(8, 0, true); dv.setUint16(10, dosTime, true); dv.setUint16(12, dosDate, true);
+      dv.setUint32(14, crc, true); dv.setUint32(18, data.length, true); dv.setUint32(22, data.length, true);
+      dv.setUint16(26, nameB.length, true); dv.setUint16(28, 0, true);
+      lh.set(nameB, 30);
+      out.push(lh, data);
+      const ch = new Uint8Array(46 + nameB.length), dv2 = new DataView(ch.buffer);
+      dv2.setUint32(0, 0x02014b50, true); dv2.setUint16(4, 20, true); dv2.setUint16(6, 20, true);
+      dv2.setUint16(8, 0x0800, true); dv2.setUint16(10, 0, true); dv2.setUint16(12, dosTime, true); dv2.setUint16(14, dosDate, true);
+      dv2.setUint32(16, crc, true); dv2.setUint32(20, data.length, true); dv2.setUint32(24, data.length, true);
+      dv2.setUint16(28, nameB.length, true); dv2.setUint16(30, 0, true); dv2.setUint16(32, 0, true);
+      dv2.setUint16(34, 0, true); dv2.setUint16(36, 0, true); dv2.setUint32(38, 0, true); dv2.setUint32(42, offset, true);
+      ch.set(nameB, 46);
+      central.push(ch);
+      offset += lh.length + data.length;
+    });
+    const cdSize = central.reduce((s,c)=>s+c.length, 0);
+    const eocd = new Uint8Array(22), dv3 = new DataView(eocd.buffer);
+    dv3.setUint32(0, 0x06054b50, true);
+    dv3.setUint16(8, files.length, true); dv3.setUint16(10, files.length, true);
+    dv3.setUint32(12, cdSize, true); dv3.setUint32(16, offset, true);
+    return out.concat(central, [eocd]);
+  }
+  function xlCol(n){
+    let s = ""; n = n + 1;
+    while(n > 0){ const r = (n-1) % 26; s = String.fromCharCode(65+r) + s; n = Math.floor((n-1)/26); }
+    return s;
+  }
+  function xlEsc(s){
+    return String(s==null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  }
+  /* rows: 每行是单元格数组；单元格写成 {v:"文本"} / {v:12, n:true}（数字）/ {v:"表头", b:true}；
+     也可以直接给字符串或数字。 */
+  function xlSheet(rows, widths, titleRows){
+    const tset = titleRows || {};
+    let xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+      + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">';
+    if(widths && widths.length){
+      xml += '<cols>' + widths.map((w,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>').join("") + '</cols>';
+    }
+    xml += '<sheetData>';
+    rows.forEach(function(cells, ri){
+      const rn = ri + 1;
+      if(!cells || !cells.length){ xml += '<row r="'+rn+'"/>'; return; }
+      let row = '<row r="'+rn+'"'+(tset[ri] ? ' ht="26" customHeight="1"' : '')+'>';
+      cells.forEach(function(c, ci){
+        const ref = xlCol(ci) + rn, st = (c && c.b!=null) ? c.b : 0;
+        const style = st ? ' s="'+st+'"' : '';
+        if(c == null || c === undefined){ row += '<c r="'+ref+'"'+style+'/>'; return; }
+        const v = (typeof c === "object") ? c.v : c;
+        const isNum = (typeof c === "object") ? (c.n === true) : (typeof c === "number");
+        if(v === "" || v == null){ row += '<c r="'+ref+'"'+style+'/>'; }
+        else if(isNum){ row += '<c r="'+ref+'"'+style+'><v>'+(Number(v)||0)+'</v></c>'; }
+        else{ row += '<c r="'+ref+'"'+style+' t="inlineStr"><is><t xml:space="preserve">'+xlEsc(v)+'</t></is></c>'; }
+      });
+      row += '</row>';
+      xml += row;
+    });
+    xml += '</sheetData></worksheet>';
+    return xml;
+  }
+  function saveXlsx(filename, sheetName, rows, widths, titleRows){
+    let sn = String(sheetName || "Sheet1").replace(/[\[\]\:\*\?\/\\]/g, " ");
+    if(sn.length > 31) sn = sn.slice(0, 31);
+    const enc = new TextEncoder();
+    const files = [
+      {name:"[Content_Types].xml", data: enc.encode(XL_CT)},
+      {name:"_rels/.rels", data: enc.encode(XL_RELS)},
+      {name:"xl/workbook.xml", data: enc.encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+        + '<sheets><sheet name="'+xlEsc(sn)+'" sheetId="1" r:id="rId1"/></sheets></workbook>')},
+      {name:"xl/_rels/workbook.xml.rels", data: enc.encode(XL_WB_RELS)},
+      {name:"xl/styles.xml", data: enc.encode(XL_STYLES)},
+      {name:"xl/worksheets/sheet1.xml", data: enc.encode(xlSheet(rows, widths, titleRows))}
+    ];
+    const blob = new Blob(xlZip(files), {type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href), 1500);
+  }
   $("#expCsv2").addEventListener("click", ()=> $("#monCsv").click());
   $("#impJson").addEventListener("click", ()=> $("#fileInput").click());
   $("#fileInput").addEventListener("change", function(e){
