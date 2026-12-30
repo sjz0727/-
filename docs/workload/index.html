@@ -44,10 +44,7 @@
   .card-h{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:13px 16px;border-bottom:1px solid var(--line);background:#fbfdfd}
   .card-h h2{font-size:18px;margin:0;font-weight:800;color:var(--brand-d);letter-spacing:.2px;display:flex;align-items:center;gap:9px}
   .card-h h2::before{content:"";width:4px;height:18px;border-radius:3px;background:linear-gradient(180deg,#18a08d,#0b4f4f);flex:0 0 auto}
-  .card-h h2.h2big{font-size:21px}
-  .card-h h2.h2big::before{width:5px;height:21px}
-  .card-h h2.h2mid{font-size:20px}
-  .card-h h2.h2mid::before{width:5px;height:20px}
+  /* 全站标题只有一种字号（18px）：不再有 21px / 20px 的大号变体，避免同一页里标题大小不一 */
   .card-h .grow{flex:1}
   .toolbar{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}
   .field{display:flex;flex-direction:column;gap:4px}
@@ -756,7 +753,7 @@
   <section id="view-entry">
     <div class="card">
       <div class="card-h">
-        <h2 class="h2big">每日工作量录入</h2>
+        <h2>每日工作量录入</h2>
         <div class="dfield">
           <label id="entryDateLabel" for="entryDay">今天</label>
           <input type="date" id="entryDay" readonly>
@@ -827,8 +824,8 @@
     <div class="card chartcard" id="dayChartCard">
       <div class="card-h">
         <h2 id="dayChartTitle">本月每日人次与分值</h2>
-        <span class="badge" id="dayChartBadge"></span>
         <div class="grow"></div>
+        <span class="badge" id="dayChartBadge"></span>
         <span class="muted" id="dayChartNote"></span>
       </div>
       <div class="chartbody" id="dayChartBody"></div>
@@ -881,9 +878,9 @@
     <!-- 最近 7 天：从每日录入挪到日汇总（跟着正在看的这一天走） -->
     <div class="card chartcard" id="wkCard">
       <div class="card-h">
-        <h2 class="h2mid" id="wkTitle">最近 7 天</h2>
-        <span class="badge" id="wkBadge"></span>
+        <h2 id="wkTitle">最近 7 天</h2>
         <div class="grow"></div>
+        <span class="badge" id="wkBadge"></span>
         <span class="muted" id="wkNote"></span>
       </div>
       <div class="chartbody" id="wkBody"></div>
@@ -938,8 +935,8 @@
     <div class="card chartcard" id="monChartCard">
       <div class="card-h">
         <h2 id="monChartTitle">本年每月人次与分值</h2>
-        <span class="badge" id="monChartBadge"></span>
         <div class="grow"></div>
+        <span class="badge" id="monChartBadge"></span>
         <span class="muted" id="monChartNote"></span>
       </div>
       <div class="chartbody" id="monChartBody"></div>
@@ -3308,17 +3305,15 @@
     /* 导出文件里先写清“这是哪个月、谁的、什么时候导出的” */
     lines.push(["门诊工作量月度汇总","统计月份",monStr,"统计范围",scName].join(","));
     lines.push(["导出时间",tsFull(Date.now())].join(","));
+    /* 与页面同一套口径：只有「姓名 × 各项目人次」一张表，合计单独一行报出来；
+       分类汇总、序号、填报天数、总次数、总分值这些页面早就不列的字段，导出里也不再出现 */
+    const totCnt = M.rows.reduce((s,r)=>s+r.cnt,0);
+    const totSc = Math.round(M.rows.reduce((s,r)=>s+r.sc,0)*100)/100;
+    lines.push(["本月合计",fmt(totCnt)+" 人次",fmt(totSc)+" 分"].join(","));
     lines.push("");
-    lines.push(["序号","姓名"].concat(M.ps.map(p=>p.name)).concat(["填报天数","总次数","总分值"]).join(","));
+    lines.push(["姓名"].concat(M.ps.map(p=>p.name)).join(","));
     M.rows.forEach(r=>{
-      lines.push([r.idx, r.person].concat(r.perProj).concat([r.days,r.cnt,r.sc]).join(","));
-    });
-    lines.push("");
-    lines.push(["分类汇总"].join(","));
-    lines.push(["分类"].concat(M.people).concat(["合计分值","合计次数","分值占比"]).join(","));
-    M.groupRows.forEach(g=>{
-      const tot = Math.round(M.groupRows.reduce((s,x)=>s+x.sc,0)*100)/100;
-      lines.push([g.group].concat(g.byPerson).concat([g.sc,g.cnt, tot?Math.round(g.sc/tot*1000)/10+"%":""]).join(","));
+      lines.push([r.person].concat(r.perProj.map(v=> v ? v : "")).join(","));
     });
     download("门诊工作量汇总_"+M.y+"-"+String(M.m).padStart(2,"0")+".csv", "\ufeff"+lines.join("\r\n"));
   });
