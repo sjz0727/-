@@ -86,25 +86,29 @@
   /* 年汇总：项目汇总（左）与分类汇总（右）合成一张卡，两栏 1:1 */
   .yrduo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;padding:10px 14px 16px;align-items:stretch}
   .yrcol{min-width:0;display:flex;flex-direction:column;gap:7px}
+  /* 右栏没有表头也没有栏名，内容比左表矮一大截：给它一块浅青底板撑满整栏，
+     空的地方就成了这块板的留白，而不是卡里挖了两个洞 */
+  .yrcol-chart{background:linear-gradient(178deg,#f5fbf9,#fcfefd 62%);border:1px solid #e7f1ee;
+    border-radius:12px;padding:14px 16px}
   .yrcol-h{display:flex;align-items:baseline;gap:8px;padding:0 2px 2px;min-width:0}
   .yrcol-h b{font-size:13.5px;font-weight:800;color:#0a3a37;white-space:nowrap}
   .yrcol-h .muted{font-size:11.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   /* 左栏项目表：删掉「分类」列后 6 列，半宽也宽松了，字号回到正文档 */
   #yearProjTable{font-size:13px}
   #yearProjTable thead th{padding:8px 6px;font-size:13px}
-  /* 右栏分类：环形构成图，占比直接标在环内，下面只列分类 / 人次 / 分值 */
-  .ydonut{display:flex;flex-direction:column;justify-content:center;gap:10px;flex:1 1 auto;min-width:0}
+  /* 右栏分类：半环仪表，环心放占比最大的那一类，下面只列分类 / 人次 / 分值 */
+  .ydonut{display:flex;flex-direction:column;justify-content:center;gap:12px;flex:1 1 auto;min-width:0}
   .ydonut .rings{display:flex;justify-content:center;padding:2px 0 0}
-  .ydonut svg{display:block;width:100%;max-width:272px;height:auto}
+  .ydonut svg{display:block;width:100%;max-width:308px;height:auto}
   .ydonut .lg{display:flex;flex-direction:column;min-width:0}
-  .ydonut .lr{display:grid;grid-template-columns:11px minmax(0,1fr) 74px 70px;align-items:center;gap:9px;
-    padding:7px 2px;border-bottom:1px solid #f2f5f7;font-size:12px}
+  .ydonut .lr{display:grid;grid-template-columns:11px minmax(0,1fr) 82px 78px;align-items:center;gap:9px;
+    padding:11px 2px;border-bottom:1px solid #e8f0ee;font-size:12.5px}
   .ydonut .lr:last-child{border-bottom:none}
   .ydonut .dot{width:9px;height:9px;border-radius:3px;margin:0 auto}
-  .ydonut .nm{font-weight:800;color:#0a3a37;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .ydonut .nm .pc{margin-left:7px;font-size:11.5px;font-weight:700;color:#8b9aa6}
+  .ydonut .nm{font-weight:800;color:#0a3a37;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ydonut .nm .pc{margin-left:7px;font-size:12px;font-weight:700;color:#8b9aa6}
   .ydonut .nv{text-align:right;color:#5a6b78;white-space:nowrap}
-  .ydonut .nv b{color:#0a3a37;font-weight:800;font-size:13.5px;margin-right:3px}
+  .ydonut .nv b{color:#0a3a37;font-weight:800;font-size:14px;margin-right:3px}
   .ydonut-empty{color:#98a7b4;font-size:12.5px;text-align:center;padding:30px 0}
   table{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}
   th,td{border-bottom:1px solid var(--line);padding:0;text-align:center;white-space:nowrap;background:#fff}
@@ -694,6 +698,7 @@
     tbody td{height:auto}
     .tablewrap{overflow:visible}
     .yrduo{gap:10px;padding:6px 0 0}
+    .yrcol-chart{background:none;border:none;border-radius:0;padding:0}
     #yearProjTable,#yearProjTable thead th{font-size:10.5px}
     #yearProjTable thead th{padding:6px 4px}
     .ydonut{gap:8px}
@@ -913,7 +918,7 @@
     </div>
 
     <div class="card">
-      <div class="card-h"><h2>年汇总（项目 · 分类）</h2><div class="grow"></div><span class="muted">左边按项目、右边按分类；都是全年人次 / 分值，占比按全年总分值算</span></div>
+      <div class="card-h"><h2>年汇总（项目 · 分类）</h2><div class="grow"></div></div>
       <div class="yrduo">
         <div class="yrcol">
           <div class="tablewrap">
@@ -923,7 +928,7 @@
             </table>
           </div>
         </div>
-        <div class="yrcol">
+        <div class="yrcol yrcol-chart">
           <div class="ydonut" id="yrGrpList"></div>
         </div>
       </div>
