@@ -3719,28 +3719,34 @@
       }).join("");
     }
 
-    /* 年分类汇总：环形构成图，占比直接标在环的内侧（贴着各自那段弧），
-       环下只列 分类 / 人次 / 分值，不再重复一遍占比 */
+    /* 年分类汇总：分段圆头环形图——每段头尾是圆的、段与段之间留一道缺口，
+       占比直接标在环带里；环下只列 分类 / 人次 / 分值 */
     const GC = ["#0f7b6c","#5aa9e6","#f0a93b","#b07cc6","#e2725b"];
     const gbox = $("#yrGrpList");
     if(!Y.groupRows.length || !Y.totSc){
       gbox.innerHTML = '<div class="ydonut-empty">这一年还没有数据。</div>';
     } else {
-      const CXV = 120, CYV = 120, RV = 86, SWV = 36, CIRC = 2*Math.PI*RV;
+      const CXV = 120, CYV = 120, RV = 88, SWV = 32, CIRC = 2*Math.PI*RV;
+      const N = Y.groupRows.length;
+      /* 缺口按弧长算；只剩一个分类时不留缺口，画满一圈 */
+      const GAP = N > 1 ? 13 : 0;
+      const gapDeg = GAP / CIRC * 360;
       let cum = 0, segs = "", labs = "", legs = "";
       Y.groupRows.forEach((g,i)=>{
         const c = GC[i % GC.length];
         const f = Y.totSc ? (g.sc / Y.totSc) : 0;
-        const dash = CIRC * f, gap = CIRC - dash;
-        const rotate = -90 + 360 * cum;
+        /* 圆头会在两端各补半个线宽，所以虚线长要扣掉线宽和缺口 */
+        const dash = Math.max(CIRC * f - GAP - SWV, 0.8);
+        const rotate = -90 + 360 * cum + (N > 1 ? gapDeg/2 : 0);
         const mid = (-90 + 360 * (cum + f/2)) * Math.PI / 180;
         cum += f;
-        segs += '<circle cx="'+CXV+'" cy="'+CYV+'" r="'+RV+'" fill="none" stroke="'+c+'" stroke-width="'+SWV+'"'+
-          ' stroke-dasharray="'+dash.toFixed(2)+' '+gap.toFixed(2)+'" transform="rotate('+rotate.toFixed(2)+' '+CXV+' '+CYV+')"/>';
+        segs += '<circle cx="'+CXV+'" cy="'+CYV+'" r="'+RV+'" fill="none" stroke="'+c+'"'+
+          ' stroke-width="'+SWV+'" stroke-linecap="round"'+
+          ' stroke-dasharray="'+dash.toFixed(2)+' '+CIRC.toFixed(2)+'"'+
+          ' transform="rotate('+rotate.toFixed(2)+' '+CXV+' '+CYV+')"/>';
         const pct = Math.round(f*1000)/10;
-        /* 弧够长就把百分比直接写在环带里（白字）；细弧放不下，就贴到环内侧的圆心里，颜色同该分类 */
         const onBelt = f >= 0.18;
-        const rr = onBelt ? RV : (RV - SWV/2 - 12);
+        const rr = onBelt ? RV : (RV - SWV/2 - 13);
         const tx = CXV + Math.cos(mid) * rr, ty = CYV + Math.sin(mid) * rr;
         labs += '<text x="'+tx.toFixed(1)+'" y="'+(ty + 4.6).toFixed(1)+'" text-anchor="middle"'+
           ' font-size="'+(onBelt ? 13 : 12)+'" font-weight="800" fill="'+(onBelt ? '#ffffff' : c)+'">'+(pct ? pct+"%" : "—")+'</text>';
@@ -3750,7 +3756,7 @@
           '<span class="nv"><b>'+fmt(g.sc)+'</b>分</span></div>';
       });
       gbox.innerHTML = '<div class="rings"><svg viewBox="0 0 240 240" role="img" aria-label="年分类分值构成">'+
-        '<circle cx="'+CXV+'" cy="'+CYV+'" r="'+RV+'" fill="none" stroke="#eef3f4" stroke-width="'+SWV+'"/>'+
+        '<circle cx="'+CXV+'" cy="'+CYV+'" r="'+RV+'" fill="none" stroke="#edf2f4" stroke-width="'+SWV+'" stroke-linecap="round"/>'+
         segs + labs +
         '<text x="'+CXV+'" y="'+(CYV+4)+'" text-anchor="middle" font-size="10.5" font-weight="700" fill="#a8b8c4" letter-spacing="1">分值构成</text>'+
         '</svg></div><div class="lg">'+legs+'</div>';
