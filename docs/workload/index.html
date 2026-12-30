@@ -988,7 +988,7 @@
             <tbody id="setPeople"></tbody>
           </table>
         </div>
-        <div class="tip">改名会同步到已录历史记录，不会丢数据。删除只影响以后录入，历史汇总里仍按原名统计，<b>同时停用他的登录账号</b>（把人名加回来后在账号表点「启用」即可恢复）。<b>只有名单里的姓名才能注册账号</b>：不在这里的人点“注册新账号”会被拦下。</div>
+        <div class="tip">改名会同步到已录历史记录，不会丢数据。删除只影响以后录入，历史汇总里仍按原名统计，<b>同时停用他的登录账号</b>（恢复办法：点上面「＋ 新增人员」把他名字加回来会自动启用；或在下方「账号与操作日志」的账号表里点「启用」）。<b>只有名单里的姓名才能注册账号</b>：不在这里的人点“注册新账号”会被拦下。</div>
       </div>
     </div>
 
@@ -4131,12 +4131,23 @@
         addLog("账号", "把姓名「"+oldName+"」改成「"+newName+"」（账号、密码、记录一起跟过来）");
       }
     }
+    /* 名单里重新加回一个已有账号的姓名（新起一行、填上名字）→ 该账号自动启用，
+       不用再去下面的账号表里找「启用」；改名不会触发这条，免得改个写法把停用状态弄丢 */
+    let reOn = null;
+    if(!oldName && newName){
+      const re = userByName(newName);
+      if(re && re.off){
+        re.off = false; re.u = Date.now(); reOn = re.name;
+        addLog("账号", "人员名单里重新加回「"+re.name+"」，账号自动启用");
+      }
+    }
     if(!ONLINE) saveLocal();
     if(MODE === "git") gitQueue();
     if(ONLINE){
       sync.send("PUT","api/people",{people:state.people});
       changed.forEach(r=> sync.send("PUT","api/record",r));
     }
+    if(reOn){ renderUsers(); showToast("「"+reOn+"」的账号已重新启用"); }
     renderAcct();
   });
   $("#setPeople").addEventListener("click", async function(e){
@@ -4152,7 +4163,7 @@
       text: used
         ? "「"+name+"」有 "+used+" 条历史记录。删除只影响以后录入（名单里不再出现），历史汇总仍按原名统计"+(kick?"，并同时停用他的登录账号。":"。")
         : "删除名单里的「"+name+"」"+(kick?"，并同时停用他的登录账号":"")+"。",
-      sub: kick ? "账号停用后不能登录，历史数据保留；把人名加回来后在账号表点「启用」即可恢复。" : "",
+      sub: kick ? "账号停用后不能登录，历史数据保留；把人名重新加回名单会自动启用（也可在下方账号表点「启用」）。" : "",
       okText: "删除", cancelText: "取消", danger: true
     });
     if(!ok) return;
