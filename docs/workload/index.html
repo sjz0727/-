@@ -93,12 +93,12 @@
   #yearProjTable{font-size:13px}
   #yearProjTable thead th{padding:8px 6px;font-size:13px}
   /* 右栏分类：环形构成图，占比直接标在环内，下面只列分类 / 人次 / 分值 */
-  .ydonut{display:flex;flex-direction:column;justify-content:center;gap:12px;flex:1 1 auto;min-width:0}
+  .ydonut{display:flex;flex-direction:column;justify-content:center;gap:10px;flex:1 1 auto;min-width:0}
   .ydonut .rings{display:flex;justify-content:center;padding:2px 0 0}
-  .ydonut svg{display:block;width:100%;max-width:264px;height:auto}
+  .ydonut svg{display:block;width:100%;max-width:288px;height:auto}
   .ydonut .lg{display:flex;flex-direction:column;min-width:0}
   .ydonut .lr{display:grid;grid-template-columns:11px minmax(0,1fr) 74px 70px;align-items:center;gap:9px;
-    padding:8px 2px;border-bottom:1px dashed #edf1f4;font-size:12px}
+    padding:7px 2px;border-bottom:1px solid #f2f5f7;font-size:12px}
   .ydonut .lr:last-child{border-bottom:none}
   .ydonut .dot{width:9px;height:9px;border-radius:3px;margin:0 auto}
   .ydonut .nm{font-weight:800;color:#0a3a37;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -696,12 +696,12 @@
     #yearProjTable,#yearProjTable thead th{font-size:10.5px}
     #yearProjTable thead th{padding:6px 4px}
     .ydonut{gap:8px}
-    .ydonut svg{max-width:180px}
+    .ydonut svg{max-width:176px}
     .ydonut .lr{padding:5px 2px;border-bottom:1px solid #ececec}
     .ydonut .nm{font-size:10.5px}
     .ydonut .nv{font-size:10px}
     .ydonut .nv b{font-size:11.5px}
-    .ydonut svg circle{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .ydonut svg circle,.ydonut svg path{-webkit-print-color-adjust:exact;print-color-adjust:exact}
     input,select{border:none !important;background:transparent !important;box-shadow:none !important;color:#000 !important}
     th.sticky1,td.sticky1,th.sticky2,td.sticky2{position:static;box-shadow:none}
     .rowdel{display:none}
@@ -3719,48 +3719,52 @@
       }).join("");
     }
 
-    /* 年分类汇总：实心饼图（整块圆心填满），占比直接写在饼上；
-       饼下只列 分类 / 人次 / 分值 */
-    const GC = ["#0f7b6c","#5aa9e6","#f0a93b","#b07cc6","#e2725b"];
+    /* 年分类汇总：实心饼图，占比写在饼里；饼下只列 分类 / 人次 / 分值 */
+    const GC = [["#0f7b6c","#33a996"],["#5aa9e6","#8ec9ef"],["#f0a93b","#f7c580"],["#b07cc6","#c8a2d8"],["#e2725b","#ee9c8c"]];
     const gbox = $("#yrGrpList");
     if(!Y.groupRows.length || !Y.totSc){
       gbox.innerHTML = '<div class="ydonut-empty">这一年还没有数据。</div>';
     } else {
-      const CXV = 120, CYV = 120, RV = 92;
+      const CXV = 120, CYV = 120, RV = 100;
       /* 角度从 12 点开始顺时针：x = CX + r·sinθ，y = CY − r·cosθ */
       const pt = (deg, r)=> [CXV + r*Math.sin(deg*Math.PI/180), CYV - r*Math.cos(deg*Math.PI/180)];
-      let cum = 0, segs = "", labs = "", legs = "";
+      let cum = 0, defs = "", segs = "", labs = "", legs = "";
       Y.groupRows.forEach((g,i)=>{
-        const c = GC[i % GC.length];
+        const pair = GC[i % GC.length], c = pair[0];
         const f = Y.totSc ? (g.sc / Y.totSc) : 0;
         const a0 = 360*cum, a1 = 360*(cum + f);
         cum += f;
+        /* 每块的填充走一道很淡的斜向渐变（左上亮、右下沉），跟页面里柱状图同一套明暗 */
+        defs += '<linearGradient id="ygr'+i+'" x1="0" y1="0" x2="1" y2="1">'+
+          '<stop offset="0" stop-color="'+pair[1]+'"/><stop offset="1" stop-color="'+c+'"/></linearGradient>';
         /* 一块就占满整年时画成整圆，不用弧（弧的起终点重合会画不出来） */
         if(f >= 0.9995){
-          segs += '<circle cx="'+CXV+'" cy="'+CYV+'" r="'+RV+'" fill="'+c+'"/>';
+          segs += '<circle cx="'+CXV+'" cy="'+CYV+'" r="'+RV+'" fill="url(#ygr'+i+')"/>';
         } else {
           const p0 = pt(a0, RV), p1 = pt(a1, RV);
           const large = (a1 - a0) > 180 ? 1 : 0;
           segs += '<path d="M'+CXV.toFixed(1)+' '+CYV.toFixed(1)+
             ' L'+p0[0].toFixed(2)+' '+p0[1].toFixed(2)+
             ' A'+RV+' '+RV+' 0 '+large+' 1 '+p1[0].toFixed(2)+' '+p1[1].toFixed(2)+' Z"'+
-            ' fill="'+c+'" stroke="#ffffff" stroke-width="2"/>';
+            ' fill="url(#ygr'+i+')" stroke="#ffffff" stroke-width="2.5"/>';
         }
         const pct = Math.round(f*1000)/10;
         const mid = (a0 + a1) / 2;
+        /* 占比一律写在饼身里，不再往外拉引线：大块压 0.60R、小一点的推到 0.76R 靠边站，
+           再小的（不足 7%）饼里塞不下才挂到饼外 */
         if(f >= 0.16){
-          /* 大块：白字直接压在饼身中间 */
-          const q = pt(mid, RV*0.62);
-          labs += '<text x="'+q[0].toFixed(1)+'" y="'+(q[1] + 5).toFixed(1)+'" text-anchor="middle"'+
-            ' font-size="14" font-weight="800" fill="#ffffff">'+(pct ? pct+"%" : "—")+'</text>';
+          const q = pt(mid, RV*0.60);
+          labs += '<text x="'+q[0].toFixed(1)+'" y="'+(q[1] + 5.5).toFixed(1)+'" text-anchor="middle"'+
+            ' font-size="15" font-weight="800" fill="#ffffff">'+(pct ? pct+"%" : "—")+'</text>';
+        } else if(f >= 0.07){
+          const q = pt(mid, RV*0.76);
+          labs += '<text x="'+q[0].toFixed(1)+'" y="'+(q[1] + 4.4).toFixed(1)+'" text-anchor="middle"'+
+            ' font-size="11.5" font-weight="800" fill="#ffffff">'+(pct ? pct+"%" : "—")+'</text>';
         } else {
-          /* 小块：饼身里放不下，挂到饼外，用一条细引线指回这块 */
-          const q1 = pt(mid, RV + 2), q2 = pt(mid, RV + 14), q3 = pt(mid, RV + 20);
-          const anchor = q3[0] >= CXV ? 'start' : 'end';
-          labs += '<line x1="'+q1[0].toFixed(1)+'" y1="'+q1[1].toFixed(1)+'" x2="'+q2[0].toFixed(1)+'" y2="'+q2[1].toFixed(1)+
-            '" stroke="'+c+'" stroke-width="1.4"/>'+
-            '<text x="'+(q3[0] + (anchor==='start' ? 3 : -3)).toFixed(1)+'" y="'+(q3[1] + 4).toFixed(1)+'" text-anchor="'+anchor+'"'+
-            ' font-size="12" font-weight="800" fill="'+c+'">'+(pct ? pct+"%" : "—")+'</text>';
+          const q = pt(mid, RV + 11);
+          const anchor = q[0] >= CXV ? 'start' : 'end';
+          labs += '<text x="'+(q[0] + (anchor==='start' ? 2 : -2)).toFixed(1)+'" y="'+(q[1] + 4).toFixed(1)+'" text-anchor="'+anchor+'"'+
+            ' font-size="11.5" font-weight="800" fill="'+c+'">'+(pct ? pct+"%" : "—")+'</text>';
         }
         legs += '<div class="lr"><span class="dot" style="background:'+c+'"></span>'+
           '<span class="nm">'+esc(g.group)+'</span>'+
@@ -3768,7 +3772,7 @@
           '<span class="nv"><b>'+fmt(g.sc)+'</b>分</span></div>';
       });
       gbox.innerHTML = '<div class="rings"><svg viewBox="0 0 240 240" role="img" aria-label="年分类分值构成">'+
-        segs + labs + '</svg></div><div class="lg">'+legs+'</div>';
+        '<defs>'+defs+'</defs>' + segs + labs + '</svg></div><div class="lg">'+legs+'</div>';
     }
 
     $("#yrProjHead").innerHTML = '<th style="width:32px">序号</th><th style="min-width:0;text-align:left;padding-left:10px">项目</th>'+
