@@ -988,7 +988,7 @@
             <tbody id="setPeople"></tbody>
           </table>
         </div>
-        <div class="tip">改名会同步到已录历史记录，不会丢数据。删除只影响以后录入，历史汇总里仍按原名统计。<b>只有名单里的姓名才能注册账号</b>：不在这里的人点“注册新账号”会被拦下。</div>
+        <div class="tip">改名会同步到已录历史记录，不会丢数据。删除只影响以后录入，历史汇总里仍按原名统计，<b>同时停用他的登录账号</b>（把人名加回来后在账号表点「启用」即可恢复）。<b>只有名单里的姓名才能注册账号</b>：不在这里的人点“注册新账号”会被拦下。</div>
       </div>
     </div>
 
@@ -1579,25 +1579,25 @@
     $("#authPin2Wrap").hidden = !reg;
     $$("#authMask .seg").forEach(b=> b.classList.toggle("on", b.dataset.seg === authMode));
     $("#authHint").innerHTML = reg
-      ? "只有「人员名单」里的姓名才能注册（名单在设置页维护）；忘记密码可以联系开发者重置。"
+      ? "忘记密码可联系管理人员重置"
       : "没注册过就先点上面的“注册新账号”。";
   }
   async function doAuth(){
     const name = ($("#authName").value||"").trim();
     const pin = ($("#authPin").value||"").trim();
-    if(!name){ alert("请先填姓名。"); $("#authName").focus(); return; }
-    if(pin.length < 4 || pin.length > 20 || /\s/.test(pin)){ alert("密码请填 4–20 位，不能有空格。"); $("#authPin").focus(); return; }
+    if(!name){ await authNotice("请先填姓名。", "#authName"); return; }
+    if(pin.length < 4 || pin.length > 20 || /\s/.test(pin)){ await authNotice("密码请填 4–20 位，不能有空格。", "#authPin"); return; }
     if(authMode === "reg"){
-      /* 注册只对「人员名单」里的人开放：名单由开发者在设置页维护，
+      /* 注册只对「人员名单」里的人开放：名单在设置页维护，
          名单外的人一律拦下，避免同一人换个写法就注册出第二个账号 */
       const allowBootstrap = !(state.people||[]).length;   /* 万一名单被清空，留一条活路：第一个人仍可建号 */
       if(!allowBootstrap && !state.people.includes(name)){
-        alert("「"+name+"」不在人员名单里，不能注册。\n请先在「设置 → 人员名单」里加上这个名字（写法要完全一致），再回来注册。");
-        $("#authName").focus(); return;
+        await authNotice("「"+name+"」无权限，请输入正确姓名后注册。", "#authName");
+        return;
       }
       const pin2 = ($("#authPin2").value||"").trim();
-      if(pin !== pin2){ alert("两次密码不一样，请重输。"); return; }
-      if(userByName(name)){ alert("「"+name+"」已经注册过了，直接登录；忘记密码请联系开发者重置。"); return; }
+      if(pin !== pin2){ await authNotice("两次密码不一样，请重输。", "#authPin2"); return; }
+      if(userByName(name)){ await authNotice("「"+name+"」已经注册过了，直接登录；忘记密码可联系管理人员重置。", "#authPin"); return; }
       const first = !(state.users||[]).length;
       state.users.push({id:"u"+uid()+uid(), name, pin: await pinHash(pin), role: first ? "dev" : "user", off:false, created:Date.now(), u:Date.now()});
       if(!state.people.includes(name)) state.people.push(name);
@@ -1605,16 +1605,25 @@
       addLog("注册", "注册账号" + (first ? "（第一位注册者，自动成为开发者）" : ""));
       touchDoc();
       closeAuth(); afterAuthChange();
-      alert("注册成功，已用「"+name+"」登录。" + (first ? "\n你是第一位注册的人，自动成为开发者（设置页只有开发者能进）。" : ""));
+      await notice("注册成功，已用「"+name+"」登录。" + (first ? "\n你是第一位注册的人，自动成为开发者（设置页只有开发者能进）。" : ""));
     }else{
       const u = userByName(name);
-      if(!u){ alert("「"+name+"」还没注册，先点上面的“注册新账号”。"); return; }
-      if(u.off){ alert("这个账号已停用，请联系开发者。"); return; }
-      if(await pinHash(pin) !== u.pin){ alert("密码不对，请再试一次。"); return; }
+      if(!u){ await authNotice("「"+name+"」还没注册，先点上面的“注册新账号”。", "#authName"); return; }
+      if(u.off){ await authNotice("这个账号已停用，请联系管理人员。", "#authName"); return; }
+      if(await pinHash(pin) !== u.pin){ await authNotice("密码不对，请再试一次。", "#authPin"); return; }
       ME = {name}; saveSess();
       draft = {};
       closeAuth(); afterAuthChange();
     }
+  }
+  /* 登录 / 注册框里的报信：先把登录框收起来，用自绘提示框弹完，再把姓名（或密码）框放回来并选中 */
+  async function authNotice(text, focusSel){
+    const am = $("#authMask");
+    if(am) am.hidden = true;
+    await notice(text, "提示");
+    if(am) am.hidden = false;
+    const el = $(focusSel || "#authName");
+    if(el){ try{ el.focus(); if(el.select) el.select(); }catch(e){} }
   }
   async function doLogout(){
     if(draftCount() && !await askConfirm({title:"退出登录", text:"数据还没保存，是否退出", okText:"退出", cancelText:"取消", danger:true})) return;
@@ -3981,26 +3990,28 @@
   function findUser(id){ return (state.users||[]).find(x=>x.id===id); }
   $("#setUsers").addEventListener("click", async function(e){
     const b = e.target.closest("button[data-uact]"); if(!b) return;
-    if(!isDev()){ alert("只有开发者能管理账号。"); return; }
+    if(!isDev()){ await notice("只有开发者能管理账号。", "提示"); return; }
     const x = findUser(b.dataset.uid); if(!x) return;
     const act = b.dataset.uact;
     if(act === "pin"){
       const pin = prompt("给「"+x.name+"」设置新的密码（4–20 位，字母/数字/符号都行）：", "");
       if(pin === null) return;
       const np = pin.trim();
-      if(np.length < 4 || np.length > 20 || /\s/.test(np)){ alert("密码要 4–20 位，不能有空格。"); return; }
+      if(np.length < 4 || np.length > 20 || /\s/.test(np)){ await notice("密码要 4–20 位，不能有空格。", "提示"); return; }
       x.pin = await pinHash(np); x.u = Date.now();
       addLog("账号", "重置了「"+x.name+"」的密码");
       touchDoc(); renderUsers(); return;
     }
     if(act === "admin" || act === "user"){
-      if(x.role === "dev"){ alert("开发者不能在这里降级。"); return; }
+      if(x.role === "dev"){ await notice("开发者不能在这里降级。", "提示"); return; }
       x.role = act; x.u = Date.now();
       addLog("账号", (act==="admin"?"把「":"取消了「")+x.name+(act==="admin"?"」设为管理员（可全科代录）":"」的管理员"));
       touchDoc(); renderUsers(); return;
     }
     if(act === "off" || act === "on"){
-      if(act === "off" && !confirm("停用「"+x.name+"」后他不能登录，历史数据保留。继续？")) return;
+      if(act === "off" && !await askConfirm({title:"停用账号",
+        text:"停用「"+x.name+"」后他不能登录，历史数据保留。",
+        okText:"停用", cancelText:"取消", danger:true})) return;
       x.off = (act === "off"); x.u = Date.now();
       addLog("账号", (act==="off"?"停用了":"启用了")+"「"+x.name+"」");
       touchDoc(); renderUsers(); renderAcct(); return;
@@ -4128,14 +4139,23 @@
     }
     renderAcct();
   });
-  $("#setPeople").addEventListener("click", function(e){
+  $("#setPeople").addEventListener("click", async function(e){
     const b = e.target.closest("button[data-act]"); if(!b) return;
     if(b.dataset.act !== "delPerson") return;
     const i = Number(b.dataset.i);
     const name = (state.people[i]||"").trim();
     const used = name ? state.records.filter(r=>r.person===name).length : 0;
-    if(used && !confirm("「"+name+"」有 "+used+" 条历史记录。\n\n删除只影响以后录入（名单里不再出现），历史汇总仍按原名统计。\n确定删除？")) return;
     const uu = userByName(name);
+    const kick = !!(uu && !uu.off);
+    const ok = await askConfirm({
+      title: "删除人员",
+      text: used
+        ? "「"+name+"」有 "+used+" 条历史记录。删除只影响以后录入（名单里不再出现），历史汇总仍按原名统计"+(kick?"，并同时停用他的登录账号。":"。")
+        : "删除名单里的「"+name+"」"+(kick?"，并同时停用他的登录账号":"")+"。",
+      sub: kick ? "账号停用后不能登录，历史数据保留；把人名加回来后在账号表点「启用」即可恢复。" : "",
+      okText: "删除", cancelText: "取消", danger: true
+    });
+    if(!ok) return;
     if(uu && !uu.off){
       uu.off = true; uu.u = Date.now();
       addLog("账号", "人员名单里删掉「"+name+"」，其登录账号同时停用");
