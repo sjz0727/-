@@ -89,7 +89,7 @@
   /* 右栏没有表头也没有栏名，内容比左表矮一大截：给它一块浅青底板撑满整栏，
      空的地方就成了这块板的留白，而不是卡里挖了两个洞 */
   .yrcol-chart{background:linear-gradient(178deg,#f5fbf9,#fcfefd 62%);border:1px solid #e7f1ee;
-    border-radius:12px;padding:16px 18px 14px;display:flex;flex-direction:column;justify-content:center}
+    border-radius:12px;padding:16px 18px 8px;display:flex;flex-direction:column;justify-content:center}
   .yrcol-h{display:flex;align-items:baseline;gap:8px;padding:0 2px 2px;min-width:0}
   .yrcol-h b{font-size:13.5px;font-weight:800;color:#0a3a37;white-space:nowrap}
   .yrcol-h .muted{font-size:11.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -97,13 +97,13 @@
   #yearProjTable{font-size:13px}
   #yearProjTable thead th{padding:8px 6px;font-size:13px}
   /* 右栏分类：半环仪表，环心放占比最大的那一类，下面只列分类 / 人次 / 分值 */
-  .ydonut{display:flex;flex-direction:column;justify-content:center;gap:18px;flex:1 1 auto;min-width:0}
+  .ydonut{display:flex;flex-direction:column;justify-content:flex-start;gap:18px;flex:1 1 auto;min-width:0}
   .ydonut .rings{display:flex;justify-content:center}
   .ydonut svg{display:block;width:100%;max-width:396px;height:auto}
-  .ydonut .lg{display:flex;flex-direction:column;min-width:0}
+  .ydonut .lg{display:flex;flex-direction:column;min-width:0;margin-top:auto}
   .ydonut .lr{display:grid;grid-template-columns:12px minmax(0,1fr) 96px 92px;align-items:center;gap:10px;
     line-height:1.25;padding:20px 2px;border-bottom:1px solid #e8f0ee;font-size:14px}
-  .ydonut .lr:last-child{border-bottom:none}
+  .ydonut .lr:last-child{border-bottom:none;padding-bottom:14px}
   .ydonut .dot{width:10px;height:10px;border-radius:3px;margin:0 auto}
   .ydonut .nm{font-weight:800;color:#0a3a37;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .ydonut .nm .pc{margin-left:8px;font-size:13px;font-weight:700;color:#8b9aa6}
