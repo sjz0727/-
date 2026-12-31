@@ -884,6 +884,7 @@
         <table id="monthTable">
           <thead><tr id="monHead"></tr></thead>
           <tbody id="monBody"></tbody>
+          <tfoot><tr id="monFoot"></tr></tfoot>
         </table>
       </div>
       <!-- 逐条明细导出压成一条细横条：跟数据行一样高，不再是一块浅绿底的大横条 -->
@@ -984,6 +985,7 @@
         <table id="yearTable">
           <thead><tr id="yrHead"></tr></thead>
           <tbody id="yrBody"></tbody>
+          <tfoot><tr id="yrFoot"></tr></tfoot>
         </table>
       </div>
     </div>
@@ -3398,6 +3400,20 @@
       r.perProj.map(v=>'<td class="num">'+(v?fmt(v):"")+'</td>').join("")+'</tr>'
     ).join("") : '<tr><td class="empty" colspan="'+(M.ps.length+1)+'">暂无人员，请先到【设置】里填写人员名单。</td></tr>';
 
+    /* 全科：表尾补一行“全科合计”（各项目人数相加），只看我时不重复自己那一行 */
+    const mfRow = $("#monFoot");
+    if(mfRow){
+      const withData = M.rows.filter(r=> r.perProj.some(v=> Number(v) > 0)).length;
+      const showTot = uiScope("monScope") === "all" && withData > 0;
+      mfRow.parentElement.hidden = !showTot;
+      mfRow.innerHTML = showTot
+        ? '<td class="sticky2 m">全科合计</td>' + M.ps.map((p,pi)=>{
+            const t = M.rows.reduce((s,r)=> s + (Number(r.perProj[pi])||0), 0);
+            return '<td class="num">'+fmt(t)+'</td>';
+          }).join("")
+        : "";
+    }
+
     /* 按人导出明细 */
     const sel = $("#detailPerson");
     const keep = sel.value;
@@ -3441,6 +3457,11 @@
       /* 没数据的格子写 0，不留空 */
       rows.push([r.person].concat(r.perProj.map(v=>({v:Number(v)||0, n:true}))));
     });
+    /* 全科：跟页面一样补一行全科合计（各项目人次） */
+    if(uiScope("monScope")==="all" && M.rows.filter(r=> r.perProj.some(v=> Number(v)>0)).length > 0){
+      rows.push([{v:"全科合计", b:1}].concat(M.ps.map((p,pi)=>
+        ({v: M.rows.reduce((s,r)=> s + (Number(r.perProj[pi])||0), 0), n:true, b:1}))));
+    }
     const widths = [16].concat(M.ps.map(()=>12));
     saveXlsx("门诊工作量汇总_"+M.y+"-"+String(M.m).padStart(2,"0")+".xlsx", monStr, rows, widths, {0:true});
   });
@@ -3676,9 +3697,19 @@
     });
     $("#dayBody").innerHTML = parts.join("");
 
-    /* 表尾不再重复合计：汇总数字只在上方的小结里出现一次；
-       “这天没有记录”也只在每行里说一次，表尾不再补一句同样的话 */
-    $("#dayFoot").innerHTML = "";
+    /* 全科：表尾补一行“合计”（所选这些天、所有人、各项目人次相加）。
+       人次/分值总计不再写在这里——上方小结已经有一次；只看我时不重复自己那一行 */
+    const dft = $("#dayFoot");
+    const pSet = new Set();
+    Object.keys(perCell).forEach(k=>{ const c = perCell[k]; if(c && (c.n || c.sc)) pSet.add(String(k).split("|")[1]); });
+    const shownPersons = pSet.size;
+    if(dft){
+      const showTot = scope === "all" && grandCnt > 0;
+      dft.innerHTML = showTot
+        ? '<tr><td class="sticky1" style="width:112px">合计</td><td class="sticky2">'+shownPersons+' 人</td>'+
+          projTot.map(v=>'<td class="num proj">'+fmt(v)+'</td>').join("")+'</tr>'
+        : "";
+    }
     renderDayStats(set);
     renderDayWeek();
   }
@@ -3859,6 +3890,20 @@
       }).join("");
     }
 
+    /* 年表：全科时表尾补一行“全科合计”（各项目全年人次相加） */
+    const yfRow = $("#yrFoot");
+    if(yfRow){
+      const withData = Y.rows.filter(r=> r.perProj.some(v=> Number(v) > 0)).length;
+      const showTot = uiScope("yrScope") === "all" && withData > 0 && Y.ps.length > 0;
+      yfRow.parentElement.hidden = !showTot;
+      yfRow.innerHTML = showTot
+        ? '<td class="sticky2 m">全科合计</td>' + Y.ps.map((p,pi)=>{
+            const t = Y.rows.reduce((s,r)=> s + (Number(r.perProj[pi])||0), 0);
+            return '<td class="num">'+fmt(t)+'</td>';
+          }).join("")
+        : "";
+    }
+
     /* 年分类汇总：半环仪表，只画上半圈；环心放占比最大的那一类，图下明细仍列 分类/人次/分值 */
     const GC = [["#0f7b6c","#33a996"],["#5aa9e6","#8ec9ef"],["#f0a93b","#f7c580"],["#b07cc6","#c8a2d8"],["#e2725b","#ee9c8c"]];
     const gbox = $("#yrGrpList");
@@ -3942,6 +3987,11 @@
     Y.rows.forEach(r=>{
       rows.push([r.person].concat(r.perProj.map(v=>({v:Number(v)||0, n:true}))));
     });
+    /* 全科：跟页面一样补一行全科合计（各项目全年人次） */
+    if(uiScope("yrScope")==="all" && Y.rows.filter(r=> r.perProj.some(v=> Number(v)>0)).length > 0){
+      rows.push([{v:"全科合计", b:1}].concat(Y.ps.map((p,pi)=>
+        ({v: Y.rows.reduce((s,r)=> s + (Number(r.perProj[pi])||0), 0), n:true, b:1}))));
+    }
     rows.push([]);
     rows.push([{v:"年度分类汇总", b:1}]);
     rows.push(["分类","人次","合计分值","分值占比"].map(v=>({v:v, b:1})));
