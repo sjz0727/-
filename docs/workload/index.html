@@ -842,6 +842,7 @@
       <button data-tab="day">日汇总</button>
       <button data-tab="month">月汇总</button>
       <button data-tab="year">年汇总</button>
+      <button type="button" id="myLogNav" title="看你自己填过、改过什么（只有你能看）">我的记录</button>
       <button data-tab="setting">设置</button>
     </nav>
   </div>
@@ -2316,12 +2317,12 @@
   const views = {entry:"#view-entry", day:"#view-day", month:"#view-month", year:"#view-year", setting:"#view-setting"};
   function applyRoleUI(){
     const dev = isDev();                       /* 设置页只给开发者看，管理员也看不到 */
-    const btn = $$("#tabs button").find(b=>b.dataset.tab === "setting");
+    const btn = $$("#tabs button[data-tab]").find(b=>b.dataset.tab === "setting");
     if(btn) btn.hidden = !dev;
     if(!dev && state.ui.tab === "setting"){
       state.ui.tab = "entry";
       Object.keys(views).forEach(k=>{ $(views[k]).hidden = (k!=="entry"); });
-      $$("#tabs button").forEach(b=> b.classList.toggle("active", b.dataset.tab==="entry"));
+      $$("#tabs button[data-tab]").forEach(b=> b.classList.toggle("active", b.dataset.tab==="entry"));
     }
   }
   function renderCurrent(){
@@ -2349,7 +2350,7 @@
     if(tab==="setting" && !isDev()) tab = state.ui.tab = "entry";
     if(!views[tab]) tab = state.ui.tab = "entry";
     Object.keys(views).forEach(k=>{ $(views[k]).hidden = (k!==tab); });
-    $$("#tabs button").forEach(b=> b.classList.toggle("active", b.dataset.tab===tab));
+    $$("#tabs button[data-tab]").forEach(b=> b.classList.toggle("active", b.dataset.tab===tab));
     if(tab==="entry") renderEntry();
     else if(tab==="day") renderDay();
     else if(tab==="month") renderMonth();
@@ -2393,11 +2394,20 @@
     state.ui.tab = tab;
     if(!ONLINE) saveLocal();
     Object.keys(views).forEach(k=>{ $(views[k]).hidden = (k!==tab); });
-    $$("#tabs button").forEach(b=> b.classList.toggle("active", b.dataset.tab===tab));
+    $$("#tabs button[data-tab]").forEach(b=> b.classList.toggle("active", b.dataset.tab===tab));
     renderCurrent();
     window.scrollTo({top:0,behavior:"smooth"});
   }
-  $$("#tabs button").forEach(b=> b.addEventListener("click", ()=> switchTab(b.dataset.tab)));
+  $$("#tabs button[data-tab]").forEach(b=> b.addEventListener("click", ()=> switchTab(b.dataset.tab)));
+  /* 「我的记录」独立入口：只开面板，不切页面、不参与高亮；未登录先弹登录 */
+  (function(){
+    const b = $("#myLogNav"); if(!b) return;
+    b.addEventListener("click", function(e){
+      e.preventDefault();
+      if(!me()){ openAuth("login"); return; }
+      openMyLog();
+    });
+  })();
 
   /* ---------- 自绘日期选择面板（所有日期框共用） ---------- */
   let dpTarget = null, dpYm = "", dpOnPick = null, dpCur = "", BF = false, VIEW = false, dedupeSig = "";   /* BF=补录态（可改）、VIEW=查看态（只读），都只在内存里 */
@@ -4954,7 +4964,7 @@
     renderAcct();
     const tab = state.ui.tab||"entry";
     Object.keys(views).forEach(k=>{ $(views[k]).hidden = (k!==tab); });
-    $$("#tabs button").forEach(b=> b.classList.toggle("active", b.dataset.tab===tab));
+    $$("#tabs button[data-tab]").forEach(b=> b.classList.toggle("active", b.dataset.tab===tab));
     renderCurrent();
     setMode("local");
     sync.init();
