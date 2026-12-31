@@ -1162,6 +1162,7 @@
       <div class="tip">
         数据以 JSON 文件存在你自己的仓库里：任何设备、任何网络打开同一个链接，看到的都是同一份，改动会自动提交一次。
         拿到共享链接的人等同于拿到这个仓库的读写权限，所以令牌请只授权这一个仓库、只勾 Contents（Contents: Read and write）。
+        <b>令牌有效期</b>：在 GitHub 生成令牌时把 Expiration 选「No expiration（不过期）」。若设了到期日，到期当天起所有人还能打开页面、看得到数据，但保存不再同步（页面顶部会出现红色「令牌已失效」提示）；到期前请重新生成令牌，再在这里填一次并点「复制共享链接」，把新链接发给大家。
       </div>
     </div>
 
@@ -1854,6 +1855,7 @@
   const GIT_BAKED = { owner:"", repo:"", path:"data.json", branch:"main", token:"" };
   let GIT = null, gitSha = "", gitEtag = "", gitSaving = false, gitTimer = null, cfgDirty = false;
   let SYNC_ERR = "", FOUND = null;
+  let TOKEN_BAD = "";        /* 令牌失效/过期：真正写不进仓库时给一句人话，并让页面从“能保存”变成“只能看”的提示 */
   const ON_PREVIEW_HOST = /(^|\.)(doubao\.link|feishu\.link)$/i.test(location.hostname);
 
   function b64enc(str){ return btoa(unescape(encodeURIComponent(str))); }
@@ -1891,7 +1893,10 @@
     const r = await fetch(ghUrl()+"?ref="+encodeURIComponent(GIT.branch||"main"), {headers:h, cache:"no-store"});
     if(r.status === 304) return {sha:gitSha, doc:null, notModified:true};
     if(r.status === 404) return {sha:null, doc:null};
-    if(r.status === 401 || r.status === 403) throw new Error("仓库令牌无效或无权限（"+r.status+"）");
+    if(r.status === 401 || r.status === 403){
+      TOKEN_BAD = "读取被拒（" + r.status + "）：令牌可能已过期或被撤销";
+      throw new Error("令牌已失效或过期（"+r.status+"），现在只能查看");
+    }
     if(!r.ok) throw new Error("读取仓库失败 "+r.status);
     const et = r.headers.get("etag"); if(et) gitEtag = et;
     const j = await r.json();
@@ -1905,7 +1910,10 @@
     const h = ghHeaders(); h["Content-Type"] = "application/json";
     const r = await fetch(ghUrl(), {method:"PUT", headers:h, body:JSON.stringify(body)});
     if(r.status === 409 || r.status === 422) throw new Error("CONFLICT");
-    if(r.status === 401 || r.status === 403) throw new Error("仓库令牌无权写入（"+r.status+"）");
+    if(r.status === 401 || r.status === 403){
+      TOKEN_BAD = "写入被拒（" + r.status + "）：令牌可能已过期或被撤销";
+      throw new Error("令牌已失效或过期（"+r.status+"），这次没同步到仓库");
+    }
     if(!r.ok) throw new Error("保存失败 "+r.status+": "+(await r.text()).slice(0,140));
     const j = await r.json();
     return (j.content && j.content.sha) || null;
@@ -2166,7 +2174,12 @@
 
   function syncErr(msg){
     const hint = $("#dataHint");
-    if(hint) hint.textContent = "同步出错：" + msg;
+    if(hint) hint.textContent = (TOKEN_BAD ? "令牌失效：" : "同步出错：") + msg;
+    if(TOKEN_BAD){
+      try{ showToast("令牌失效：这次只存在本机，没同步到仓库"); }catch(e){}
+      try{ setMode(MODE); }catch(e){}
+      try{ showBanner(); }catch(e){}
+    }
   }
 
   /* ---------- 未登录也能看到最新数据：公开只读拉取 ---------- */
@@ -2220,9 +2233,24 @@
   function showBanner(){
     const bar = $("#netBar");
     if(!bar) return;
+    if(MODE === "git" && TOKEN_BAD){
+      bar.className = "netbar bad";
+      bar.innerHTML = '<span class="grow"><b>这个链接里的令牌已失效或过期（GitHub 拒绝写入）</b>' +
+        '<span class="muted">　现在还能看数据，但你保存的改动只留在本机，别人看不到。请开发者到 GitHub 重新生成令牌 → 在设置页「联网同步」里填一次 → 点「复制共享链接」把新链接发给大家；旧链接换不回来。</span></span>' +
+        '<button class="btn mini" id="netBarGo">去设置</button>';
+      bar.hidden = false;
+      const go = $("#netBarGo");
+      if(go) go.onclick = function(){ switchTab("setting"); };
+      return;
+    }
     if(MODE === "git"){ bar.hidden = true; return; }
     let cls = "", html = "", btn = "去填令牌", retry = false;
-    if(SYNC_ERR && isAdmin()){
+    if(TOKEN_BAD){
+      cls = "bad";
+      html = '<b>共享链接里的令牌已失效或过期（GitHub 拒绝了 ' + esc((GIT && GIT.owner ? GIT.owner + "/" + GIT.repo : "仓库")) + ' 的读写）</b>' +
+        '<span class="muted">　仓库里已有的数据还看得到，但你填的东西只存在这台电脑上，别人看不到、也不会进汇总。请把这条链接发给开发者：重新生成令牌 → 设置页「联网同步」里填一次 → 点「复制共享链接」，把新链接发给大家。</span>';
+      retry = true;
+    }else if(SYNC_ERR && isAdmin()){
       cls = "bad";
       html = '<b>没能连上共享仓库</b>：' + esc(SYNC_ERR) +
         '<span class="muted">　现在这页只把数据存在本机浏览器，别人看不到你的改动。</span>';
@@ -2289,10 +2317,18 @@
     const dot = $("#modeDot"), txt = $("#modeText"), foot = $("#footMode"), hint = $("#dataHint"), cs = $("#cloudState");
     if(kind === "git"){
       dot.classList.add("on");
-      txt.textContent = "GitHub 同步模式：所有人共用同一份数据";
-      foot.textContent = "GitHub 同步模式：数据存在你的仓库里，任何设备打开都是同一份";
-      hint.textContent = "数据已同步到 GitHub 仓库，改动会自动提交";
-      if(cs) cs.textContent = "已连接：" + GIT.owner + "/" + GIT.repo;
+      if(TOKEN_BAD){
+        dot.classList.remove("on");
+        txt.textContent = "GitHub 令牌已失效：只能查看，保存不会同步";
+        foot.textContent = "令牌失效：数据仍存在你的仓库里，但本机改动推不上去，请开发者换新令牌链接";
+        hint.textContent = "令牌已失效或过期，请开发者重新生成令牌";
+        if(cs) cs.textContent = "令牌失效：" + GIT.owner + "/" + GIT.repo;
+      }else{
+        txt.textContent = "GitHub 同步模式：所有人共用同一份数据";
+        foot.textContent = "GitHub 同步模式：数据存在你的仓库里，任何设备打开都是同一份";
+        hint.textContent = "数据已同步到 GitHub 仓库，改动会自动提交";
+        if(cs) cs.textContent = "已连接：" + GIT.owner + "/" + GIT.repo;
+      }
     }else if(kind === "server"){
       dot.classList.add("on");
       txt.textContent = "共享服务模式：多人共用同一份数据";
@@ -2301,7 +2337,12 @@
       if(cs) cs.textContent = "已连接共享服务";
     }else{
       dot.classList.remove("on");
-      if(PUB && PUB_OK && !isAdmin()){
+      if(TOKEN_BAD){
+        txt.textContent = "令牌已失效：只能查看，保存不会同步";
+        foot.textContent = "令牌失效：仓库里已有的数据还能看，你填的只存在本机，别人看不到";
+        hint.textContent = "令牌已失效或过期，录入不会同步；请把链接发给开发者换新令牌";
+        if(cs) cs.textContent = "令牌失效";
+      }else if(PUB && PUB_OK && !isAdmin()){
         txt.textContent = "已连上共享仓库，登录后即可使用";
         foot.textContent = "数据来自共享仓库，每 20 秒自动刷新；需要先登录才能查看和录入";
         hint.textContent = "先登录，再录入自己的数据";
