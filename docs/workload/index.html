@@ -631,8 +631,6 @@
   .mltable td.cy.b-clr b{color:#a06a00}
   .mltable td.cy.b-reg b{color:#2f6b9c}
   .mltable td.ct{text-align:left;white-space:normal;line-height:1.5;word-break:break-word}
-  .mltable td.num{width:56px;font-variant-numeric:tabular-nums;font-weight:700;color:var(--brand-d);white-space:nowrap}
-  .mltable td.num.empty{color:#c6d2db;font-weight:400}
   .mlfoot{padding:9px 16px;border-top:1px solid var(--line);background:#fbfdfd;font-size:12px;color:var(--muted);
     display:flex;gap:12px;flex-wrap:wrap}
   .mlfoot span:last-child{margin-left:auto}
@@ -4239,7 +4237,7 @@
       }else{
         const pad = n=>String(n).padStart(2,"0");
         let html = '<table class="mltable"><thead><tr><th>日期</th><th>时间</th><th>类型</th>'+
-          '<th>内容</th><th>人次</th><th>分值</th></tr></thead><tbody>';
+          '<th>内容</th></tr></thead><tbody>';
         let lastDay = "";
         list.forEach(l=>{
           const ds = mlDayOf(l), t = new Date(Number(l.ts) || 0), act = l.act || "其他";
@@ -4250,8 +4248,6 @@
             '<td class="tm">'+pad(t.getHours())+':'+pad(t.getMinutes())+'</td>'+
             '<td class="ty cy '+cls+'"><b>'+esc(act)+'</b></td>'+
             '<td class="ct">'+esc(p.text)+'</td>'+
-            '<td class="num'+(p.cnt == null ? " empty" : "")+'">'+(p.cnt == null ? "" : esc(p.cnt))+'</td>'+
-            '<td class="num'+(p.sc == null ? " empty" : "")+'">'+(p.sc == null ? "" : esc(p.sc))+'</td>'+
             '</tr>';
         });
         body.innerHTML = html + '</tbody></table>';
@@ -4274,16 +4270,14 @@
     rows.push([{v:"统计范围", b:1}, {v:(mlMonth ? monthLabel(mlMonth) : "全部月份")+" · "+(mlType === "全部" ? "全部类型" : mlType)}]);
     rows.push([{v:"导出时间", b:1}, {v:tsFull(Date.now())}]);
     rows.push([]);
-    rows.push(["日期","时间","类型","内容","人次","分值"].map(v=>({v:v, b:1})));
+    rows.push(["日期","时间","类型","内容"].map(v=>({v:v, b:1})));
     all.forEach(l=>{
       const ds = mlDayOf(l), t = new Date(Number(l.ts) || 0), p = mlSplit(l);
-      rows.push([ds, pad(t.getHours())+':'+pad(t.getMinutes()), l.act || "其他", p.text,
-                 {v:(p.cnt == null ? "" : Number(p.cnt)), n:p.cnt != null},
-                 {v:(p.sc == null ? "" : Number(p.sc)), n:p.sc != null}]);
+      rows.push([ds, pad(t.getHours())+':'+pad(t.getMinutes()), l.act || "其他", p.text]);
     });
     rows.push([]);
     rows.push([{v:"共 "+all.length+" 条", b:1}]);
-    saveXlsx("我的操作记录_"+(mlMonth || "全部")+".xlsx", "我的记录", rows, [12,7,7,56,8,8], {0:true});
+    saveXlsx("我的操作记录_"+(mlMonth || "全部")+".xlsx", "我的记录", rows, [12,7,7,70], {0:true});
   }
   if($("#mlMask")){
     $("#mlClose").addEventListener("click", closeMyLog);
