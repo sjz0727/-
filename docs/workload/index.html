@@ -900,7 +900,6 @@
       <div class="card-h">
         <h2 id="dayChartTitle">本月每日人次与分值</h2>
         <div class="grow"></div>
-        <span class="badge" id="dayChartBadge"></span>
         <span class="muted" id="dayChartNote"></span>
       </div>
       <div class="chartbody" id="dayChartBody"></div>
@@ -3013,18 +3012,7 @@
       cols.push({label:d, v:o.n, now:(ds===today), fut:(ds>today), we:(wd===0||wd===6), title:tt});
       scoreCols.push({label:d, v:sv, now:(ds===today), fut:(ds>today), we:(wd===0||wd===6), title:tt});
     }
-    /* 标题右侧只报日均：有记录的天数做分母，跟图里那条「日均」虚线同一个口径 */
-    const bd = $("#dayChartBadge");
-    if(bd){
-      if(fDays){
-        bd.style.display = "";
-        bd.textContent = "日均 "+fmt(Math.round(cnt/fDays*10)/10)+" 人次 · "+fmt(Math.round(tot/fDays*10)/10)+" 分";
-        bd.title = "本月有记录的 "+fDays+" 天平均（共 "+fmt(cnt)+" 人次 / "+fmt(Math.round(tot*100)/100)+" 分），"+
-          ((scope==="mine" && me()) ? ("只算 "+me().name) : "全科合计");
-      }else{
-        bd.textContent = ""; bd.title = ""; bd.style.display = "none";
-      }
-    }
+    /* 标题右侧只留「只算 某某」：日均在「本月小结」里已经有了，图上那条虚线也标着日均，不再重复一遍 */
     const nt = $("#dayChartNote");
     if(nt) nt.textContent = (scope==="mine" && me()) ? ("只算 "+me().name) : "全科合计";
     const h2 = $("#dayChartTitle");
