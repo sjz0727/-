@@ -3398,7 +3398,7 @@
     let head = '<th class="sticky2 m" style="width:120px">姓名</th>';
     M.ps.forEach(p=> head += '<th><span class="ptn">'+esc(p.name)+'</span><span class="sc">'+scoreOf(p)+'分</span>'+(p.off?'<span class="off">已停用</span>':'')+'</th>');
     /* 行末两列：这个人这个月的人次合计、分值合计（不跟顶部的全科人次/分值重复，是「每人」的合计） */
-    head += '<th class="sumth"><span class="ptn">人次合计</span></th><th class="sumth"><span class="ptn">分值合计</span></th>';
+    head += '<th class="sumth" style="width:76px"><span class="ptn">总人次</span></th><th class="sumth" style="width:76px"><span class="ptn">总分值</span></th>';
     $("#monHead").innerHTML = head;
 
     $("#monBody").innerHTML = M.rows.length ? M.rows.map(r=>
@@ -3449,7 +3449,7 @@
     rows.push([{v:"导出时间", b:1}, {v:tsFull(Date.now())}]);
     rows.push([{v:"本月合计", b:1}, {v:fmt(totCnt)+" 人次"}, {v:fmt(totSc)+" 分"}]);
     rows.push([]);
-    rows.push([{v:"姓名", b:1}].concat(M.ps.map(p=>({v:p.name, b:1}))).concat([{v:"人次合计", b:1}, {v:"分值合计", b:1}]));
+    rows.push([{v:"姓名", b:1}].concat(M.ps.map(p=>({v:p.name, b:1}))).concat([{v:"总人次", b:1}, {v:"总分值", b:1}]));
     M.rows.forEach(r=>{
       /* 每人一行：先列各项目，再给这个人自己的合计（人次、分值）；没数据的格子写 0，不留空 */
       rows.push([r.person].concat(r.perProj.map(v=>({v:Number(v)||0, n:true})))
@@ -3613,7 +3613,7 @@
     if(withPerson) head += '<th class="sticky2" style="width:88px">人员</th>';
     ps.forEach(p=> head += '<th class="projth" title="'+esc(p.name)+"（"+scoreOf(p)+' 分/人次）"><span class="ptn">'+esc(p.name)+'</span><span class="sc">'+scoreOf(p)+'分</span></th>');
     /* 行末两列：这一行（某天 · 某人）的人次合计、分值合计 */
-    head += '<th class="sumth"><span class="ptn">人次合计</span></th><th class="sumth"><span class="ptn">分值合计</span></th>';
+    head += '<th class="sumth" style="width:76px"><span class="ptn">总人次</span></th><th class="sumth" style="width:76px"><span class="ptn">总分值</span></th>';
     $("#dayHead").innerHTML = head;
 
     /* 把所选日期的记录压成“哪天 · 谁 · 哪个项目 = 几次数” */
@@ -3860,7 +3860,7 @@
         '<span class="ptn">'+esc(p.name)+'</span><span class="sc">'+scoreOf(p)+'分</span>'+
         (p.off?'<span class="off">已停用</span>':'')+'</th>');
       /* 行末两列：这个人全年的人次合计、分值合计 */
-      h += '<th class="sumth"><span class="ptn">人次合计</span></th><th class="sumth"><span class="ptn">分值合计</span></th>';
+      h += '<th class="sumth" style="width:76px"><span class="ptn">总人次</span></th><th class="sumth" style="width:76px"><span class="ptn">总分值</span></th>';
       return h;
     };
 
@@ -3963,7 +3963,7 @@
     rows.push([]);
     /* 跟页面上的年表同一张：人员 × 各项目，格内是这个人这一年这个项目的人次 */
     rows.push([{v:Y.y+"年 各人各项目人次（全年）", b:1}]);
-    rows.push([{v:"人员", b:1}].concat(Y.ps.map(p=>({v:p.name, b:1}))).concat([{v:"人次合计", b:1}, {v:"分值合计", b:1}]));
+    rows.push([{v:"人员", b:1}].concat(Y.ps.map(p=>({v:p.name, b:1}))).concat([{v:"总人次", b:1}, {v:"总分值", b:1}]));
     Y.rows.forEach(r=>{
       rows.push([r.person].concat(r.perProj.map(v=>({v:Number(v)||0, n:true})))
         .concat([{v:r.cnt, n:true, b:1}, {v:r.sc, n:true, b:1}]));
