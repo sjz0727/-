@@ -135,6 +135,10 @@
   th.sticky1,td.sticky1{position:sticky;left:0;z-index:2;box-shadow:1px 0 0 var(--line)}
   th.sticky2,td.sticky2{position:sticky;left:146px;z-index:2;box-shadow:1px 0 0 var(--line)}
   thead th.sticky1,thead th.sticky2{z-index:4;background:linear-gradient(180deg,#e7f4f1,#f3faf8)}
+  /* 每人行末的「合计」两列（人次 / 分值）：浅底 + 左侧竖线，跟项目列分开 */
+  thead th.sumth{background:linear-gradient(180deg,#e2f1ec,#eef8f5);border-left:2px solid #cbe0db;box-shadow:-1px 0 0 #cbe0db}
+  tbody td.sumtd{background:#f7fbfa;font-weight:700;color:var(--brand-d);border-left:2px solid #e6f0ed}
+  tbody tr:hover td.sumtd{background:#f1f8f6}
   tfoot td{border-top:2px solid #b7d6ce}
   .empty{padding:34px 12px;color:var(--muted);text-align:center;font-size:13px}
   .emptystart{padding:38px 12px;text-align:center}
@@ -3393,26 +3397,19 @@
        填报天数与总分值上面的人次/分值双卡里已经有了，都不再重复列出 */
     let head = '<th class="sticky2 m" style="width:120px">姓名</th>';
     M.ps.forEach(p=> head += '<th><span class="ptn">'+esc(p.name)+'</span><span class="sc">'+scoreOf(p)+'分</span>'+(p.off?'<span class="off">已停用</span>':'')+'</th>');
+    /* 行末两列：这个人这个月的人次合计、分值合计（不跟顶部的全科人次/分值重复，是「每人」的合计） */
+    head += '<th class="sumth"><span class="ptn">人次合计</span></th><th class="sumth"><span class="ptn">分值合计</span></th>';
     $("#monHead").innerHTML = head;
 
     $("#monBody").innerHTML = M.rows.length ? M.rows.map(r=>
       '<tr><td class="sticky2 m">'+esc(r.person)+'</td>'+
-      r.perProj.map(v=>'<td class="num">'+(v?fmt(v):"")+'</td>').join("")+'</tr>'
-    ).join("") : '<tr><td class="empty" colspan="'+(M.ps.length+1)+'">暂无人员，请先到【设置】里填写人员名单。</td></tr>';
+      r.perProj.map(v=>'<td class="num">'+(v?fmt(v):"")+'</td>').join("")+
+      '<td class="num sumtd">'+fmt(r.cnt)+'</td><td class="num sumtd">'+fmt(r.sc)+'</td></tr>'
+    ).join("") : '<tr><td class="empty" colspan="'+(M.ps.length+3)+'">暂无人员，请先到【设置】里填写人员名单。</td></tr>';
 
-    /* 全科：表尾补一行“全科合计”（各项目人数相加），只看我时不重复自己那一行 */
+    /* 表尾不再放“全科合计”：全科的人次/分值在顶部双卡里已经有了，这里只给每人自己的合计 */
     const mfRow = $("#monFoot");
-    if(mfRow){
-      const withData = M.rows.filter(r=> r.perProj.some(v=> Number(v) > 0)).length;
-      const showTot = uiScope("monScope") === "all" && withData > 0;
-      mfRow.parentElement.hidden = !showTot;
-      mfRow.innerHTML = showTot
-        ? '<td class="sticky2 m">全科合计</td>' + M.ps.map((p,pi)=>{
-            const t = M.rows.reduce((s,r)=> s + (Number(r.perProj[pi])||0), 0);
-            return '<td class="num">'+fmt(t)+'</td>';
-          }).join("")
-        : "";
-    }
+    if(mfRow){ mfRow.parentElement.hidden = true; mfRow.innerHTML = ""; }
 
     /* 按人导出明细 */
     const sel = $("#detailPerson");
@@ -3452,17 +3449,13 @@
     rows.push([{v:"导出时间", b:1}, {v:tsFull(Date.now())}]);
     rows.push([{v:"本月合计", b:1}, {v:fmt(totCnt)+" 人次"}, {v:fmt(totSc)+" 分"}]);
     rows.push([]);
-    rows.push([{v:"姓名", b:1}].concat(M.ps.map(p=>({v:p.name, b:1}))));
+    rows.push([{v:"姓名", b:1}].concat(M.ps.map(p=>({v:p.name, b:1}))).concat([{v:"人次合计", b:1}, {v:"分值合计", b:1}]));
     M.rows.forEach(r=>{
-      /* 没数据的格子写 0，不留空 */
-      rows.push([r.person].concat(r.perProj.map(v=>({v:Number(v)||0, n:true}))));
+      /* 每人一行：先列各项目，再给这个人自己的合计（人次、分值）；没数据的格子写 0，不留空 */
+      rows.push([r.person].concat(r.perProj.map(v=>({v:Number(v)||0, n:true})))
+        .concat([{v:r.cnt, n:true, b:1}, {v:r.sc, n:true, b:1}]));
     });
-    /* 全科：跟页面一样补一行全科合计（各项目人次） */
-    if(uiScope("monScope")==="all" && M.rows.filter(r=> r.perProj.some(v=> Number(v)>0)).length > 0){
-      rows.push([{v:"全科合计", b:1}].concat(M.ps.map((p,pi)=>
-        ({v: M.rows.reduce((s,r)=> s + (Number(r.perProj[pi])||0), 0), n:true, b:1}))));
-    }
-    const widths = [16].concat(M.ps.map(()=>12));
+    const widths = [16].concat(M.ps.map(()=>12)).concat([10,10]);
     saveXlsx("门诊工作量汇总_"+M.y+"-"+String(M.m).padStart(2,"0")+".xlsx", monStr, rows, widths, {0:true});
   });
   $("#detailCsv").addEventListener("click", function(){
@@ -3619,6 +3612,8 @@
     let head = '<th class="sticky1" style="width:112px">日期</th>';
     if(withPerson) head += '<th class="sticky2" style="width:88px">人员</th>';
     ps.forEach(p=> head += '<th class="projth" title="'+esc(p.name)+"（"+scoreOf(p)+' 分/人次）"><span class="ptn">'+esc(p.name)+'</span><span class="sc">'+scoreOf(p)+'分</span></th>');
+    /* 行末两列：这一行（某天 · 某人）的人次合计、分值合计 */
+    head += '<th class="sumth"><span class="ptn">人次合计</span></th><th class="sumth"><span class="ptn">分值合计</span></th>';
     $("#dayHead").innerHTML = head;
 
     /* 把所选日期的记录压成“哪天 · 谁 · 哪个项目 = 几次数” */
@@ -3651,7 +3646,7 @@
         const c = perCell[ds+"|"+pn] || {n:0, sc:0};
         if(!(c.n || c.sc)){
           parts.push('<tr><td class="sticky1 dcell">'+dlab+'</td>'+
-            '<td class="nodata" colspan="'+ps.length+'">这天没有记录</td></tr>');
+            '<td class="nodata" colspan="'+(ps.length+2)+'">这天没有记录</td></tr>');
           return;
         }
         const cells = ps.map((p,pi)=>{
@@ -3659,7 +3654,8 @@
           tProj[pi] += v; projTot[pi] += v;
           return '<td class="num proj">'+(v ? fmt(v) : "")+'</td>';
         }).join("");
-        parts.push('<tr><td class="sticky1 dcell">'+dlab+'</td>'+cells+'</tr>');
+        parts.push('<tr><td class="sticky1 dcell">'+dlab+'</td>'+cells+
+          '<td class="num sumtd">'+fmt(c.n)+'</td><td class="num sumtd">'+fmt(r2(c.sc))+'</td></tr>');
         grandCnt += c.n; grandSc += c.sc;
         return;
       }
@@ -3677,7 +3673,7 @@
       });
       if(!list.length){
         parts.push('<tr><td class="sticky1 dcell">'+dlab+'</td>'+
-          '<td class="nodata" colspan="'+(ps.length+1)+'">这天还没有记录</td></tr>');
+          '<td class="nodata" colspan="'+(ps.length+3)+'">这天还没有记录</td></tr>');
         return;
       }
       list.forEach((pn,idx)=>{
@@ -3690,26 +3686,17 @@
         tCnt += c.n; tSc += c.sc;
         parts.push('<tr>'+
           (idx===0 ? '<td class="sticky1 dcell" rowspan="'+list.length+'">'+dlab+'</td>' : '')+
-          '<td class="sticky2 pcell">'+esc(pn)+'</td>'+cells+'</tr>');
+          '<td class="sticky2 pcell">'+esc(pn)+'</td>'+cells+
+          '<td class="num sumtd">'+fmt(c.n)+'</td><td class="num sumtd">'+fmt(r2(c.sc))+'</td></tr>');
       });
       grandCnt += tCnt; grandSc += tSc;
       /* 不再补「当天小计」行：哪天多少人都写在上面小结里，表里只留逐人明细 */
     });
     $("#dayBody").innerHTML = parts.join("");
 
-    /* 全科：表尾补一行“合计”（所选这些天、所有人、各项目人次相加）。
-       人次/分值总计不再写在这里——上方小结已经有一次；只看我时不重复自己那一行 */
+    /* 表尾不再放整段时间的全科合计：人次/分值总额在上方小结里已经有了，这里只给每行自己的合计 */
     const dft = $("#dayFoot");
-    const pSet = new Set();
-    Object.keys(perCell).forEach(k=>{ const c = perCell[k]; if(c && (c.n || c.sc)) pSet.add(String(k).split("|")[1]); });
-    const shownPersons = pSet.size;
-    if(dft){
-      const showTot = scope === "all" && grandCnt > 0;
-      dft.innerHTML = showTot
-        ? '<tr><td class="sticky1" style="width:112px">合计</td><td class="sticky2">'+shownPersons+' 人</td>'+
-          projTot.map(v=>'<td class="num proj">'+fmt(v)+'</td>').join("")+'</tr>'
-        : "";
-    }
+    if(dft) dft.innerHTML = "";
     renderDayStats(set);
     renderDayWeek();
   }
@@ -3872,37 +3859,30 @@
       Y.ps.forEach(p=> h += '<th title="'+esc(p.name)+'（'+scoreOf(p)+' 分/人次）">'+
         '<span class="ptn">'+esc(p.name)+'</span><span class="sc">'+scoreOf(p)+'分</span>'+
         (p.off?'<span class="off">已停用</span>':'')+'</th>');
+      /* 行末两列：这个人全年的人次合计、分值合计 */
+      h += '<th class="sumth"><span class="ptn">人次合计</span></th><th class="sumth"><span class="ptn">分值合计</span></th>';
       return h;
     };
 
     $("#yrHead").innerHTML = projHead("人员", 120, "sticky2 m");
     if(!Y.ps.length){
-      $("#yrBody").innerHTML = '<tr><td class="empty" colspan="1">设置里还没有可用的治疗项目。</td></tr>';
+      $("#yrBody").innerHTML = '<tr><td class="empty" colspan="3">设置里还没有可用的治疗项目。</td></tr>';
     } else if(!Y.rows.length){
-      $("#yrBody").innerHTML = '<tr><td class="empty" colspan="'+(Y.ps.length+1)+'">设置里还没有人员名单。</td></tr>';
+      $("#yrBody").innerHTML = '<tr><td class="empty" colspan="'+(Y.ps.length+3)+'">设置里还没有人员名单。</td></tr>';
     } else {
       $("#yrBody").innerHTML = Y.rows.map(r=>{
         const tot = r.perProj.reduce((a,b)=>a+b,0);
         if(!tot) return '<tr class="mempty"><td class="sticky2 m">'+esc(r.person)+'</td>'+
-          '<td class="nodata" colspan="'+Y.ps.length+'">没有记录</td></tr>';
+          '<td class="nodata" colspan="'+(Y.ps.length+2)+'">没有记录</td></tr>';
         return '<tr><td class="sticky2 m">'+esc(r.person)+'</td>'+
-          r.perProj.map(v=>'<td class="num">'+(v?fmt(v):"")+'</td>').join("")+'</tr>';
+          r.perProj.map(v=>'<td class="num">'+(v?fmt(v):"")+'</td>').join("")+
+          '<td class="num sumtd">'+fmt(r.cnt)+'</td><td class="num sumtd">'+fmt(r.sc)+'</td></tr>';
       }).join("");
     }
 
-    /* 年表：全科时表尾补一行“全科合计”（各项目全年人次相加） */
+    /* 表尾不再放“全科合计”：全年的人次/分值在顶部小结里已经有了，这里只给每人自己的合计 */
     const yfRow = $("#yrFoot");
-    if(yfRow){
-      const withData = Y.rows.filter(r=> r.perProj.some(v=> Number(v) > 0)).length;
-      const showTot = uiScope("yrScope") === "all" && withData > 0 && Y.ps.length > 0;
-      yfRow.parentElement.hidden = !showTot;
-      yfRow.innerHTML = showTot
-        ? '<td class="sticky2 m">全科合计</td>' + Y.ps.map((p,pi)=>{
-            const t = Y.rows.reduce((s,r)=> s + (Number(r.perProj[pi])||0), 0);
-            return '<td class="num">'+fmt(t)+'</td>';
-          }).join("")
-        : "";
-    }
+    if(yfRow){ yfRow.parentElement.hidden = true; yfRow.innerHTML = ""; }
 
     /* 年分类汇总：半环仪表，只画上半圈；环心放占比最大的那一类，图下明细仍列 分类/人次/分值 */
     const GC = [["#0f7b6c","#33a996"],["#5aa9e6","#8ec9ef"],["#f0a93b","#f7c580"],["#b07cc6","#c8a2d8"],["#e2725b","#ee9c8c"]];
@@ -3983,15 +3963,11 @@
     rows.push([]);
     /* 跟页面上的年表同一张：人员 × 各项目，格内是这个人这一年这个项目的人次 */
     rows.push([{v:Y.y+"年 各人各项目人次（全年）", b:1}]);
-    rows.push([{v:"人员", b:1}].concat(Y.ps.map(p=>({v:p.name, b:1}))));
+    rows.push([{v:"人员", b:1}].concat(Y.ps.map(p=>({v:p.name, b:1}))).concat([{v:"人次合计", b:1}, {v:"分值合计", b:1}]));
     Y.rows.forEach(r=>{
-      rows.push([r.person].concat(r.perProj.map(v=>({v:Number(v)||0, n:true}))));
+      rows.push([r.person].concat(r.perProj.map(v=>({v:Number(v)||0, n:true})))
+        .concat([{v:r.cnt, n:true, b:1}, {v:r.sc, n:true, b:1}]));
     });
-    /* 全科：跟页面一样补一行全科合计（各项目全年人次） */
-    if(uiScope("yrScope")==="all" && Y.rows.filter(r=> r.perProj.some(v=> Number(v)>0)).length > 0){
-      rows.push([{v:"全科合计", b:1}].concat(Y.ps.map((p,pi)=>
-        ({v: Y.rows.reduce((s,r)=> s + (Number(r.perProj[pi])||0), 0), n:true, b:1}))));
-    }
     rows.push([]);
     rows.push([{v:"年度分类汇总", b:1}]);
     rows.push(["分类","人次","合计分值","分值占比"].map(v=>({v:v, b:1})));
@@ -4007,7 +3983,7 @@
                  {v:(Y.totSc?Math.round(p.sc/Y.totSc*1000)/10+"%":"0%")}]);
     });
     rows.push([{v:"合计", b:1}, "", "", {v:Number(Y.totCnt)||0, n:true, b:1}, {v:Number(Y.totSc)||0, n:true, b:1}, ""]);
-    const widths = [16].concat(Y.ps.map(()=>12));
+    const widths = [16].concat(Y.ps.map(()=>12)).concat([10,10]);
     saveXlsx("门诊工作量年度汇总_"+Y.y+".xlsx", Y.y+"年", rows, widths, {0:true});
   });
 
