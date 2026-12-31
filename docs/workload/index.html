@@ -726,6 +726,23 @@
   .setstate.ok{color:#0f7b6c;font-weight:600}
   .setstate.dirty{color:#b3261e;font-weight:700}
 
+  /* 设置页分三组：基础配置 / 数据与同步 / 账号与日志，一次只看一组 */
+  .setseg{display:flex;gap:6px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px;margin-top:14px;
+    width:fit-content;box-shadow:0 1px 2px rgba(16,42,67,.04)}
+  .setseg button{appearance:none;border:0;background:transparent;color:var(--ink2);font-family:inherit;font-size:13.5px;
+    padding:8px 16px;border-radius:9px;cursor:pointer;transition:.15s}
+  .setseg button:hover{background:#f4f8f8}
+  .setseg button.on{background:var(--brand);color:#fff;font-weight:600}
+  .setpane{margin-top:14px}
+  .setgrid{display:grid;grid-template-columns:1.25fr .75fr;gap:16px;align-items:start}
+  .sfoot{font-size:12px;color:var(--muted);padding:9px 16px;background:#fbfcfd;border-top:1px solid #eff3f6;line-height:1.6}
+  .sfoot b{color:var(--ink2);font-weight:600}
+  @media (max-width:980px){
+    .setseg{width:100%}
+    .setseg button{flex:1 1 auto;text-align:center;padding:8px 10px}
+    .setgrid{grid-template-columns:1fr}
+  }
+
   /* 1024 这类小屏笔记本：日历略缩，避免把右边的小结表挤窄 */
   @media (max-width:1180px){
     .calgrid{grid-template-columns:repeat(7,38px);gap:3px}
@@ -1107,39 +1124,51 @@
       <span class="setstate" id="setState">还没改过</span>
       <button class="btn mini primary" id="setSaveBtn">保存设置</button>
     </div>
-    <div class="grid2">
-      <div class="card" style="margin-top:16px">
-        <div class="card-h"><h2>治疗项目与单项分值（数量不限）</h2><div class="grow"></div>
-          <button class="btn mini" id="addProject">＋ 新增项目</button></div>
-        <div class="tablewrap">
-          <table class="setting-table">
-            <thead><tr><th style="width:40px">序号</th><th>项目名称</th><th style="width:90px">单项分值</th><th style="width:118px">分类</th><th style="width:96px">操作</th></tr></thead>
-            <tbody id="setProjects"></tbody>
-          </table>
-        </div>
-        <datalist id="groupList"></datalist>
-        <div class="tip"><b>数量不限：</b>点右上角「＋ 新增项目」随便加几项，填名字和分值即可（计量统一按“人次”）。<b>空项目不占版面：</b>没填名称的行不会出现在每日录入和汇总表里。<b>停用</b>的项目保留历史分值、只是不再录入；<b>删除</b>会把这一项彻底去掉（用过的话历史合计会跟着变）。</div>
-      </div>
-      <div class="card" style="margin-top:16px">
-        <div class="card-h"><h2>人员名单（数量不限）</h2><div class="grow"></div>
-          <button class="btn mini" id="addPerson">＋ 新增人员</button></div>
-        <div class="tablewrap">
-          <table class="setting-table">
-            <thead><tr><th style="width:40px">序号</th><th>姓名</th><th style="width:70px">操作</th></tr></thead>
-            <tbody id="setPeople"></tbody>
-          </table>
-        </div>
-        <div class="tip">改名会同步到已录历史记录，不会丢数据。删除只影响以后录入，历史汇总里仍按原名统计，<b>同时停用他的登录账号</b>（恢复办法：点上面「＋ 新增人员」把他名字加回来会自动启用；或在下方「账号与操作日志」的账号表里点「启用」）。<b>只有名单里的姓名才能注册账号</b>：不在这里的人点“注册新账号”会被拦下。</div>
-      </div>
+    <div class="setseg" id="setSeg">
+      <button type="button" data-sg="base" class="on">基础配置</button>
+      <button type="button" data-sg="data">数据与同步</button>
+      <button type="button" data-sg="acct">账号与日志</button>
     </div>
 
-    <div class="card">
-      <div class="card-h"><h2>分类（默认中医 / 理疗，可自行增删改名）</h2><div class="grow"></div>
-        <button class="btn mini" id="addGroup">＋ 新增分类</button></div>
-      <div class="rowbtns" id="setGroups" style="padding-top:14px"></div>
-      <div class="tip">改名会把用到该分类的项目一起改过来；删除分类不会删数据，只是这些项目会显示为“未分类”，可以再给它们选一个分类。</div>
-    </div>
+    <!-- ① 基础配置：项目（左）＋ 人员 / 分类（右） -->
+    <section class="setpane" id="setpane-base">
+      <div class="setgrid">
+        <div class="card">
+          <div class="card-h"><h2>治疗项目与分值（数量不限）</h2><div class="grow"></div>
+            <button class="btn mini" id="addProject">＋ 新增项目</button></div>
+          <div class="tablewrap">
+            <table class="setting-table">
+              <thead><tr><th style="width:40px">序号</th><th>项目名称</th><th style="width:90px">单项分值</th><th style="width:118px">分类</th><th style="width:96px">操作</th></tr></thead>
+              <tbody id="setProjects"></tbody>
+            </table>
+          </div>
+          <datalist id="groupList"></datalist>
+          <div class="sfoot">计量统一按“人次”。空名字的行不占版面；停用保留历史分值、只是不再录入，删除会改变历史合计。</div>
+        </div>
+        <div>
+          <div class="card">
+            <div class="card-h"><h2>人员名单（数量不限）</h2><div class="grow"></div>
+              <button class="btn mini" id="addPerson">＋ 新增人员</button></div>
+            <div class="tablewrap">
+              <table class="setting-table">
+                <thead><tr><th style="width:40px">序号</th><th>姓名</th><th style="width:70px">操作</th></tr></thead>
+                <tbody id="setPeople"></tbody>
+              </table>
+            </div>
+            <div class="sfoot">只有名单里的姓名能注册账号；从名单删掉会同时停用他的登录（加回来即自动启用）。</div>
+          </div>
+          <div class="card" style="margin-top:14px">
+            <div class="card-h"><h2>分类</h2><div class="grow"></div>
+              <button class="btn mini" id="addGroup">＋ 新增分类</button></div>
+            <div class="rowbtns" id="setGroups" style="padding-top:12px"></div>
+            <div class="sfoot">改名会同步到用它的项目；删除不删数据，那些项目会变成“未分类”。</div>
+          </div>
+        </div>
+      </div>
+    </section>
 
+    <!-- ③ 账号与日志 -->
+    <section class="setpane" id="setpane-acct" hidden>
     <div class="card" id="cardUsers">
       <div class="card-h"><h2>账号与操作日志</h2><div class="grow"></div>
         <span class="muted" id="userState">未登录</span>
@@ -1163,8 +1192,12 @@
           <tbody id="setLog"></tbody>
         </table>
       </div>
+      <div class="sfoot">成员能在顶栏「改密码」自助改；忘记密码时在这里点「重置密码」给他设一个新的。</div>
     </div>
+    </section>
 
+    <!-- ② 数据与同步：联网仓库 ＋ 备份清理 -->
+    <section class="setpane" id="setpane-data" hidden>
     <div class="card">
       <div class="card-h"><h2>联网同步（GitHub 仓库）</h2><div class="grow"></div><span class="muted" id="cloudState">未连接</span></div>
       <div class="rowbtns">
@@ -1176,11 +1209,7 @@
         <button class="btn" id="cloudLink">复制共享链接</button>
         <button class="btn" id="cloudDrop">断开</button>
       </div>
-      <div class="tip">
-        数据以 JSON 文件存在你自己的仓库里：任何设备、任何网络打开同一个链接，看到的都是同一份，改动会自动提交一次。
-        拿到共享链接的人等同于拿到这个仓库的读写权限，所以令牌请只授权这一个仓库、只勾 Contents（Contents: Read and write）。
-        <b>令牌有效期</b>：在 GitHub 生成令牌时把 Expiration 选「No expiration（不过期）」。若设了到期日，到期当天起所有人还能打开页面、看得到数据，但保存不再同步（页面顶部会出现红色「令牌已失效」提示）；到期前请重新生成令牌，再在这里填一次并点「复制共享链接」，把新链接发给大家。
-      </div>
+      <div class="sfoot">数据以 <code>data.json</code> 存在你自己的仓库，任何设备打开同一链接看到的都是同一份。令牌请只授权这一个仓库、只勾 Contents；生成时 Expiration 选「No expiration（不过期）」——设了到期日，到期后页面还能看，但保存不再同步（顶部会出红条）。</div>
     </div>
 
     <div class="card">
@@ -1202,15 +1231,9 @@
         <select id="clearDay" style="min-width:170px"></select>
         <button class="btn danger" id="clearDayBtn">清除这一天的数据</button>
       </div>
-      <div class="tip">
-        <b>清除记录：</b>只删「每日录入」里的记录，项目、人员名单、账号都不动，可以清全部、清某一个人、清某一天。建议先「导出备份（JSON）」留一份。
-      </div>
-      <div class="tip" id="howto">
-        <b>联网共享怎么做：</b>打开带 <code>#git=</code> 的长链接（或在上面填仓库+令牌点「连接并同步」），
-        页面就直接读写你 GitHub 仓库里的 <code>data.json</code>：任何电脑、手机、任何网络打开都是同一份数据，20 秒自动刷新。
-        只用本页单文件打开（没连仓库）时，数据只存在这台浏览器，可用导出/导入备份在多台设备间搬数据。
-      </div>
+      <div class="sfoot"><b>清除记录</b>只删「每日录入」里的记录，项目、人员、账号都不动，可清全部 / 某个人 / 某一天；清之前建议先导出一份备份。没连仓库时数据只存在本机，可用导出/导入在多台设备间搬。</div>
     </div>
+    </section>
   </section>
 
   <footer>
@@ -4820,6 +4843,27 @@
     if(state.groups.indexOf(g) < 0) state.groups.push(g);
     saveProjects(); renderSetting();
   });
+  /* 设置页三组切换：基础配置 / 数据与同步 / 账号与日志 */
+  let setSegKind = "base";
+  (function(){
+    const seg = $("#setSeg"); if(!seg) return;
+    const panes = {base:"#setpane-base", data:"#setpane-data", acct:"#setpane-acct"};
+    const names = {base:"基础配置", data:"数据与同步", acct:"账号与日志"};
+    /* 每次切换都重建这三颗按钮，避免个别浏览器对刚显示出来的按钮不做样式重算（高亮不跟着走） */
+    function show(kind){
+      Object.keys(panes).forEach(function(k){ const el = $(panes[k]); if(el) el.hidden = (k !== kind); });
+      seg.innerHTML = Object.keys(names).map(function(k){
+        return '<button type="button" data-sg="'+k+'"'+(k===kind?' class="on"':'')+'>'+names[k]+'</button>';
+      }).join('');
+      setSegKind = kind;
+    }
+    seg.addEventListener("click", function(e){
+      const b = e.target.closest("button[data-sg]"); if(!b) return;
+      if(b.dataset.sg !== setSegKind) show(b.dataset.sg);
+    });
+    show(setSegKind || "base");
+  })();
+
   /* 「保存设置」：把项目、人员、分类立刻落一次盘，并明确回执 */
   $("#setSaveBtn").addEventListener("click", function(){
     const u = me();
