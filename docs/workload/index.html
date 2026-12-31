@@ -44,7 +44,7 @@
     color:#eaf6f5;padding:8px 14px;border-radius:10px;font-size:13.5px;cursor:pointer;transition:.15s;font-family:inherit}
   .tabs button:hover{background:rgba(255,255,255,.2)}
   .tabs button.active{background:#fff;color:var(--brand-d);font-weight:600;border-color:#fff}
-  /* 「我的记录」：不是页面，是弹窗入口，所以不跟导航按钮同款——
+  /* 「操作记录」：不是页面，是弹窗入口，所以不跟导航按钮同款——
      透明底＋细实线边＋前面一个小文件图标，后面留 12px 空档，
      读起来像「工具」，不会被当成第五个页签 */
   .tabs button.logbtn{background:transparent;border:1px solid rgba(255,255,255,.34);color:#eaf6f5;
@@ -612,15 +612,16 @@
   .logtable td{text-align:left;padding:6px 10px;font-size:12.5px;white-space:normal}
   .logtable td.t{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
   .logtable td.u{font-weight:600;white-space:nowrap}
-  /* 「我的记录」浮层：只列登录人自己的流水，跟设置页那张全科表同一套视觉语言 */
-  .mylog{max-width:720px;display:flex;flex-direction:column;max-height:82vh}
+  /* 「操作记录」浮层：只列登录人自己的流水，跟设置页那张全科表同一套视觉语言。
+     高度写死：切月份/类型时行数变化，框体不再忽大忽小，只在框内滚动 */
+  .mylog{max-width:720px;display:flex;flex-direction:column;height:min(74vh,560px)}
   .mylog .mlyou{margin-left:10px;font-size:12px;color:var(--muted);font-weight:400}
   .mlbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--line);background:#fbfdfd}
   .mlbar select{height:30px;border-radius:8px;border:1px solid var(--line);padding:0 8px;font-size:12.5px;max-width:210px}
   .mlchips{display:flex;gap:6px;flex-wrap:wrap}
   .mlchips .seg{flex:0 0 auto;padding:4px 10px;font-size:12px;border-radius:999px}
   .mlbar #mlCsv{margin-left:auto}
-  .mlbody{overflow:auto;flex:1;min-height:130px;padding-bottom:6px}
+  .mlbody{overflow:auto;flex:1;min-height:0;padding-bottom:6px}
   /* 列表走表格：日期 / 时间 / 类型 / 内容 / 人次 / 分值，数字单列成列，内容只留「从几改到几」 */
   .mltable{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px}
   .mltable thead th{background:linear-gradient(180deg,#e7f4f1,#f3faf8);color:#12544d;font-weight:800;font-size:12px;
@@ -639,8 +640,7 @@
   .mltable td.cy.b-reg b{color:#2f6b9c}
   .mltable td.ct{text-align:left;white-space:normal;line-height:1.5;word-break:break-word}
   .mlfoot{padding:9px 16px;border-top:1px solid var(--line);background:#fbfdfd;font-size:12px;color:var(--muted);
-    display:flex;gap:12px;flex-wrap:wrap}
-  .mlfoot span:last-child{margin-left:auto}
+    display:flex;gap:12px;flex-wrap:wrap;align-items:center}
   .mlempty{padding:40px 16px;text-align:center;color:var(--muted);font-size:13px}
   .tip{font-size:12.5px;color:var(--ink2);background:#fffaf0;border:1px solid #f2e2bf;border-radius:10px;padding:10px 12px;margin:12px 16px}
   .tip b{color:#8a5a00}
@@ -844,7 +844,7 @@
     </div>
     <div class="acct" id="acct"></div>
     <nav class="tabs" id="tabs">
-      <button type="button" class="logbtn" id="myLogNav" title="看你自己填过、改过什么（只有你能看）"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.6 2.4h5.3l3.5 3.5v7.7H3.6z"/><path d="M8.6 2.6v3.4h3.4"/><path d="M5.6 8.1h4.2M5.6 10.5h4.2"/></svg>我的记录</button>
+      <button type="button" class="logbtn" id="myLogNav" title="看你自己填过、改过什么（只有你能看）"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.6 2.4h5.3l3.5 3.5v7.7H3.6z"/><path d="M8.6 2.6v3.4h3.4"/><path d="M5.6 8.1h4.2M5.6 10.5h4.2"/></svg>操作记录</button>
       <button data-tab="entry" class="active">每日录入</button>
       <button data-tab="day">日汇总</button>
       <button data-tab="month">月汇总</button>
@@ -1257,14 +1257,14 @@
   </div>
 </div>
 
-<!-- 「我的记录」：只列登录人自己的操作流水 -->
+<!-- 「操作记录」：只列登录人自己的操作流水 -->
 <div class="mask" id="mlMask" hidden>
   <div class="modal mylog" role="dialog" aria-modal="true" aria-labelledby="mlTitle">
-    <div class="modal-h"><h3 id="mlTitle">我的记录</h3><span class="mlyou" id="mlSub"></span><button class="x" id="mlClose" title="关闭">×</button></div>
+    <div class="modal-h"><h3 id="mlTitle">操作记录</h3><span class="mlyou" id="mlSub"></span><button class="x" id="mlClose" title="关闭">×</button></div>
     <div class="mlbar">
       <select id="mlMonth" title="按月份查我自己的操作记录"></select>
       <div class="mlchips" id="mlType"></div>
-      <button class="btn mini" id="mlCsv">导出我的记录</button>
+      <button class="btn mini" id="mlCsv">导出记录</button>
     </div>
     <div class="mlbody" id="mlBody"></div>
     <div class="mlfoot" id="mlFoot"></div>
@@ -2404,7 +2404,7 @@
     window.scrollTo({top:0,behavior:"smooth"});
   }
   $$("#tabs button[data-tab]").forEach(b=> b.addEventListener("click", ()=> switchTab(b.dataset.tab)));
-  /* 「我的记录」独立入口：只开面板，不切页面、不参与高亮；未登录先弹登录 */
+  /* 「操作记录」独立入口：只开面板，不切页面、不参与高亮；未登录先弹登录 */
   (function(){
     const b = $("#myLogNav"); if(!b) return;
     b.addEventListener("click", function(e){
@@ -4185,7 +4185,7 @@
     renderUsers();
   }
 
-  /* ---------- 「我的记录」：成员只看自己的操作流水（全科流水仍在设置页，开发者可见） ---------- */
+  /* ---------- 「操作记录」：成员只看自己的操作流水（全科流水仍在设置页，开发者可见） ---------- */
   let mlMonth = "", mlType = "全部";
   const ML_TAG = {"保存":"b-save","删除":"b-del","账号":"b-acct","清空":"b-clr","注册":"b-reg"};
   function mlDayOf(l){ return isoOf(new Date(Number(l && l.ts) || 0)); }
@@ -4270,8 +4270,7 @@
       }
     }
     const ft = $("#mlFoot");
-    if(ft) ft.innerHTML = '<span>共 '+list.length+' 条'+((mlMonth || mlType !== "全部") ? "（已筛选）" : "")+'</span>'+
-      '<span>只显示你本人的操作；全科流水在设置页（开发者可见）</span>';
+    if(ft) ft.innerHTML = '<span>共 '+list.length+' 条'+((mlMonth || mlType !== "全部") ? "（已筛选）" : "")+'</span>';
   }
   /* 导出：只导自己的，跟随当前的月份/类型筛选 */
   function exportMyLog(){
@@ -4280,7 +4279,7 @@
     const all = mlPick().slice().sort((a,b)=>(a.ts||0)-(b.ts||0));
     const pad = n=>String(n).padStart(2,"0");
     const rows = [];
-    rows.push([{v:"我的操作记录", b:2}]);                        /* 第一行大标题 */
+    rows.push([{v:"操作记录", b:2}]);                        /* 第一行大标题 */
     rows.push([{v:"统计人员", b:1}, {v:u.name}]);
     rows.push([{v:"统计范围", b:1}, {v:(mlMonth ? monthLabel(mlMonth) : "全部月份")+" · "+(mlType === "全部" ? "全部类型" : mlType)}]);
     rows.push([{v:"导出时间", b:1}, {v:tsFull(Date.now())}]);
@@ -4292,7 +4291,7 @@
     });
     rows.push([]);
     rows.push([{v:"共 "+all.length+" 条", b:1}]);
-    saveXlsx("我的操作记录_"+(mlMonth || "全部")+".xlsx", "我的记录", rows, [12,7,7,70], {0:true});
+    saveXlsx("操作记录_"+(mlMonth || "全部")+".xlsx", "操作记录", rows, [12,7,7,70], {0:true});
   }
   if($("#mlMask")){
     $("#mlClose").addEventListener("click", closeMyLog);
