@@ -264,8 +264,9 @@
   .daypanel .daybar-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-height:24px}
   .daypanel .stats.inline{flex:1 1 auto;display:block;padding:0;border:0;background:transparent;min-width:0}
   .daytabwrap{height:100%;border:1px solid #e3efeb;border-radius:14px;overflow:hidden;background:#fff}
-  .daytab-empty{height:100%;min-height:120px;display:flex;align-items:center;justify-content:center;
-    border:1px dashed #d7e7e3;border-radius:14px;background:#fbfefd;color:#93a9a4;font-size:12.5px}
+  .daytab-empty{height:auto;min-height:120px;align-items:center;justify-content:center;
+    border:1px dashed #d7e7e3;border-radius:14px;background:#fbfefd;color:#93a9a4;font-size:12.5px;
+    display:flex;flex-direction:column;gap:6px;padding:18px 16px;text-align:center}
   .daytab{width:100%;height:100%;border-collapse:collapse;table-layout:fixed}
   .daytab th,.daytab td{border-bottom:1px solid #eef4f3;padding:2px 14px;text-align:center}
   .daytab tr:last-child th,.daytab tr:last-child td{border-bottom:0}
@@ -638,6 +639,9 @@
   .cfmodal p.cfsub{margin-top:7px;padding-top:7px;border-top:1px solid #eef2f3;font-size:12.5px;line-height:1.6;color:#8195a0}
   .cfmodal .cff{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
   .cfmodal .cff button{min-width:78px;height:34px;padding:0 15px;font-size:13.5px}
+  .cfmodal input.ipinput{height:38px;width:100%;border:1px solid #d8e3ea;border-radius:10px;padding:0 12px;
+    font:inherit;font-size:14px;color:var(--ink);background:#fff;outline:none;margin-top:2px}
+  .cfmodal input.ipinput:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(13,110,110,.12)}
   button.btn.warn{background:#b42318;border-color:#b42318;color:#fff;font-weight:600}
   button.btn.warn:hover{background:#98190f;border-color:#98190f}
 
@@ -1088,6 +1092,20 @@
   </div>
 </div>
 
+<!-- 自绘输入框（替代浏览器原生 prompt：重置密码、新增分类等） -->
+<div class="mask cfmask" id="ipMask" hidden>
+  <div class="modal cfmodal" role="dialog" aria-modal="true" aria-labelledby="ipTitle">
+    <h3 id="ipTitle">请输入</h3>
+    <p id="ipText"></p>
+    <input type="text" id="ipInput" class="ipinput" autocomplete="off" spellcheck="false">
+    <p id="ipSub" class="cfsub" hidden></p>
+    <div class="cff">
+      <button type="button" class="btn" id="ipCancel">取消</button>
+      <button type="button" class="btn primary" id="ipOk">确定</button>
+    </div>
+  </div>
+</div>
+
 <!-- 自绘日期选择面板（点击任何日期框时弹出，替代浏览器自带的日历） -->
 <div class="dp" id="dpPop" hidden>
   <div class="dphead">
@@ -1392,6 +1410,40 @@
   function notice(text, title){
     return askConfirm({title: title || "提示", text: text, okText: "知道了", okOnly: true});
   }
+  /* 自绘输入框：askInput({title,text,value,placeholder,okText,cancelText,sub}) → Promise<string|null>
+     替代浏览器原生 prompt（重置密码、新增分类这类要打字的弹窗） */
+  let ipResolve = null;
+  function askInput(o){
+    const opt = o || {};
+    $("#ipTitle").textContent = opt.title || "请输入";
+    const tx = $("#ipText");
+    tx.textContent = opt.text || "";
+    tx.hidden = !opt.text;
+    const inp = $("#ipInput");
+    inp.value = opt.value == null ? "" : String(opt.value);
+    inp.placeholder = opt.placeholder || "";
+    const sub = $("#ipSub");
+    if(sub){ sub.textContent = opt.sub || ""; sub.hidden = !opt.sub; }
+    $("#ipOk").textContent = opt.okText || "确定";
+    $("#ipCancel").textContent = opt.cancelText || "取消";
+    const tt = $("#toast"); if(tt) tt.classList.remove("on");
+    $("#ipMask").hidden = false;
+    setTimeout(function(){ try{ inp.focus(); inp.select(); }catch(e){} }, 30);
+    return new Promise(function(res){ ipResolve = res; });
+  }
+  function ipDone(v){
+    const mask = $("#ipMask");
+    if(mask) mask.hidden = true;
+    const f = ipResolve; ipResolve = null;
+    if(f) f(v);
+  }
+  $("#ipOk").addEventListener("click", function(){ ipDone(String($("#ipInput").value||"")); });
+  $("#ipCancel").addEventListener("click", function(){ ipDone(null); });
+  $("#ipMask").addEventListener("click", function(e){ if(e.target === this) ipDone(null); });
+  $("#ipInput").addEventListener("keydown", function(e){
+    if(e.key === "Enter"){ e.preventDefault(); ipDone(String(this.value||"")); }
+    else if(e.key === "Escape"){ ipDone(null); }
+  });
   function pushInputUndo(recId, field, before, after){
     if(String(before) === String(after)) return;
     inputUndo.push({recId, field, before, after, ts:Date.now()});
@@ -1474,10 +1526,10 @@
 
   function doSave(){
     const u = me();
-    if(!u){ alert("请先登录，再保存。"); openAuth("login"); return; }
+    if(!u){ notice("请先登录，再保存。"); openAuth("login"); return; }
     if(VIEW && !BF){ showToast("现在只是查看；要改点「＋ 补录」"); return; }
     const ids = Object.keys(draft);
-    if(!ids.length){ alert("还没有改动需要保存。"); return; }
+    if(!ids.length){ notice("还没有改动需要保存。"); return; }
     const now = Date.now();
     let n = 0;
     const blocked = [];
@@ -1511,13 +1563,13 @@
     if(n) dropFreshEmpty();          // 顺手丢掉“点了记一笔却没填数”的空行，别在表里留一天
     renderEntry();
     if(n) showToast("保存成功");
-    if(blocked.length) alert("同一个人同一天只有一条记录，" + blocked.join("、") + " 那天已经有行了，\n这些改动没有保存，请切到那天直接改那一行。");
-    else if(!n) alert("改动和原来的数值一样，没有需要保存的内容。");
+    if(blocked.length) notice("同一个人同一天只有一条记录，" + blocked.join("、") + " 那天已经有行了，\n这些改动没有保存，请切到那天直接改那一行。");
+    else if(!n) notice("改动和原来的数值一样，没有需要保存的内容。");
   }
 
   function doUndo(){
     const u = me();
-    if(!u){ alert("请先登录。"); openAuth("login"); return; }
+    if(!u){ notice("请先登录。"); openAuth("login"); return; }
     if(VIEW && !BF){ showToast("现在只是查看，撤回不可用；要改点「＋ 补录」"); return; }
     /* 只撤“刚敲进去、还没保存的数字”：36 → 3 → 空，一次退一格。
        已经点过保存的数据不再撤回——要改就重新填数字再保存。 */
@@ -1529,7 +1581,7 @@
       syncSaveBtn();
       return;
     }
-    alert("没有可以撤回的输入。\n\n「撤回」只退还没保存的数字；已经点过保存的记录不会被动，想改就重新填数字再点保存。");
+    notice("没有可以撤回的输入。\n\n「撤回」只退还没保存的数字；已经点过保存的记录不会被动，想改就重新填数字再点保存。");
     syncSaveBtn();
   }
 
@@ -2082,8 +2134,8 @@
     if(go) go.onclick = function(){
       if(ON_PREVIEW_HOST && !FOUND && !SYNC_ERR){ location.href = APP_HOME; return; }
       if(PUB && !me()){ openAuth("login"); return; }
-      if(PUB && me() && !isAdmin()){ alert("请用「门诊工作量统计-在线入口」里那条很长的收藏链接打开本页（链接里带着令牌），或者让开发者登录后在设置里填一次令牌。"); return; }
-      if(!isDev()){ alert("连接设置只有开发者能改：请用开发者账号登录（第一个注册的人自动是开发者）。"); if(!me()) openAuth("login"); return; }
+      if(PUB && me() && !isAdmin()){ notice("请用「门诊工作量统计-在线入口」里那条很长的收藏链接打开本页（链接里带着令牌），或者让开发者登录后在设置里填一次令牌。"); return; }
+      if(!isDev()){ notice("连接设置只有开发者能改：请用开发者账号登录（第一个注册的人自动是开发者）。"); if(!me()) openAuth("login"); return; }
       switchTab("setting");
       if(FOUND) prefillGit(FOUND);
       const t = $("#gitToken");
@@ -2190,7 +2242,7 @@
     if(!me()){ openAuth("login"); return; }
     if(tab === "setting" && !isDev()){
       if(!me()) openAuth("login");
-      else alert("设置页只有开发者能进。需要改项目、人员或连接请找开发者。");
+      else notice("设置页只有开发者能进。需要改项目、人员或连接请找开发者。");
       if(state.ui.tab === "setting") return;
       tab = "entry";
     }
@@ -3041,11 +3093,11 @@
   }
   $("#entryBody").addEventListener("click", async function(e){
     if(!e.target.classList.contains("rowdel")) return;
-    const u = me(); if(!u){ alert("请先登录。"); return; }
+    const u = me(); if(!u){ notice("请先登录。"); return; }
     const tr = e.target.closest("tr");
     const rec = findRec(tr); if(!rec) return;
     const other = rec.person !== u.name;
-    if(other && !(ALLM && isAdmin())){ alert("只能删除你自己的记录。"); return; }
+    if(other && !(ALLM && isAdmin())){ notice("只能删除你自己的记录。"); return; }
     const ok = await askConfirm({
       title: "删除",
       text: rec.date + (other ? "「"+rec.person+"」" : "") + " 的录入数据将会被删除，无法撤回。",
@@ -3063,6 +3115,11 @@
   $("#entryDay").addEventListener("change", async function(){
     const today = isoOf(new Date());
     const want = /^\d{4}-\d{2}-\d{2}$/.test(this.value) ? this.value : today;
+    if(want > today){                 /* 还没到的日子既不能录也不能看 */
+      this.value = entryDayStr();
+      await notice("还没到 " + want + "，不能提前录或查看。今天是 " + today + "。");
+      return;
+    }
     const leaving = want !== entryDayStr();      /* 真的换了日子才清理空行 */
     if(BF){
       /* 补录态：换要补的那天（仍可改）；手上还有没保存的数字就先让他去点保存 */
@@ -3095,7 +3152,7 @@
   $("#backfillBtn").addEventListener("click", async function(e){
     e.stopPropagation();
     const u = me();
-    if(!u){ alert("请先登录，再补录。"); openAuth("login"); return; }
+    if(!u){ notice("请先登录，再补录。"); openAuth("login"); return; }
     if(BF){
       /* 有没保存的数字就不许结束补录：先让用户自己点「保存」，保存才是入账的唯一动作 */
       if(Object.keys(draft).length){
@@ -3154,9 +3211,9 @@
   /* 唯一的“新建一行”入口是表格空态里的那个按钮：同人同日一条，有记录时点不了新增 */
   function addMyRow(){
     const u = me();
-    if(!u){ alert("请先登录，再录入自己的数据。"); openAuth("login"); return; }
+    if(!u){ notice("请先登录，再录入自己的数据。"); openAuth("login"); return; }
     if(VIEW && !BF){ showToast("现在只是查看，不能改：点「＋ 补录」才能改这天的数据"); return; }
-    if(!enabledProjects().length){ alert("请先到【设置】里填写治疗项目名称与分值。"); return; }
+    if(!enabledProjects().length){ notice("请先到【设置】里填写治疗项目名称与分值。"); return; }
     const d = entryDayStr();
     const had = mineOn(d, u.name);
     if(had){
@@ -3227,7 +3284,7 @@
       showToast("已切回只看我的");
       return;
     }
-    if(!enabledProjects().length){ alert("请先到【设置】里填写治疗项目名称与分值。"); return; }
+    if(!enabledProjects().length){ notice("请先到【设置】里填写治疗项目名称与分值。"); return; }
     ALLM = true;
     const n = fillAllRows(entryDayStr());
     if(!ONLINE) saveLocal();
@@ -3239,9 +3296,9 @@
   function yearOptions(sel){
     const ys = new Set([Number(sel)]);
     const now = new Date().getFullYear();
-    for(let i=-2;i<=1;i++) ys.add(now+i);
+    for(let i=-2;i<=0;i++) ys.add(now+i);      /* 只到今年，不列“明年”那种一定空白的年份 */
     state.records.forEach(r=>{ if(r.date) ys.add(Number(String(r.date).slice(0,4))); });
-    return Array.from(ys).sort().map(y=>'<option value="'+y+'"'+(Number(sel)===y?" selected":"")+'>'+y+'年</option>').join("");
+    return Array.from(ys).filter(y=> y <= now).sort((a,b)=>a-b).map(y=>'<option value="'+y+'"'+(Number(sel)===y?" selected":"")+'>'+y+'年</option>').join("");
   }
   function monthNumOptions(sel){
     let h=""; for(let i=1;i<=12;i++) h+='<option value="'+i+'"'+(Number(sel)===i?" selected":"")+'>'+i+'月</option>'; return h;
@@ -3250,8 +3307,10 @@
   /* ---------- 月度汇总 + 分类汇总 ---------- */
   function buildMonth(){
     const now = new Date();
-    const y = Number(state.ui.year)||now.getFullYear();
-    const m = Number(state.ui.month)||(now.getMonth()+1);
+    let y = Number(state.ui.year)||now.getFullYear();
+    let m = Number(state.ui.month)||(now.getMonth()+1);
+    if(y > now.getFullYear()) y = now.getFullYear();                 /* 不留在“明年”那种空白年份 */
+    if(y === now.getFullYear() && m > now.getMonth()+1) m = now.getMonth()+1;   /* 也不翻到下个月 */
     const scope = uiScope("monScope");
     const meNow = me();
     const people = scope === "mine" ? (meNow ? [meNow.name] : []) : personList();
@@ -3642,7 +3701,8 @@
   /* ---------- 年度汇总 ---------- */
   function buildYear(){
     const now = new Date();
-    const y = Number(state.ui.yr) || now.getFullYear();
+    let y = Number(state.ui.yr) || now.getFullYear();
+    if(y > now.getFullYear()) y = now.getFullYear();      /* 不留在“明年”那种空白年份 */
     const scope = uiScope("yrScope");
     const meNow = me();
     const people = scope === "mine" ? (meNow ? [meNow.name] : []) : personList();
@@ -4016,7 +4076,9 @@
     const x = findUser(b.dataset.uid); if(!x) return;
     const act = b.dataset.uact;
     if(act === "pin"){
-      const pin = prompt("给「"+x.name+"」设置新的密码（4–20 位，字母/数字/符号都行）：", "");
+      const pin = await askInput({title:"重置密码",
+        text:"给「"+x.name+"」设置新的密码（4–20 位，字母/数字/符号都行）。",
+        placeholder:"新的密码", okText:"改密码"});
       if(pin === null) return;
       const np = pin.trim();
       if(np.length < 4 || np.length > 20 || /\s/.test(np)){ await notice("密码要 4–20 位，不能有空格。", "提示"); return; }
@@ -4091,7 +4153,7 @@
     if(ONLINE){ clearTimeout(projTimer); projTimer = setTimeout(saveProjects, 400); }
     if(k==="group") renderSetting();
   });
-  $("#setProjects").addEventListener("click", function(e){
+  $("#setProjects").addEventListener("click", async function(e){
     const b = e.target.closest("button[data-act]"); if(!b) return;
     const act = b.dataset.act, i = Number(b.dataset.i);
     const p = state.projects[i]; if(!p) return;
@@ -4106,16 +4168,20 @@
       return;
     }
     if(act === "off"){
-      if(!(p.name||"").trim()){ alert("先填项目名称，再停用。"); return; }
+      if(!(p.name||"").trim()){ notice("先填项目名称，再停用。"); return; }
       p.off = true; saveProjects(); renderSetting();
     }else if(act === "on"){
       p.off = false; saveProjects(); renderSetting();
     }else if(act === "delProj"){
       const u = projUsage(p);
       if(u.rows){
-        if(!confirm("「"+(p.name||"未命名")+"」已有 "+u.times+" 次历史记录（"+u.rows+" 条每日记录）。\n\n点“确定”＝彻底删除：这一项不再出现在任何表里，过去月份和年度的合计会跟着变小。\n若只是想以后不再录入、历史分值保留，请点“取消”，改用「停用」。")) return;
+        if(!await askConfirm({title:"删除治疗项目",
+          text:"「"+(p.name||"未命名")+"」已有 "+u.times+" 次历史记录（"+u.rows+" 条每日记录）。",
+          sub:"彻底删除后这一项不再出现在任何表里，过去月份和年度的合计会跟着变小。只想以后不再录入、历史分值保留的话，请取消，改用「停用」。",
+          okText:"彻底删除", cancelText:"取消", danger:true})) return;
       }else{
-        if(!confirm("删除「"+(p.name||"未命名")+"」这一项？")) return;
+        if(!await askConfirm({title:"删除治疗项目", text:"删除「"+(p.name||"未命名")+"」这一项？",
+          okText:"删除", cancelText:"取消", danger:true})) return;
       }
       state.projects.splice(i,1);
       saveProjects(); renderSetting(); renderCurrent();
@@ -4236,19 +4302,21 @@
     state.projects.forEach(p=>{ if((p.group||"") === old) p.group = nv; });
     saveProjects(); renderSetting(); renderCurrent();
   });
-  $("#setGroups").addEventListener("click", function(e){
+  $("#setGroups").addEventListener("click", async function(e){
     const b = e.target.closest("button[data-act]"); if(!b) return;
     if(b.dataset.act !== "delGroup") return;
     const i = Number(b.dataset.gi);
     const g = state.groups[i];
     const n = state.projects.filter(p=>(p.group||"")===g).length;
-    if(!confirm("删除分类「"+g+"」？"+(n?("\n\n有 "+n+" 个项目属于它，删除后这些项目会变成“未分类”（数据不丢）。"):""))) return;
+    if(!await askConfirm({title:"删除分类", text:"删除分类「"+g+"」？",
+      sub:(n?("有 "+n+" 个项目属于它，删除后这些项目会变成“未分类”（数据不丢）。"):""),
+      okText:"删除", cancelText:"取消", danger:true})) return;
     state.groups.splice(i,1);
     state.projects.forEach(p=>{ if((p.group||"")===g) p.group = ""; });
     saveProjects(); renderSetting(); renderCurrent();
   });
-  $("#addGroup").addEventListener("click", function(){
-    const nv = prompt("新分类名称：", "新分类");
+  $("#addGroup").addEventListener("click", async function(){
+    const nv = await askInput({title:"新增分类", text:"填一个分类名称（例如 中医 / 理疗）。", value:"新分类", okText:"加上"});
     if(nv === null) return;
     const g = String(nv).trim(); if(!g) return;
     if(state.groups.indexOf(g) < 0) state.groups.push(g);
@@ -4306,11 +4374,11 @@
     + '</fonts>'
     + '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>'
     + '<borders count="1"><border/></borders>'
-    + '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+    + '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf></cellStyleXfs>'
     + '<cellXfs count="3">'
-    + '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
-    + '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
-    + '<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
+    + '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+    + '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+    + '<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
     + '</cellXfs>'
     + '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
     + '</styleSheet>';
@@ -4382,7 +4450,7 @@
       let row = '<row r="'+rn+'"'+(tset[ri] ? ' ht="26" customHeight="1"' : '')+'>';
       cells.forEach(function(c, ci){
         const ref = xlCol(ci) + rn, st = (c && c.b!=null) ? c.b : 0;
-        const style = st ? ' s="'+st+'"' : '';
+        const style = ' s="'+st+'"';            /* 空格子也带样式，以后往里填字也是居中 */
         if(c == null || c === undefined){ row += '<c r="'+ref+'"'+style+'/>'; return; }
         const v = (typeof c === "object") ? c.v : c;
         const isNum = (typeof c === "object") ? (c.n === true) : (typeof c === "number");
@@ -4422,11 +4490,13 @@
   $("#fileInput").addEventListener("change", function(e){
     const f = e.target.files[0]; if(!f) return;
     const reader = new FileReader();
-    reader.onload = function(){
+    reader.onload = async function(){
       try{
         const s = JSON.parse(reader.result);
         if(!s || !Array.isArray(s.projects) || !Array.isArray(s.records)) throw new Error("文件格式不对");
-        if(!confirm(ONLINE ? "导入会把数据合并到共享服务器（同 id 覆盖、新记录追加），确定继续？" : "导入将覆盖当前全部数据，确定继续？")) return;
+        if(!await askConfirm({title:"导入备份",
+          text: ONLINE ? "导入会把数据合并到共享服务器（同 id 覆盖、新记录追加）。" : "导入将覆盖当前全部数据。",
+          okText:"继续导入", cancelText:"取消"})) return;
         if(ONLINE){
           sync.send("PUT","api/projects",{projects:s.projects});
           sync.send("PUT","api/people",{people:s.people});
@@ -4437,7 +4507,7 @@
           if(!state.ui) state.ui = {tab:"entry", entryMonth:monthKey(new Date())};
           saveLocal(); switchTab(state.ui.tab||"entry");
         }
-      }catch(err){ alert("导入失败："+err.message); }
+      }catch(err){ notice("导入失败："+err.message); }
     };
     reader.readAsText(f,"utf-8");
     e.target.value = "";
@@ -4541,13 +4611,13 @@
   /* ---------- 联网同步按钮 ---------- */
   function copyText(t){
     if(navigator.clipboard && navigator.clipboard.writeText){
-      navigator.clipboard.writeText(t).then(()=>alert("已复制到剪贴板"), ()=>fallbackCopy(t));
+      navigator.clipboard.writeText(t).then(()=>showToast("已复制到剪贴板"), ()=>fallbackCopy(t));
     }else fallbackCopy(t);
   }
   function fallbackCopy(t){
     const ta=document.createElement("textarea"); ta.value=t; ta.style.position="fixed"; ta.style.opacity="0";
     document.body.appendChild(ta); ta.select();
-    try{ document.execCommand("copy"); alert("已复制到剪贴板"); }catch(e){ alert("复制失败，请手动复制：\n"+t.slice(0,300)); }
+    try{ document.execCommand("copy"); showToast("已复制到剪贴板"); }catch(e){ notice("复制失败，请手动复制：\n"+t.slice(0,300)); }
     ta.remove();
   }
   $("#gitConnect").addEventListener("click", async function(){
@@ -4557,8 +4627,8 @@
     const token = ($("#gitToken").value||"").trim();
     const path = (($("#gitPath").value||"data.json").trim()) || "data.json";
     const branch = (($("#gitBranch").value||"").trim()) || "main";
-    if(parts.length !== 2 || !parts[0] || !parts[1]){ alert("仓库请按 用户名/仓库名 填写，例如 sjz0727/-"); return; }
-    if(!token){ alert("请填写 GitHub 令牌。"); return; }
+    if(parts.length !== 2 || !parts[0] || !parts[1]){ notice("仓库请按 用户名/仓库名 填写，例如 sjz0727/-"); return; }
+    if(!token){ notice("请填写 GitHub 令牌。"); return; }
     const cfg = {owner:parts[0], repo:parts[1], path:path, branch:branch, token:token};
     const old = btn.textContent;
     btn.disabled = true; btn.textContent = "连接中…";
@@ -4579,17 +4649,18 @@
       location.reload();
     }catch(e){
       const msg = (e && e.message) || "网络不通";
-      alert("连不上仓库：" + msg + "\n\n按顺序自查：\n① 仓库写成 用户名/仓库名（本例 sjz0727/-）\n② 分支写 data\n③ 这台电脑的浏览器能不能打开 api.github.com（被 hosts 或网络拦截时，换豆包浏览器打开本页）");
+      notice("连不上仓库：" + msg + "\n\n按顺序自查：\n① 仓库写成 用户名/仓库名（本例 sjz0727/-）\n② 分支写 data\n③ 这台电脑的浏览器能不能打开 api.github.com（被 hosts 或网络拦截时，换豆包浏览器打开本页）");
       btn.disabled = false; btn.textContent = old;
     }
   });
   $("#cloudLink").addEventListener("click", function(){
-    if(!GIT){ alert("还没有连接仓库：先在上面填好仓库和令牌，点「连接并同步」。"); return; }
+    if(!GIT){ notice("还没有连接仓库：先在上面填好仓库和令牌，点「连接并同步」。"); return; }
     const b = btoa(unescape(encodeURIComponent(JSON.stringify(GIT)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
     copyText(location.origin + location.pathname + "#git=" + b);
   });
-  $("#cloudDrop").addEventListener("click", function(){
-    if(!confirm("清掉本机保存的仓库配置？（仓库里的数据不会被删除）")) return;
+  $("#cloudDrop").addEventListener("click", async function(){
+    if(!await askConfirm({title:"断开仓库", text:"清掉本机保存的仓库配置？", sub:"仓库里的数据不会被删除，随时可以重新连回来。",
+      okText:"断开", cancelText:"取消"})) return;
     try{ localStorage.removeItem("zjk_git"); }catch(e){}
     location.hash = "";
     location.reload();
