@@ -44,6 +44,11 @@
     color:#eaf6f5;padding:8px 14px;border-radius:10px;font-size:13.5px;cursor:pointer;transition:.15s;font-family:inherit}
   .tabs button:hover{background:rgba(255,255,255,.2)}
   .tabs button.active{background:#fff;color:var(--brand-d);font-weight:600;border-color:#fff}
+  /* 「我的记录」：不是页面，是弹窗入口，所以不跟导航按钮同款——
+     透明底、细虚线边、后面留 12px 空档，读起来像「工具」，不会被当成第五个页签 */
+  .tabs button.mylog{background:transparent;border:1px dashed rgba(255,255,255,.45);color:#dff1ee;
+    font-weight:500;margin-right:12px;padding:8px 13px}
+  .tabs button.mylog:hover{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.7);color:#fff}
 
   .card{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);margin-top:16px;overflow:hidden}
   .card-h{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:13px 16px;border-bottom:1px solid var(--line);background:#fbfdfd}
@@ -837,11 +842,11 @@
     </div>
     <div class="acct" id="acct"></div>
     <nav class="tabs" id="tabs">
+      <button type="button" class="mylog" id="myLogNav" title="看你自己填过、改过什么（只有你能看）">我的记录</button>
       <button data-tab="entry" class="active">每日录入</button>
       <button data-tab="day">日汇总</button>
       <button data-tab="month">月汇总</button>
       <button data-tab="year">年汇总</button>
-      <button type="button" id="myLogNav" title="看你自己填过、改过什么（只有你能看）">我的记录</button>
       <button data-tab="setting">设置</button>
     </nav>
   </div>
