@@ -143,6 +143,7 @@
   .subbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 16px;background:#f6faf9;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
   .subbar h3{margin:0;font-size:13px;font-weight:600;color:var(--ink2)}
   .subbar .grow{flex:1}
+  .subbar select#logDay{height:30px;padding:0 8px;font-size:12.5px;border-radius:8px;max-width:230px}
   /* 月汇总表下面那条「导出逐条明细」：白底脚注条，比数据行更薄，只当表格附注 */
   .detailbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;
     min-height:30px;padding:2px 16px 3px;background:#fff;border-top:1px solid var(--line)}
@@ -436,6 +437,10 @@
   /* 今天只用格子底下一条小横杠标出来，格子的底色/字色保持和别的天完全一致 */
   .slimcard .sk-d.now::after{content:"";position:absolute;left:27%;right:27%;bottom:-6px;height:3px;
     border-radius:2px;background:#0b625a}
+  /* 点亮的日子可以直接点：跳到日汇总看那天（光标给出提示，未填过的日子点了也没事） */
+  .slimcard .sk-d{cursor:default}
+  .slimcard .sk-d.on,.slimcard .sk-d.now{cursor:pointer}
+  .slimcard .sk-d.on:hover{background:linear-gradient(180deg,#27a894,#0a685e)}
   .slimcard .mdays-line{flex:0 0 auto;display:flex;align-items:baseline;gap:5px;white-space:nowrap;
     font-size:13px;font-weight:600;color:#6f8b93}
   .slimcard .mdays-line b{font-size:38px;line-height:.9;font-weight:800;color:#0a5c53;
@@ -692,6 +697,59 @@
     .acct .who{font-size:12px;padding:4px 9px}
   }
 
+  /* 手机（≤600）：不把表格列挤成一条，改成在卡片里横向滑动；字号、内边距、大数字各降一档 */
+  @media (max-width:600px){
+    .app{padding:10px 8px 24px}
+    .topbar{padding:10px 12px}
+    .brand h1{font-size:14.5px}
+    .card-h h2{font-size:13px}
+    .tablewrap{-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+    .tablewrap::-webkit-scrollbar{height:7px}
+    .tablewrap::-webkit-scrollbar-thumb{background:#cfdbe0;border-radius:99px}
+    th,td{padding:6px 5px;font-size:12px}
+    thead th{padding:6px 4px;font-size:11.5px}
+    input.qty{width:40px}
+    input.date{width:118px}
+    .setting-table td{padding:3px 4px}
+    .setting-table input.name{min-width:96px}
+    .setting-table select.group,.setting-table input.group{width:90px}
+    .setting-table td.ops .btn{margin:0 1px;padding:4px 7px}
+    .daytabwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+    .daytab{min-width:520px}
+    /* 录入表、日汇总表：列多时在卡片里横向滑动，日期/姓名两列钉在左边不跟着跑 */
+    #entryTable{min-width:540px}
+    #entryTable input.qty{width:56px;height:36px;font-size:15px}
+    #entryTable tbody td{height:60px}
+    #dayTable{min-width:500px}
+    /* 一个月 30 多根柱：手机上让柱图自己在卡片里横滑，别把柱子挤成一条线 */
+    .chartbody.many{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+    .chartbody.many::-webkit-scrollbar{height:7px}
+    .chartbody.many::-webkit-scrollbar-thumb{background:#cfdbe0;border-radius:99px}
+    .chartbody.many .mb-top{min-width:520px}
+    .daytab th:first-child,.daytab td:first-child,.daytab.pair th:first-child,.daytab.pair td:first-child{width:92px;padding-left:8px}
+    .daytab th,.daytab td{padding:2px 8px}
+    .daybar{padding:10px}
+    .calgrid{grid-template-columns:repeat(7,1fr);gap:4px}
+    .calgrid button{height:32px;font-size:12.5px}
+    .calhead b{min-width:78px;font-size:13px}
+    .stats .stat b{font-size:16px}
+    .subbar{padding:8px 10px;gap:8px}
+    .subbar h3{font-size:12.5px}
+    .subbar select#logDay{max-width:180px}
+    .slimcard{padding:10px 10px 8px 10px;gap:10px}
+    .slimcard .sk-t{font-size:13.5px}
+    .dk-card b{font-size:34px}
+    .dk-t{font-size:14.5px}
+    .daykpi{min-height:118px;padding:9px 10px 10px}
+    .chartbody{padding:10px 10px 12px;gap:10px}
+    .chartbody .mb-days span,.mb-days span{font-size:9.5px}
+    .chartbody .mb-col .bar{max-width:26px}
+    .yrcol-chart{padding:8px 10px}
+    .card-h{padding:9px 10px}
+    .rowbtns{padding:9px 10px;gap:7px}
+    .tip{margin:8px 10px;font-size:11.5px}
+  }
+
   @media print{
     @page{size:A4 landscape;margin:10mm}
     body{background:#fff}
@@ -718,7 +776,15 @@
     th.sticky1,td.sticky1,th.sticky2,td.sticky2{position:static;box-shadow:none}
     .rowdel{display:none}
     .tip{display:none}
-    .chartcard{display:none !important}
+    /* 图表卡也一起打出来：卡片不断页、去掉阴影，柱子的渐变色强制保真 */
+    .chartcard{display:block !important;box-shadow:none !important;border:1px solid #e6e6e6 !important;
+      border-radius:4px;margin:0 0 6mm !important;break-inside:avoid;page-break-inside:avoid}
+    .chartcard .card-h{border-bottom:1px solid #eee}
+    .chartcard .chartbody{padding:8px 12px 12px;gap:18px}
+    .chartcard .chartbody .mb-top{min-height:190px;max-height:190px}
+    .chartcard .mb-col .bar,.chartcard .yhist .yh .bt i,.chartcard .ydonut svg circle,.chartcard .ydonut svg path,
+    .chartcard .pb-r .tr,.chartcard .sk-d{ -webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .chartcard .chartbody .mb-days span.today,.chartcard .gl span{ -webkit-print-color-adjust:exact;print-color-adjust:exact}
   }
 </style>
 </head>
@@ -1015,7 +1081,11 @@
           <tbody id="setUsers"></tbody>
         </table>
       </div>
-      <div class="subbar"><h3>操作记录</h3><div class="grow"></div><span class="muted" id="logCount"></span><button class="btn mini danger" id="logClear">清除操作记录</button></div>
+      <div class="subbar"><h3>操作记录</h3><div class="grow"></div>
+        <select id="logDay" title="按日期查操作记录"><option value="">全部日期</option></select>
+        <span class="muted" id="logCount"></span>
+        <button class="btn mini" id="logMore" hidden>显示更多</button>
+        <button class="btn mini danger" id="logClear">清除操作记录</button></div>
       <div class="tablewrap" style="max-height:320px">
         <table class="setting-table logtable">
           <thead><tr><th style="width:150px">时间</th><th style="width:90px">谁</th><th>做了什么</th></tr></thead>
@@ -2673,7 +2743,7 @@
       let gh = '';
       for(let d=1; d<=dim; d++){
         const key = ymNow + '-' + (d<10 ? '0'+d : d);
-        gh += '<span class="sk-d'+(dset[key]?' on':'')+(key===today?' now':'')+'" title="'+d+' 日'+(dset[key]?' · 已填':'')+'">'+d+'</span>';
+        gh += '<span class="sk-d'+(dset[key]?' on':'')+(key===today?' now':'')+'" data-day="'+key+'" title="'+d+' 日'+(dset[key]?' · 已填 · 点一下去日汇总看当天明细':'')+'">'+d+'</span>';
       }
       gd.innerHTML = gh;
     }
@@ -2831,6 +2901,7 @@
     /* 卡上没有右侧排行时（noSide），不占右半栏，柱状图直接铺满整卡 */
     const noSide = !!opt.noSide;
     bodyEl.classList.toggle("noside", noSide);
+    bodyEl.classList.toggle("many", cols.length > 20);      /* 一个月 30 天左右：手机上允许横向滑 */
     /* 右栏也可以是一组柱（左人次、右分值）：同一条日期轴，各按自己的最大值比例画 */
     const sc = opt.sideCols || null;
     let second = "";
@@ -3412,19 +3483,19 @@
     rows.push([{v:"统计人员", b:1}, {v:(who==="__all__" ? "全科（所有人）" : who)}]);
     rows.push([{v:"导出时间", b:1}, {v:tsFull(Date.now())}]);
     rows.push([]);
-    rows.push(["日期","姓名","分类","项目","数量","单项分值","分值","备注"].map(v=>({v:v, b:1})));
+    rows.push(["日期","姓名","项目","数量","单项分值","分值","备注"].map(v=>({v:v, b:1})));
     rows0.forEach(r=>{
       M.ps.forEach(p=>{
         const v = Number((r.counts||{})[p.id])||0;
         if(!v) return;
         const s = Math.round(v*scoreOf(p)*100)/100;
         cnt += v; sc += s;
-        rows.push([{v:r.date}, {v:r.person}, {v:groupOf(p)}, {v:p.name}, {v:v, n:true}, {v:scoreOf(p), n:true}, {v:s, n:true}, {v:(r.note||"")}]);
+        rows.push([{v:r.date}, {v:r.person}, {v:p.name}, {v:v, n:true}, {v:scoreOf(p), n:true}, {v:s, n:true}, {v:(r.note||"")}]);
       });
     });
     rows.push([]);
-    rows.push([{v:"合计", b:1}, "", "", "", {v:Number(cnt)||0, n:true, b:1}, "", {v:Math.round(sc*100)/100, n:true, b:1}, ""]);
-    const widths = [12, 10, 8, 14, 8, 10, 8, 24];
+    rows.push([{v:"合计", b:1}, "", "", {v:Number(cnt)||0, n:true, b:1}, "", {v:Math.round(sc*100)/100, n:true, b:1}, ""]);
+    const widths = [12, 10, 16, 8, 10, 8, 26];
     const name = (who==="__all__" ? "全员" : who);
     saveXlsx("工作量明细_"+name+"_"+M.y+"-"+String(M.m).padStart(2,"0")+".xlsx", monStr, rows, widths, {0:true});
   });
@@ -3490,6 +3561,17 @@
     });
   }
   function dayScope(){ return uiScope("dayScope"); }
+  /* 「本月填报」那排日格：点亮过的日子点一下就跳到日汇总、直接看那天；没填过的日子不给点 */
+  $("#mdaysDays").addEventListener("click", function(e){
+    const el = e.target.closest(".sk-d"); if(!el) return;
+    const d = el.dataset.day; if(!d) return;
+    if(!el.classList.contains("on") && !el.classList.contains("now")) return;
+    if(d > isoOf(new Date())) return;
+    state.ui.daySet = [d];
+    state.ui.calYm = d.slice(0,7);
+    if(!ONLINE) saveLocal();
+    switchTab("day");
+  });
   function renderDay(){
     const now = new Date();
     const todayStr = isoOf(now);
@@ -4042,6 +4124,8 @@
   }
 
   /* ---------- 账号表 & 操作日志 ---------- */
+  let logDay = "", logLimit = 50;                      /* 日志：当前查的日期（空=全部）、当前最多列几条 */
+  function logDayOf(l){ return isoOf(new Date(Number(l && l.ts) || 0)); }
   function renderUsers(){
     const u = me(), dev = isDev();
     const list = (state.users||[]).slice().sort((a,b)=>(a.created||0)-(b.created||0));
@@ -4058,14 +4142,32 @@
       '</td></tr>'
     ).join("") : '<tr><td class="empty" colspan="5">还没有人注册。点右上角「登录 / 注册」先建自己的账号（第一个是开发者）。</td></tr>';
 
-    /* 日志全部保留；表格最多列最近 800 条（再多会拖慢老电脑），全部仍可从「导出日志 CSV」拿到 */
+    /* 操作日志：可按日期查；默认先列最近 50 条，「显示更多」一批批往下放，全部记录始终保留 */
     const allLog = (state.log||[]).slice().sort((a,b)=>(b.ts||0)-(a.ts||0));
-    const lg = allLog.length > 800 ? allLog.slice(0, 800) : allLog;
-    $("#setLog").innerHTML = lg.length ? lg.map(l=>
+    const cntByDay = {};
+    allLog.forEach(l=>{ const d = logDayOf(l); cntByDay[d] = (cntByDay[d]||0) + 1; });
+    const dsel = $("#logDay");
+    if(dsel){
+      const keep = logDay;
+      dsel.innerHTML = '<option value="">全部日期（'+allLog.length+' 条）</option>' +
+        Object.keys(cntByDay).sort().reverse()
+          .map(d=>'<option value="'+esc(d)+'">'+esc(d)+'（'+cntByDay[d]+' 条）</option>').join("");
+      if(keep && cntByDay[keep]) dsel.value = keep; else { dsel.value = ""; logDay = ""; }
+      dsel.disabled = !allLog.length;
+    }
+    const filt = logDay ? allLog.filter(l=> logDayOf(l) === logDay) : allLog;
+    const shown = filt.slice(0, logLimit);
+    $("#setLog").innerHTML = shown.length ? shown.map(l=>
       '<tr><td class="t">'+tsFull(l.ts)+'</td><td class="u">'+esc(l.user||"")+'</td>'+
       '<td>'+(l.act?'<b>'+esc(l.act)+'</b> ':'')+esc(l.text||"")+'</td></tr>'
-    ).join("") : '<tr><td class="empty" colspan="3">还没有操作记录。保存一次数据就会留下一条。</td></tr>';
-    $("#logCount").textContent = allLog.length + " 条" + (allLog.length > 800 ? "（表里列最近 800 条，全部可用「导出日志 CSV」）" : "");
+    ).join("") : '<tr><td class="empty" colspan="3">'+
+        (logDay ? esc(logDay)+' 这天没有操作记录。' : '还没有操作记录。保存一次数据就会留下一条。')+'</td></tr>';
+    const lc = $("#logCount");
+    if(lc) lc.textContent = logDay
+      ? (logDay + '：' + filt.length + ' 条' + (filt.length > logLimit ? '，先列最近 ' + logLimit + ' 条' : ''))
+      : ('共 ' + filt.length + ' 条 · 日志全部保留' + (filt.length > logLimit ? '，先列最近 ' + logLimit + ' 条' : ''));
+    const lb = $("#logMore");
+    if(lb){ lb.hidden = filt.length <= logLimit; lb.textContent = '显示更多（还有 ' + Math.max(0, filt.length - logLimit) + ' 条）'; }
     const hint = $("#dataHint");
     if(hint) hint.textContent = me() ? "登录后点「保存」才写入" : "未登录：先登录再用";
   }
@@ -4103,12 +4205,15 @@
   });
   $("#logCsv").addEventListener("click", function(){
     const cell = v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"';
+    const src = (state.log||[]).filter(l=> !logDay || logDayOf(l) === logDay).sort((a,b)=>(a.ts||0)-(b.ts||0));
     const rows = [["时间","谁","动作","内容"]].concat(
-      (state.log||[]).slice().sort((a,b)=>(a.ts||0)-(b.ts||0)).map(l=>[tsFull(l.ts), l.user||"", l.act||"", l.text||""])
+      src.map(l=>[tsFull(l.ts), l.user||"", l.act||"", l.text||""])
     );
-    download("门诊工作量操作日志_"+new Date().toISOString().slice(0,10)+".csv",
+    download("门诊工作量操作日志_"+(logDay || new Date().toISOString().slice(0,10))+".csv",
       "\ufeff"+rows.map(r=>r.map(cell).join(",")).join("\r\n"), "text/csv;charset=utf-8");
   });
+  if($("#logDay")) $("#logDay").addEventListener("change", function(){ logDay = this.value || ""; logLimit = 50; renderUsers(); });
+  if($("#logMore")) $("#logMore").addEventListener("click", function(){ logLimit += 50; renderUsers(); });
   /* 边打字边写进内存：后台同步刷新页面时，没提交的字也不会被冲掉 */
   let cfgSaveTimer = null;
   function liveCfg(){
