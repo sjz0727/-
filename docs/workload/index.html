@@ -575,6 +575,8 @@
   /* 账号区（顶栏） */
   .acct{display:flex;align-items:center;gap:8px;margin-left:auto;font-size:12.5px;color:#eaf6f5}
   .acct .who{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.24);border-radius:999px;padding:5px 11px}
+  button.who{font:inherit;color:inherit;cursor:pointer;transition:background .15s,border-color .15s}
+  button.who:hover{background:rgba(255,255,255,.26);border-color:rgba(255,255,255,.44)}
   .acct .who b{font-weight:600;color:#fff}
   .acct .btn.tiny{background:rgba(255,255,255,.9);border-color:transparent;color:var(--brand-d);padding:5px 11px;font-size:12.5px;border-radius:9px}
 
@@ -603,6 +605,32 @@
   .logtable td{text-align:left;padding:6px 10px;font-size:12.5px;white-space:normal}
   .logtable td.t{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
   .logtable td.u{font-weight:600;white-space:nowrap}
+  /* 「我的记录」浮层：只列登录人自己的流水，跟设置页那张全科表同一套视觉语言 */
+  .mylog{max-width:720px;display:flex;flex-direction:column;max-height:82vh}
+  .mylog .mlyou{margin-left:10px;font-size:12px;color:var(--muted);font-weight:400}
+  .mlbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--line);background:#fbfdfd}
+  .mlbar select{height:30px;border-radius:8px;border:1px solid var(--line);padding:0 8px;font-size:12.5px;max-width:210px}
+  .mlchips{display:flex;gap:6px;flex-wrap:wrap}
+  .mlchips .seg{flex:0 0 auto;padding:4px 10px;font-size:12px;border-radius:999px}
+  .mlbar #mlCsv{margin-left:auto}
+  .mlbody{overflow:auto;flex:1;min-height:130px;padding-bottom:6px}
+  .mlday{display:flex;align-items:center;gap:8px;padding:8px 16px;font-size:12px;color:#12544d;
+    background:linear-gradient(180deg,#eef8f5,#f8fcfb);border-top:1px solid #e6f1ee;border-bottom:1px solid #e6f1ee}
+  .mlday b{font-size:13px;font-weight:800}
+  .mlday i{margin-left:auto;font-style:normal;color:var(--muted)}
+  .mlrow{display:flex;gap:10px;align-items:baseline;padding:7px 16px;border-bottom:1px dashed #eef2f5}
+  .mlrow .t{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;min-width:38px}
+  .mlrow .tag{flex:0 0 auto;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;border:1px solid #e0e7ee}
+  .mlrow .x{font-size:12.5px;color:var(--ink2);line-height:1.55;white-space:normal;word-break:break-word}
+  .tag.a-save{color:#0a6b5f;background:#e8f6f2;border-color:#cfe9e2}
+  .tag.a-del{color:#a5322a;background:#fdf1ef;border-color:#f3cdc6}
+  .tag.a-acct{color:#5a6b7a;background:#f3f6f9;border-color:#e0e7ee}
+  .tag.a-clr{color:#8a5a00;background:#fff7e8;border-color:#f0dfb8}
+  .tag.a-reg{color:#2a5d8a;background:#eef5fb;border-color:#d5e4f2}
+  .mlfoot{padding:9px 16px;border-top:1px solid var(--line);background:#fbfdfd;font-size:12px;color:var(--muted);
+    display:flex;gap:12px;flex-wrap:wrap}
+  .mlfoot span:last-child{margin-left:auto}
+  .mlempty{padding:40px 16px;text-align:center;color:var(--muted);font-size:13px}
   .tip{font-size:12.5px;color:var(--ink2);background:#fffaf0;border:1px solid #f2e2bf;border-radius:10px;padding:10px 12px;margin:12px 16px}
   .tip b{color:#8a5a00}
   /* 每日录入的提示更轻：一行小字，不抢表格的视觉重量 */
@@ -1218,6 +1246,20 @@
   </div>
 </div>
 
+<!-- 「我的记录」：只列登录人自己的操作流水 -->
+<div class="mask" id="mlMask" hidden>
+  <div class="modal mylog" role="dialog" aria-modal="true" aria-labelledby="mlTitle">
+    <div class="modal-h"><h3 id="mlTitle">我的记录</h3><span class="mlyou" id="mlSub"></span><button class="x" id="mlClose" title="关闭">×</button></div>
+    <div class="mlbar">
+      <select id="mlMonth" title="按月份查我自己的操作记录"></select>
+      <div class="mlchips" id="mlType"></div>
+      <button class="btn mini" id="mlCsv">导出我的记录</button>
+    </div>
+    <div class="mlbody" id="mlBody"></div>
+    <div class="mlfoot" id="mlFoot"></div>
+  </div>
+</div>
+
 <script>
 (function(){
   "use strict";
@@ -1666,9 +1708,10 @@
     const u = me();
     if(box){
       if(u){
-        box.innerHTML = '<span class="who">👤 <b>'+esc(u.name)+'</b>'+(u.role==="dev"?' · 开发者':(u.role==="admin"?' · 管理员':''))+'</span>'+
+        box.innerHTML = '<button type="button" class="who" id="myLogBtn" title="看我的操作记录">👤 <b>'+esc(u.name)+'</b>'+(u.role==="dev"?' · 开发者':(u.role==="admin"?' · 管理员':''))+'</button>'+
           '<button class="btn tiny" id="acctOut">退出</button>';
         const b = $("#acctOut"); if(b) b.onclick = doLogout;
+        const m = $("#myLogBtn"); if(m) m.onclick = openMyLog;
       }else{
         box.innerHTML = '<span class="who">未登录</span><button class="btn tiny" id="acctIn">登录 / 注册</button>';
         const b = $("#acctIn"); if(b) b.onclick = ()=>openAuth("login");
@@ -4121,6 +4164,108 @@
       if(keepDay && cnt[keepDay]) daySel.value = keepDay;
     }
     renderUsers();
+  }
+
+  /* ---------- 「我的记录」：成员只看自己的操作流水（全科流水仍在设置页，开发者可见） ---------- */
+  let mlMonth = "", mlType = "全部";
+  const ML_TAG = {"保存":"a-save","删除":"a-del","账号":"a-acct","清空":"a-clr","注册":"a-reg"};
+  function mlDayOf(l){ return isoOf(new Date(Number(l && l.ts) || 0)); }
+  /* 只取「user === 登录人」的日志；开发者在这里看到的也只是自己的 */
+  function myLogAll(){
+    const u = me(); if(!u) return [];
+    return (state.log||[]).filter(l=> (l.user||"") === u.name).slice().sort((a,b)=>(b.ts||0)-(a.ts||0));
+  }
+  function openMyLog(){
+    if(!me()){ notice("先登录，才能看自己的操作记录。", "提示"); return; }
+    mlMonth = ""; mlType = "全部";
+    renderMyLog();
+    const m = $("#mlMask"); if(m) m.hidden = false;
+  }
+  function closeMyLog(){ const m = $("#mlMask"); if(m) m.hidden = true; }
+  function mlPick(){
+    const all = myLogAll();
+    return all.filter(l=> (!mlMonth || mlDayOf(l).slice(0,7) === mlMonth)
+      && (mlType === "全部" || (l.act || "其他") === mlType));
+  }
+  function renderMyLog(){
+    const u = me(), all = myLogAll();
+    const sub = $("#mlSub"); if(sub) sub.textContent = u ? (u.name + " · 共 " + all.length + " 条") : "";
+    const byMonth = {};
+    all.forEach(l=>{ const k = mlDayOf(l).slice(0,7); byMonth[k] = (byMonth[k]||0) + 1; });
+    const ms = $("#mlMonth");
+    if(ms){
+      ms.innerHTML = '<option value="">全部月份（'+all.length+' 条）</option>' +
+        Object.keys(byMonth).sort().reverse().map(k=>'<option value="'+k+'">'+monthLabel(k)+'（'+byMonth[k]+' 条）</option>').join("");
+      if(mlMonth && !byMonth[mlMonth]) mlMonth = "";
+      ms.value = mlMonth; ms.disabled = !all.length;
+    }
+    const cnt = {}; all.forEach(l=>{ const a = l.act || "其他"; cnt[a] = (cnt[a]||0) + 1; });
+    const acts = ["全部","保存","删除","注册","账号","清空"].filter(a=> a === "全部" || cnt[a]);
+    const tp = $("#mlType");
+    if(tp) tp.innerHTML = acts.map(a=>'<button class="seg'+(a===mlType?" on":"")+'" data-t="'+a+'">'+a+(a==="全部"?"":" "+cnt[a])+'</button>').join("");
+
+    const list = mlPick();
+    const body = $("#mlBody");
+    if(body){
+      if(!list.length){
+        body.innerHTML = '<div class="mlempty">'+(all.length ? "这个筛选条件下没有记录。" : "还没有操作记录。保存一次数据就会留下一条。")+'</div>';
+      }else{
+        const pad = n=>String(n).padStart(2,"0");
+        let html = "", lastDay = "";
+        list.forEach(l=>{
+          const ds = mlDayOf(l), t = new Date(Number(l.ts) || 0);
+          if(ds !== lastDay){
+            lastDay = ds;
+            const n = list.filter(x=> mlDayOf(x) === ds).length;
+            html += '<div class="mlday"><b>'+(Number(ds.slice(5,7))+"月"+Number(ds.slice(8,10))+"日")+'</b><span>'+wdOf(ds)+'</span><i>'+n+' 条</i></div>';
+          }
+          const act = l.act || "其他";
+          html += '<div class="mlrow"><span class="t">'+pad(t.getHours())+':'+pad(t.getMinutes())+'</span>'+
+            '<span class="tag '+(ML_TAG[act] || "a-acct")+'">'+esc(act)+'</span>'+
+            '<span class="x">'+esc(l.text || "")+'</span></div>';
+        });
+        body.innerHTML = html;
+        body.scrollTop = 0;
+      }
+    }
+    const ft = $("#mlFoot");
+    if(ft) ft.innerHTML = '<span>共 '+list.length+' 条'+((mlMonth || mlType !== "全部") ? "（已筛选）" : "")+'</span>'+
+      '<span>只显示你本人的操作；全科流水在设置页（开发者可见）</span>';
+  }
+  /* 导出：只导自己的，跟随当前的月份/类型筛选 */
+  function exportMyLog(){
+    const u = me();
+    if(!u){ notice("先登录，才能导出记录。", "提示"); return; }
+    const all = mlPick().slice().sort((a,b)=>(a.ts||0)-(b.ts||0));
+    const pad = n=>String(n).padStart(2,"0");
+    const rows = [];
+    rows.push([{v:"我的操作记录", b:2}]);                        /* 第一行大标题 */
+    rows.push([{v:"统计人员", b:1}, {v:u.name}]);
+    rows.push([{v:"统计范围", b:1}, {v:(mlMonth ? monthLabel(mlMonth) : "全部月份")+" · "+(mlType === "全部" ? "全部类型" : mlType)}]);
+    rows.push([{v:"导出时间", b:1}, {v:tsFull(Date.now())}]);
+    rows.push([]);
+    rows.push(["日期","时间","类型","内容"].map(v=>({v:v, b:1})));
+    all.forEach(l=>{
+      const ds = mlDayOf(l), t = new Date(Number(l.ts) || 0);
+      rows.push([ds, pad(t.getHours())+':'+pad(t.getMinutes()), l.act || "其他", l.text || ""]);
+    });
+    rows.push([]);
+    rows.push([{v:"共 "+all.length+" 条", b:1}]);
+    saveXlsx("我的操作记录_"+(mlMonth || "全部")+".xlsx", "我的记录", rows, [12,7,7,68], {0:true});
+  }
+  if($("#mlMask")){
+    $("#mlClose").addEventListener("click", closeMyLog);
+    $("#mlMask").addEventListener("click", function(e){ if(e.target === this) closeMyLog(); });
+    $("#mlMonth").addEventListener("change", function(){ mlMonth = this.value || ""; renderMyLog(); });
+    $("#mlType").addEventListener("click", function(e){
+      const b = e.target.closest("button[data-t]"); if(!b) return;
+      mlType = b.dataset.t || "全部"; renderMyLog();
+    });
+    $("#mlCsv").addEventListener("click", exportMyLog);
+    document.addEventListener("keydown", function(e){
+      const m = $("#mlMask");
+      if(e.key === "Escape" && m && !m.hidden) closeMyLog();
+    });
   }
 
   /* ---------- 账号表 & 操作日志 ---------- */
