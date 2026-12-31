@@ -579,9 +579,7 @@
 
   /* 账号区（顶栏） */
   .acct{display:flex;align-items:center;gap:8px;margin-left:auto;font-size:12.5px;color:#eaf6f5}
-  .acct .who{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.24);border-radius:999px;padding:5px 11px}
-  button.who{font:inherit;color:inherit;cursor:pointer;transition:background .15s,border-color .15s}
-  button.who:hover{background:rgba(255,255,255,.26);border-color:rgba(255,255,255,.44)}
+  .acct .who{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.24);border-radius:999px;padding:5px 11px;cursor:default}
   .acct .who b{font-weight:600;color:#fff}
   .acct .btn.tiny{background:rgba(255,255,255,.9);border-color:transparent;color:var(--brand-d);padding:5px 11px;font-size:12.5px;border-radius:9px}
 
@@ -1717,10 +1715,9 @@
     const u = me();
     if(box){
       if(u){
-        box.innerHTML = '<button type="button" class="who" id="myLogBtn" title="看我的操作记录">👤 <b>'+esc(u.name)+'</b>'+(u.role==="dev"?' · 开发者':(u.role==="admin"?' · 管理员':''))+'</button>'+
+        box.innerHTML = '<span class="who" title="当前登录的账号">👤 <b>'+esc(u.name)+'</b>'+(u.role==="dev"?' · 开发者':(u.role==="admin"?' · 管理员':''))+'</span>'+
           '<button class="btn tiny" id="acctOut">退出</button>';
         const b = $("#acctOut"); if(b) b.onclick = doLogout;
-        const m = $("#myLogBtn"); if(m) m.onclick = openMyLog;
       }else{
         box.innerHTML = '<span class="who">未登录</span><button class="btn tiny" id="acctIn">登录 / 注册</button>';
         const b = $("#acctIn"); if(b) b.onclick = ()=>openAuth("login");
