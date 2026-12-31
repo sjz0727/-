@@ -661,6 +661,7 @@
   .tip.small b{color:#8a6a1f}
   .rowbtns{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px;align-items:center}
   .muted{color:var(--muted);font-size:12.5px}
+  .perr{color:#b3261e;background:#fdf1f0;border:1px solid #f5cfcb;border-radius:8px;padding:7px 10px;font-size:12.5px;margin-top:2px}
   .badge{display:inline-block;background:var(--brand-l);color:var(--brand-d);border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:600}
   footer{text-align:center;color:var(--muted);font-size:12px;margin-top:auto;padding-top:22px;line-height:1.7}
   /* 每日录入只有一张表，太高的大窗口里把页脚收到卡片下面，别让页面中间挂一大块空 */
@@ -1242,6 +1243,31 @@
   <div class="dpfoot"><button type="button" class="btn mini" id="dpToday">今天</button><button type="button" class="btn mini" id="dpClose">关闭</button></div>
 </div>
 
+<!-- 「修改密码」：成员自己改（先输现在的密码，再输两次新的） -->
+<div class="mask" id="pwdMask" hidden>
+  <div class="modal pwdm" role="dialog" aria-modal="true" aria-labelledby="pwdTitle">
+    <div class="modal-h"><h3 id="pwdTitle">修改密码</h3><button class="x" id="pwdClose" title="关闭">×</button></div>
+    <div class="modal-b">
+      <div class="muted" id="pwdWho" style="margin:-2px 0 12px"></div>
+      <div class="field"><label>现在的密码</label>
+        <input type="password" id="pwdOld" maxlength="20" autocomplete="off">
+      </div>
+      <div class="field"><label>新密码</label>
+        <input type="password" id="pwdNew" maxlength="20" autocomplete="off">
+      </div>
+      <div class="field"><label>再输一次新密码</label>
+        <input type="password" id="pwdNew2" maxlength="20" autocomplete="off">
+      </div>
+      <div class="perr" id="pwdErr" hidden></div>
+      <div class="muted" id="pwdTip">新密码 4–20 位，字母、数字、符号都行，不能有空格。</div>
+    </div>
+    <div class="modal-f">
+      <button class="btn" id="pwdCancel">取消</button>
+      <button class="btn primary" id="pwdOk">确定修改</button>
+    </div>
+  </div>
+</div>
+
 <div class="mask" id="authMask" hidden>
   <div class="modal">
     <div class="modal-h"><h3 id="authTitle">登录</h3><button class="x" id="authClose" title="关闭">×</button></div>
@@ -1732,7 +1758,9 @@
     if(box){
       if(u){
         box.innerHTML = '<span class="who" title="当前登录的账号">👤 <b>'+esc(u.name)+'</b>'+(u.role==="dev"?' · 开发者':(u.role==="admin"?' · 管理员':''))+'</span>'+
+          '<button class="btn tiny" id="acctPwd" title="修改我自己的密码">改密码</button>'+
           '<button class="btn tiny" id="acctOut">退出</button>';
+        const bp = $("#acctPwd"); if(bp) bp.onclick = openPwd;
         const b = $("#acctOut"); if(b) b.onclick = doLogout;
       }else{
         box.innerHTML = '<span class="who">未登录</span><button class="btn tiny" id="acctIn">登录 / 注册</button>';
@@ -1744,6 +1772,51 @@
     const ba = $("#btnAuth");
     if(ba){ ba.textContent = u ? "切换账号" : "登录 / 注册"; ba.onclick = ()=> u ? doLogout() : openAuth("login"); }
   }
+  /* ---------- 成员自己改密码：旧密码 + 新密码 ×2 ---------- */
+  function openPwd(){
+    const u = me();
+    if(!u){ notice("请先登录再改密码。", "提示"); return; }
+    const who = $("#pwdWho");
+    if(who) who.textContent = "正在修改「" + u.name + "」的密码。改完请用新密码登录。";
+    ["pwdOld","pwdNew","pwdNew2"].forEach(function(id){ const el = $("#"+id); if(el) el.value = ""; });
+    const er = $("#pwdErr"); if(er){ er.hidden = true; er.textContent = ""; }
+    $("#pwdMask").hidden = false;
+    setTimeout(function(){ try{ $("#pwdOld").focus(); }catch(e){} }, 30);
+  }
+  function pwdErr(msg){
+    const er = $("#pwdErr");
+    if(er){ er.textContent = msg; er.hidden = false; }
+  }
+  async function submitPwd(){
+    const u = me();
+    if(!u){ $("#pwdMask").hidden = true; await notice("请先登录再改密码。", "提示"); return; }
+    const oldPin = ($("#pwdOld").value || "").trim();
+    const np = ($("#pwdNew").value || "").trim();
+    const np2 = ($("#pwdNew2").value || "").trim();
+    if(!oldPin){ pwdErr("请先输入现在的密码。"); $("#pwdOld").focus(); return; }
+    if(!np){ pwdErr("请输入新密码。"); $("#pwdNew").focus(); return; }
+    if(np.length < 4 || np.length > 20 || /\s/.test(np)){ pwdErr("新密码要 4–20 位，不能有空格。"); $("#pwdNew").focus(); return; }
+    if(np !== np2){ pwdErr("两次新密码不一样，请再输一次。"); $("#pwdNew2").value = ""; $("#pwdNew2").focus(); return; }
+    if(np === oldPin){ pwdErr("新密码不能和现在的密码一样。"); $("#pwdNew").focus(); return; }
+    const h = await pinHash(oldPin);
+    if(h !== u.pin){ pwdErr("现在的密码不对，请再试一次。"); $("#pwdOld").value = ""; $("#pwdOld").focus(); return; }
+    u.pin = await pinHash(np); u.u = Date.now();
+    addLog("账号", "改了自己「" + u.name + "」的密码");
+    touchDoc();
+    $("#pwdMask").hidden = true;
+    await notice("密码已改，下次登录请用新密码。", "改好了");
+  }
+  (function bindPwd(){
+    const ok = $("#pwdOk"); if(ok) ok.onclick = submitPwd;
+    const ca = $("#pwdCancel"); if(ca) ca.onclick = function(){ $("#pwdMask").hidden = true; };
+    const cl = $("#pwdClose"); if(cl) cl.onclick = function(){ $("#pwdMask").hidden = true; };
+    const mask = $("#pwdMask"); if(mask) mask.addEventListener("click", function(e){ if(e.target === mask) mask.hidden = true; });
+    ["pwdOld","pwdNew","pwdNew2"].forEach(function(id){
+      const el = $("#"+id); if(!el) return;
+      el.addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); submitPwd(); } });
+    });
+  })();
+
   function openAuth(mode){
     authMode = mode || "login";
     const names = Array.from(new Set([].concat(state.people||[], (state.users||[]).map(x=>x.name)).filter(Boolean)));
