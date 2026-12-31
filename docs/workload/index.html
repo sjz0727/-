@@ -83,8 +83,11 @@
   button.btn.ghost{background:#eef5f4;border-color:#d5e5e2;color:#0f7b6c;font-weight:600}
   button.btn.ghost:hover{background:#e2efec;border-color:#c3dcd7}
   input,select,button{font-family:inherit;font-size:13.5px}
-  input[type="date"],input[type="text"],input[type="number"],input[type="password"],select{
-    border:1px solid var(--line);border-radius:9px;padding:7px 9px;background:#fff;color:var(--ink);outline:none}
+  /* input:not([type]) 这两组必须保留：项目名称、人员姓名这类框没写 type，
+     只写 input[type="text"] 会漏掉它们，浏览器默认的 2px 黑 inset 边框就露出来了 */
+  input:not([type]),input[type="date"],input[type="text"],input[type="number"],input[type="password"],select{
+    border:1px solid var(--line);border-radius:9px;padding:7px 9px;background:#fff;color:var(--ink);outline:none;
+    transition:border-color .15s,box-shadow .15s}
   /* 弹窗里的输入框统一高度与字号，姓名框和密码框看起来一样大 */
   .modal-b input[type="text"],.modal-b input[type="password"]{height:40px;line-height:1.2;font-size:14px;padding:8px 11px}
   .modal-b input[list]{padding-right:11px}
@@ -575,7 +578,10 @@
 
   .grid2{display:grid;grid-template-columns:1.3fr .7fr;gap:16px}
   @media (max-width:960px){.grid2{grid-template-columns:1fr}}
-  .setting-table td{padding:3px 6px}
+  .setting-table td{padding:5px 6px}
+  /* 表里的输入框统一高度，行与行之间留出呼吸 */
+  .setting-table input.name,.setting-table input.score,.setting-table select.group{height:32px}
+  .setting-table input.name{padding:4px 9px}
   .setting-table input.name{width:100%;min-width:120px;text-align:left}
   .setting-table input.unit{width:74px;text-align:center}
   .setting-table input.score{width:68px;text-align:center}
