@@ -609,9 +609,11 @@
   .segbar{display:flex;gap:8px}
   .seg{flex:1;border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px;cursor:pointer;font-size:13px;color:var(--ink2)}
   .seg.on{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
-  .logtable td{text-align:left;padding:6px 10px;font-size:12.5px;white-space:normal}
   .logtable td.t{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
   .logtable td.u{font-weight:600;white-space:nowrap}
+  /* 设置页那张全科表跟浮层共用同一套模板（.mltable）：只多一列「谁」，所以补两条列语义 */
+  .mltable.tpl thead th:nth-child(3){width:104px}
+  .mltable.tpl tbody td.who{width:104px;font-weight:600;color:var(--ink);white-space:nowrap}
   /* 「操作记录」浮层：只列登录人自己的流水，跟设置页那张全科表同一套视觉语言。
      高度写死：切月份/类型时行数变化，框体不再忽大忽小，只在框内滚动 */
   .mylog{max-width:720px;display:flex;flex-direction:column;height:min(74vh,560px)}
@@ -626,7 +628,7 @@
   .mltable{width:100%;border-collapse:separate;border-spacing:0;font-size:13.5px}
   .mltable thead th{background:linear-gradient(180deg,#e7f4f1,#f3faf8);color:#12544d;font-weight:800;font-size:12.5px;
     padding:9px 10px;border-bottom:2px solid #cbe0db;position:sticky;top:0;z-index:2;white-space:nowrap}
-  .mltable thead th:nth-child(1),.mltable thead th:nth-child(4){text-align:left}
+  .mltable thead th:nth-child(1){text-align:left}
   .mltable tbody td{padding:0 10px;height:36px;border-bottom:1px solid #f0f4f7;color:var(--ink2);vertical-align:middle;text-align:center}
   .mltable tbody tr:nth-child(even) td{background:#fbfdfd}
   .mltable td.dt{color:#8fa0ae;white-space:nowrap;width:110px;text-align:left}
@@ -641,14 +643,15 @@
   .mltable td.ct{text-align:left;white-space:normal;line-height:1.5;word-break:break-word}
   .mlfoot{padding:9px 16px;border-top:1px solid var(--line);background:#fbfdfd;font-size:12px;color:var(--muted);
     display:flex;gap:12px;flex-wrap:wrap;align-items:center}
-  /* 翻页控件：贴在页脚右侧，跟「共 N 条」同一行 */
-  .mlfoot .pager{margin-left:auto;display:flex;align-items:center;gap:8px;color:var(--ink2)}
-  .mlfoot .pager b{font-weight:700;color:var(--brand-d);font-size:12.5px;font-variant-numeric:tabular-nums}
-  .mlfoot .pager .rg{color:var(--muted);font-size:11.5px}
-  .mlfoot .pg{appearance:none;width:26px;height:26px;border:1px solid var(--line);background:#fff;border-radius:8px;
+  /* 翻页控件：浮层页脚右侧、设置页日志表头右侧共用一套 */
+  .pager{margin-left:auto;display:flex;align-items:center;gap:8px;color:var(--ink2)}
+  .pager b{font-weight:700;color:var(--brand-d);font-size:12.5px;font-variant-numeric:tabular-nums}
+  .pager .rg{color:var(--muted);font-size:11.5px}
+  .pg{appearance:none;width:26px;height:26px;border:1px solid var(--line);background:#fff;border-radius:8px;
     color:#3d4d5c;font-size:15px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0;transition:.15s}
-  .mlfoot .pg:hover:not(:disabled){background:var(--brand-l);border-color:#bfded9;color:var(--brand-d)}
-  .mlfoot .pg:disabled{opacity:.38;cursor:default}
+  .pg:hover:not(:disabled){background:var(--brand-l);border-color:#bfded9;color:var(--brand-d)}
+  .pg:disabled{opacity:.38;cursor:default}
+  .subbar .pager{margin-left:0}
   .mlempty{padding:40px 16px;text-align:center;color:var(--muted);font-size:13px}
   .tip{font-size:12.5px;color:var(--ink2);background:#fffaf0;border:1px solid #f2e2bf;border-radius:10px;padding:10px 12px;margin:12px 16px}
   .tip b{color:#8a5a00}
@@ -1135,11 +1138,11 @@
       <div class="subbar"><h3>操作记录</h3><div class="grow"></div>
         <select id="logDay" title="按日期查操作记录"><option value="">全部日期</option></select>
         <span class="muted" id="logCount"></span>
-        <button class="btn mini" id="logMore" hidden>显示更多</button>
+        <span class="pager" id="logPager"></span>
         <button class="btn mini danger" id="logClear">清除操作记录</button></div>
-      <div class="tablewrap" style="max-height:320px">
-        <table class="setting-table logtable">
-          <thead><tr><th style="width:150px">时间</th><th style="width:90px">谁</th><th>做了什么</th></tr></thead>
+      <div class="tablewrap" style="max-height:none">
+        <table class="mltable tpl">
+          <thead><tr><th>日期</th><th>时间</th><th>谁</th><th>类型</th><th>内容</th></tr></thead>
           <tbody id="setLog"></tbody>
         </table>
       </div>
@@ -4338,7 +4341,8 @@
   }
 
   /* ---------- 账号表 & 操作日志 ---------- */
-  let logDay = "", logLimit = 50;                      /* 日志：当前查的日期（空=全部）、当前最多列几条 */
+  let logDay = "", logPage = 1;                        /* 日志：当前查的日期（空=全部）、当前第几页（一页 10 条） */
+  const LOG_PAGE = 10;
   function logDayOf(l){ return isoOf(new Date(Number(l && l.ts) || 0)); }
   function renderUsers(){
     const u = me(), dev = isDev();
@@ -4370,18 +4374,33 @@
       dsel.disabled = !allLog.length;
     }
     const filt = logDay ? allLog.filter(l=> logDayOf(l) === logDay) : allLog;
-    const shown = filt.slice(0, logLimit);
-    $("#setLog").innerHTML = shown.length ? shown.map(l=>
-      '<tr><td class="t">'+tsFull(l.ts)+'</td><td class="u">'+esc(l.user||"")+'</td>'+
-      '<td>'+(l.act?'<b>'+esc(l.act)+'</b> ':'')+esc(l.text||"")+'</td></tr>'
-    ).join("") : '<tr><td class="empty" colspan="3">'+
+    const pageN = Math.max(1, Math.ceil(filt.length / LOG_PAGE));
+    if(logPage > pageN) logPage = pageN;
+    if(logPage < 1) logPage = 1;
+    const fromIdx = (logPage - 1) * LOG_PAGE, shown = filt.slice(fromIdx, fromIdx + LOG_PAGE);
+    const pad2 = n=>String(n).padStart(2,"0");
+    let lastDay = "";
+    $("#setLog").innerHTML = shown.length ? shown.map(l=>{
+      const ds = logDayOf(l), t = new Date(Number(l.ts) || 0), act = l.act || "其他";
+      const first = ds !== lastDay; lastDay = ds;
+      const p = mlSplit(l), cls = ML_TAG[act] || "b-acct";
+      return '<tr>'+
+        '<td class="dt">'+(first ? (Number(ds.slice(5,7))+"月"+Number(ds.slice(8,10))+"日 "+wdOf(ds)) : "")+'</td>'+
+        '<td class="tm">'+pad2(t.getHours())+':'+pad2(t.getMinutes())+'</td>'+
+        '<td class="who">'+esc(l.user||"")+'</td>'+
+        '<td class="ty cy '+cls+'"><b>'+esc(act)+'</b></td>'+
+        '<td class="ct">'+esc(p.text)+'</td></tr>';
+    }).join("") : '<tr><td class="empty" colspan="5">'+
         (logDay ? esc(logDay)+' 这天没有操作记录。' : '还没有操作记录。保存一次数据就会留下一条。')+'</td></tr>';
     const lc = $("#logCount");
     if(lc) lc.textContent = logDay
-      ? (logDay + '：' + filt.length + ' 条' + (filt.length > logLimit ? '，先列最近 ' + logLimit + ' 条' : ''))
-      : ('共 ' + filt.length + ' 条 · 日志全部保留' + (filt.length > logLimit ? '，先列最近 ' + logLimit + ' 条' : ''));
-    const lb = $("#logMore");
-    if(lb){ lb.hidden = filt.length <= logLimit; lb.textContent = '显示更多（还有 ' + Math.max(0, filt.length - logLimit) + ' 条）'; }
+      ? (logDay + '：' + filt.length + ' 条')
+      : ('共 ' + filt.length + ' 条 · 日志全部保留');
+    const pg = $("#logPager");
+    if(pg) pg.innerHTML = filt.length > LOG_PAGE ? ('<button class="pg" data-lg="-1"'+(logPage<=1?' disabled':'')+' title="上一页">‹</button>'+
+      '<b>'+logPage+' / '+pageN+'</b>'+
+      '<span class="rg">第 '+(fromIdx+1)+'–'+(fromIdx+shown.length)+' 条</span>'+
+      '<button class="pg" data-lg="1"'+(logPage>=pageN?' disabled':'')+' title="下一页">›</button>') : '';
     const hint = $("#dataHint");
     if(hint) hint.textContent = me() ? "登录后点「保存」才写入" : "未登录：先登录再用";
   }
@@ -4426,8 +4445,11 @@
     download("门诊工作量操作日志_"+(logDay || new Date().toISOString().slice(0,10))+".csv",
       "\ufeff"+rows.map(r=>r.map(cell).join(",")).join("\r\n"), "text/csv;charset=utf-8");
   });
-  if($("#logDay")) $("#logDay").addEventListener("change", function(){ logDay = this.value || ""; logLimit = 50; renderUsers(); });
-  if($("#logMore")) $("#logMore").addEventListener("click", function(){ logLimit += 50; renderUsers(); });
+  if($("#logDay")) $("#logDay").addEventListener("change", function(){ logDay = this.value || ""; logPage = 1; renderUsers(); });
+  if($("#logPager")) $("#logPager").addEventListener("click", function(e){
+    const b = e.target.closest("button[data-lg]"); if(!b || b.disabled) return;
+    logPage += Number(b.dataset.lg) || 0; renderUsers();
+  });
   /* 边打字边写进内存：后台同步刷新页面时，没提交的字也不会被冲掉 */
   let cfgSaveTimer = null;
   function liveCfg(){
