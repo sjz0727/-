@@ -1010,7 +1010,6 @@
       <div class="card-h">
         <h2 id="monChartTitle">本年每月人次与分值</h2>
         <div class="grow"></div>
-        <span class="badge" id="monChartBadge"></span>
         <span class="muted" id="monChartNote"></span>
       </div>
       <div class="chartbody" id="monChartBody"></div>
@@ -3052,20 +3051,7 @@
       cols.push({label:(i+1)+"月", v:cnt[i], now:(Y.y===thisY && (i+1)===thisM), title:tt});
       scoreCols.push({label:(i+1)+"月", v:sv, now:(Y.y===thisY && (i+1)===thisM), title:tt});
     }
-    /* 标题右侧只报月均：有记录的月份数做分母，跟图里那条「月均」虚线同一个口径 */
-    let fMon = 0, totN = 0, totS = 0;
-    for(let i=0;i<12;i++){ if(cnt[i] > 0){ fMon++; totN += cnt[i]; totS += per[i]; } }
-    const bd = $("#monChartBadge");
-    if(bd){
-      if(fMon){
-        bd.style.display = "";
-        bd.textContent = "月均 "+fmt(Math.round(totN/fMon*10)/10)+" 人次 · "+fmt(Math.round(totS/fMon*10)/10)+" 分";
-        bd.title = "这一年有记录的 "+fMon+" 个月平均（共 "+fmt(totN)+" 人次 / "+fmt(Math.round(totS*100)/100)+" 分），"+
-          ((scope==="mine" && u) ? ("只算 "+u.name) : "全科合计");
-      }else{
-        bd.textContent = ""; bd.title = ""; bd.style.display = "none";
-      }
-    }
+    /* 标题右侧只留「只算 某某」：月均在年汇总顶部小结里已经有了，图上那条虚线也标着，不再重复 */
     const nt = $("#monChartNote");
     if(nt) nt.textContent = (scope==="mine" && u) ? ("只算 "+u.name) : "全科合计";
     const h2 = $("#monChartTitle");
