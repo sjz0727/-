@@ -53,17 +53,15 @@
   .tabs button.logbtn svg{width:13px;height:13px;flex:0 0 auto;opacity:.92}
   .tabs button.logbtn:hover{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.62);color:#fff}
   .tabs button.logbtn:hover svg{opacity:1}
-  /* 三个汇总页收进一个「汇总」菜单：省两个导航位，点开选日/月/年 */
-  .tabs .tabgroup{position:relative;display:inline-flex;align-self:center}
-  .tabs button.sumnav{display:inline-flex;align-items:center;gap:6px;padding:8px 12px}
-  .tabs button.sumnav svg{width:9px;height:6px;flex:0 0 auto;opacity:.8;transition:.15s}
-  .tabs button.sumnav[aria-expanded="true"] svg{transform:rotate(180deg)}
-  .tabs .summenu{position:absolute;top:calc(100% + 8px);right:0;left:auto;z-index:70;min-width:112px;display:flex;flex-direction:column;gap:2px;
-    background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 40px -18px rgba(8,24,36,.42);padding:6px}
-  .tabs .summenu button{flex:0 0 auto;display:block;width:100%;white-space:nowrap;
-    border:0;background:transparent;color:var(--ink);text-align:center;padding:8px 14px;border-radius:8px;font-size:13.5px;font-weight:500}
-  .tabs .summenu button:hover{background:#f2f7f7}
-  .tabs .summenu button.active{background:var(--brand-l);color:var(--brand-d);font-weight:700}
+  /* 日/月/年三个汇总页：连体分段（日汇总｜月汇总｜年汇总）直接摆在导航里——
+     一眼看见当前在哪一档，点一下就切，不再点开下拉再选一次 */
+  .tabs .sumseg{display:inline-flex;align-self:center;background:rgba(255,255,255,.10);
+    border:1px solid rgba(255,255,255,.22);border-radius:10px;overflow:hidden}
+  .tabs .sumseg button{border:0;background:transparent;border-radius:0;padding:8px 10px;font-size:13px;
+    color:#dff0ee;font-weight:500;white-space:nowrap;line-height:1.2}
+  .tabs .sumseg button + button{border-left:1px solid rgba(255,255,255,.18)}
+  .tabs .sumseg button:hover{background:rgba(255,255,255,.18);color:#fff}
+  .tabs .sumseg button.active{background:#fff;color:var(--brand-d);font-weight:700}
 
   .card{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);margin-top:16px;overflow:hidden}
   .card-h{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:13px 16px;border-bottom:1px solid var(--line);background:#fbfdfd}
@@ -898,13 +896,10 @@
     <nav class="tabs" id="tabs">
       <button type="button" class="logbtn" id="myLogNav" title="只列我自己的操作记录（全科的记录在「设置 → 账号与全科操作记录」里）"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.6 2.4h5.3l3.5 3.5v7.7H3.6z"/><path d="M8.6 2.6v3.4h3.4"/><path d="M5.6 8.1h4.2M5.6 10.5h4.2"/></svg>我的记录</button>
       <button data-tab="entry" class="active">每日录入</button>
-      <span class="tabgroup" id="sumGroup">
-        <button type="button" class="sumnav" id="sumNav" aria-haspopup="true" aria-expanded="false"><span id="sumNavTxt">汇总</span><svg viewBox="0 0 10 6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 1.4 5 4.6 9 1.4"/></svg></button>
-        <span class="summenu" id="sumMenu" hidden>
-          <button type="button" data-tab="day">日汇总</button>
-          <button type="button" data-tab="month">月汇总</button>
-          <button type="button" data-tab="year">年汇总</button>
-        </span>
+      <span class="sumseg" id="sumSeg" role="group" aria-label="汇总周期">
+        <button type="button" data-tab="day">日汇总</button>
+        <button type="button" data-tab="month">月汇总</button>
+        <button type="button" data-tab="year">年汇总</button>
       </span>
       <button data-tab="setting">设置</button>
     </nav>
@@ -1257,7 +1252,7 @@
   <footer>
     门诊治疗工作量统计 · 单文件网页，手机 / 平板 / 电脑浏览器均可使用<br>
     <span id="footMode">本机模式：数据存在本机浏览器，建议每周导出备份</span>
-    <span class="vtag" id="footVer">· 第114版</span>
+    <span class="vtag" id="footVer">· 第115版</span>
   </footer>
 </div>
 
@@ -2590,36 +2585,11 @@
     renderCurrent();
     window.scrollTo({top:0,behavior:"smooth"});
   }
-  /* 导航高亮：普通页签直接亮；三个汇总页收在「汇总」菜单里——菜单按钮亮，菜单里的当前项也亮 */
+  /* 导航高亮：日/月/年三个汇总是连体分段，谁在前台谁亮 */
   function paintNav(tab){
     $$("#tabs button[data-tab]").forEach(b=> b.classList.toggle("active", b.dataset.tab===tab));
-    const sn = $("#sumNav"), txt = $("#sumNavTxt"), menu = $("#sumMenu");
-    if(sn){
-      const sub = {day:"日汇总", month:"月汇总", year:"年汇总"}[tab] || "";
-      sn.classList.toggle("active", !!sub);
-      if(txt) txt.textContent = sub || "汇总";
-    }
-    if(menu && !menu.hidden){ menu.hidden = true; sn.setAttribute("aria-expanded", "false"); }
   }
   $$("#tabs button[data-tab]").forEach(b=> b.addEventListener("click", ()=> switchTab(b.dataset.tab)));
-  /* 「汇总」下拉：点按钮展开日/月/年，点外面或 Esc 收起 */
-  (function(){
-    const g = $("#sumGroup"), b = $("#sumNav"), m = $("#sumMenu");
-    if(!g || !b || !m) return;
-    b.addEventListener("click", function(e){
-      e.preventDefault(); e.stopPropagation();
-      const open = m.hidden;
-      m.hidden = !open;
-      b.setAttribute("aria-expanded", open ? "true" : "false");
-    });
-    m.addEventListener("click", function(){ m.hidden = true; b.setAttribute("aria-expanded", "false"); });
-    document.addEventListener("click", function(e){
-      if(!m.hidden && !g.contains(e.target)){ m.hidden = true; b.setAttribute("aria-expanded", "false"); }
-    });
-    document.addEventListener("keydown", function(e){
-      if(e.key === "Escape" && !m.hidden){ m.hidden = true; b.setAttribute("aria-expanded", "false"); }
-    });
-  })();
   /* 「操作记录」独立入口：只开面板，不切页面、不参与高亮；未登录先弹登录 */
   (function(){
     const b = $("#myLogNav"); if(!b) return;
