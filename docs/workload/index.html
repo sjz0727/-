@@ -335,6 +335,18 @@
   .dk-card.zero{background:#f7faf9;border-color:#e9f0ee}
   .dk-card.zero b{color:#cbd8d5}
   .dk-card.zero u{color:#aab7bf}
+  /* 全科模式下多一行「我的占比」：我 ÷ 全科，细比例条 + 百分比 + 分数，紧贴在人次/分值双卡下面 */
+  .dk-share{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding-top:10px;border-top:1px dashed #e3edeb}
+  .dk-share .sh-t{font-weight:800;color:#0a5a54;font-size:12px;letter-spacing:.3px}
+  .dk-share .sh-i{display:inline-flex;align-items:center;gap:8px;font-size:11.5px;color:#7d949a}
+  .dk-share .sh-i em{font-style:normal;font-weight:700;color:#5f807b}
+  .dk-share .sh-bar{position:relative;width:92px;height:6px;border-radius:4px;background:#e4efe9;overflow:hidden;flex:0 0 auto}
+  .dk-share .sh-bar i{position:absolute;top:0;bottom:0;left:0;border-radius:4px;background:linear-gradient(90deg,#2bb39b,#0b4f4f)}
+  .dk-share .sh-pct{font-weight:800;font-size:13.5px;color:#044d48;font-variant-numeric:tabular-nums}
+  .dk-share .sh-n{color:#9aacb1}
+  .dk-share .sh-i.s .sh-bar{background:#e6eef6}
+  .dk-share .sh-i.s .sh-bar i{background:linear-gradient(90deg,#76aad9,#1c4f74)}
+  .dk-share .sh-i.s .sh-pct{color:#1c4f74}
   .daytab td.num2 .pc{font-size:11.5px;font-weight:400;color:#9ab0ac;margin-left:6px}
   .daytab td.dtot.num2{color:var(--brand-d)}
   .daytab td.zero{color:#c3d2cf;font-weight:400}
@@ -1252,7 +1264,7 @@
   <footer>
     门诊治疗工作量统计 · 单文件网页，手机 / 平板 / 电脑浏览器均可使用<br>
     <span id="footMode">本机模式：数据存在本机浏览器，建议每周导出备份</span>
-    <span class="vtag" id="footVer">· 第115版</span>
+    <span class="vtag" id="footVer">· 第116版</span>
   </footer>
 </div>
 
@@ -2909,6 +2921,27 @@
       '<td class="sticky2">'+(d?'<span class="dotw" title="有改动未保存"></span>':'')+personCell+'</td>'+cells+
       '<td>'+(ro?'':'<button class="rowdel" title="删除这一行">×</button>')+'</td></tr>';
   }
+  /* 全科模式下的「我的占比」：我这个统计周期的人次/分值 ÷ 全科同口径，给一条细比例条 + 百分比。
+     只在「全科］且已登录、且全科有数时出现；只看我时不出（那时占比必然是 100%，没意义） */
+  function shareRowHtml(myCnt, mySc, totCnt, totSc){
+    const u = me(); if(!u) return "";
+    if(!(totCnt > 0) && !(totSc > 0)) return "";
+    const pcOf = (a,b)=> b > 0 ? (a/b*100) : 0;
+    const pctTxt = v=> (v > 0 && v < 0.05) ? "&lt;0.1" : (Math.round(v*10)/10).toFixed(1);
+    const wOf = v=> v <= 0 ? 0 : (v < 3 ? 3 : Math.min(v, 100));
+    const pc = pcOf(myCnt, totCnt), psv = pcOf(mySc, totSc);
+    return '<div class="dk-share">'+
+      '<span class="sh-t">我的占比</span>'+
+      '<span class="sh-i"><em>人次</em>'+
+        '<span class="sh-bar"><i style="width:'+wOf(pc).toFixed(1)+'%"></i></span>'+
+        '<span class="sh-pct">'+pctTxt(pc)+'%</span>'+
+        '<span class="sh-n">我 '+fmt(myCnt)+' / 全科 '+fmt(totCnt)+'</span></span>'+
+      '<span class="sh-i s"><em>分值</em>'+
+        '<span class="sh-bar"><i style="width:'+wOf(psv).toFixed(1)+'%"></i></span>'+
+        '<span class="sh-pct">'+pctTxt(psv)+'%</span>'+
+        '<span class="sh-n">我 '+fmt(Math.round(mySc*100)/100)+' / 全科 '+fmt(totSc)+'</span></span>'+
+    '</div>';
+  }
   /* 月汇总页顶部：跟日汇总同一套「本月小结」双卡（人次 / 分值），数字是唯一主角 */
   function renderMonthStats(M){
     const box = $("#monStats"); if(!box) return;
@@ -2938,6 +2971,8 @@
           '<div class="dk-card s'+(sc?'':' zero')+'"><b>'+fmt(sc)+'</b><u>分值</u>'+
             (days ? '<i>日均 '+fmt(Math.round(sc/days*10)/10)+' 分</i>' : '')+'</div>'+
         '</div>'+
+        (!mine ? (function(){ const m = me(); const r = m ? M.rows.filter(x=>x.person===m.name)[0] : null;
+          return shareRowHtml(r ? r.cnt : 0, r ? r.sc : 0, cnt, sc); })() : '')+
       '</div>';
   }
   /* 表下「当天合计」：只算已保存的记录，还没点「保存」的输入不计入 */
@@ -4002,6 +4037,9 @@
     if(multi) metaArr.push('已选 <b>'+dayTot+'</b> 天　'+dayLabel(days[0])+' – '+dayLabel(days[days.length-1]));
     else metaArr.push(dayLabel(days[0])+' '+wdOf(days[0]));
     metaArr.push(scope === "mine" ? ('只看我'+(u? '　'+esc(u.name) : '')) : '全科');
+    /* 全科模式下顺手算「我」在这几天里占了多少，用来出「我的占比」那一行 */
+    let myCnt = 0, mySc = 0;
+    if(scope !== "mine" && u){ rs.forEach(r=>{ if(r.person === u.name){ myCnt += recCount(r); mySc += recScore(r); } }); }
     box.innerHTML =
       '<div class="daykpi">'+
         '<div class="dk-top"><span class="dk-t">'+title+'</span>'+
@@ -4012,6 +4050,7 @@
           '<div class="dk-card s'+(sc?'':' zero')+'"><b>'+fmt(Math.round(sc*100)/100)+'</b><u>分值</u>'+
             (multi ? '<i>日均 '+fmt(Math.round(sc/dayTot*10)/10)+' 分</i>' : '')+'</div>'+
         '</div>'+
+        (scope !== "mine" ? shareRowHtml(myCnt, mySc, cnt, Math.round(sc*100)/100) : '')+
       '</div>';
   }
   $$("#dayScope button").forEach(b=> b.addEventListener("click", function(){
@@ -4128,6 +4167,9 @@
           '<div class="dk-card s'+(Y.totSc?'':' zero')+'"><b>'+fmt(Y.totSc)+'</b><u>分值</u>'+
             (am ? '<i title="按有记录的 '+am+' 个月平均（全年共 '+fmt(Y.totSc)+' 分）">月均 '+fmt(Math.round(Y.totSc/am*10)/10)+' 分</i>' : '')+'</div>'+
         '</div>'+
+        (uiScope("yrScope") !== "mine" ? (function(){
+          const m = me(); const r = m ? Y.rows.filter(x=>x.person===m.name)[0] : null;
+          return shareRowHtml(r ? r.cnt : 0, r ? r.sc : 0, Y.totCnt, Y.totSc); })() : '')+
       '</div>';
 
     /* 年表只有一种读法：每个人一行 + 每个项目一列，格内是这个人这一年这个项目的人次，
