@@ -1204,7 +1204,7 @@
           <tbody id="setLog"></tbody>
         </table>
       </div>
-      <div class="sfoot">成员能在顶栏「改密码」自助改；忘记密码时在这里点「重置密码」给他设一个新的。</div>
+      <div class="sfoot">成员能在顶栏「改密码」自助改；忘记密码时，管理员或开发者在这里点「重置密码」给他设一个新的（管理员只能重置普通成员，改角色和停用账号仍归开发者）。</div>
     </div>
     </section>
 
@@ -1251,7 +1251,7 @@
   <footer>
     门诊治疗工作量统计 · 单文件网页，手机 / 平板 / 电脑浏览器均可使用<br>
     <span id="footMode">本机模式：数据存在本机浏览器，建议每周导出备份</span>
-    <span class="vtag" id="footVer">· 第110版</span>
+    <span class="vtag" id="footVer">· 第112版</span>
   </footer>
 </div>
 
@@ -2507,10 +2507,11 @@
   /* ---------- 视图切换 ---------- */
   const views = {entry:"#view-entry", day:"#view-day", month:"#view-month", year:"#view-year", setting:"#view-setting"};
   function applyRoleUI(){
-    const dev = isDev();                       /* 设置页只给开发者看，管理员也看不到 */
+    const admin = isAdmin();                   /* 设置页：开发者看全部，管理员只看到「账号与操作日志」那一块 */
+    const dev = isDev();
     const btn = $$("#tabs button[data-tab]").find(b=>b.dataset.tab === "setting");
-    if(btn) btn.hidden = !dev;
-    if(!dev && state.ui.tab === "setting"){
+    if(btn) btn.hidden = !admin;
+    if(!admin && state.ui.tab === "setting"){
       state.ui.tab = "entry";
       Object.keys(views).forEach(k=>{ $(views[k]).hidden = (k!=="entry"); });
       $$("#tabs button[data-tab]").forEach(b=> b.classList.toggle("active", b.dataset.tab==="entry"));
@@ -2539,7 +2540,7 @@
       if(me()){ state.ui.dayScope = "mine"; state.ui.monScope = "mine"; state.ui.yrScope = "mine"; }
     }
     let tab = state.ui.tab||"entry";
-    if(tab==="setting" && !isDev()) tab = state.ui.tab = "entry";
+    if(tab==="setting" && !isAdmin()) tab = state.ui.tab = "entry";
     if(!views[tab]) tab = state.ui.tab = "entry";
     Object.keys(views).forEach(k=>{ $(views[k]).hidden = (k!==tab); });
     paintNav(tab);
@@ -2554,9 +2555,9 @@
   }
   function switchTab(tab){
     if(!me()){ openAuth("login"); return; }
-    if(tab === "setting" && !isDev()){
+    if(tab === "setting" && !isAdmin()){
       if(!me()) openAuth("login");
-      else notice("设置页只有开发者能进。需要改项目、人员或连接请找开发者。");
+      else notice("设置页只有管理员和开发者能进：管理员可以重置普通成员的密码、看全科操作记录；项目与人员仍由开发者维护。");
       if(state.ui.tab === "setting") return;
       tab = "entry";
     }
@@ -4329,6 +4330,23 @@
     return {times, rows};
   }
   let cfgSnap = {people:[], groups:[]};
+  /* 设置页按角色分层：开发者=三段全开；管理员=只留「账号与操作日志」一张卡，分段条和保存按钮都不出现 */
+  function applySetRoleUI(){
+    const dev = isDev();
+    const sb = $("#setSaveBtn"); if(sb) sb.hidden = !dev;
+    const st = $("#setState"); if(st) st.hidden = !dev;
+    const seg = $("#setSeg"); if(seg) seg.hidden = !dev;
+    const hint = document.querySelector("#view-setting .setbar .muted");
+    if(hint) hint.textContent = dev
+      ? "改完点右边「保存设置」才算确认（改的过程中我先把字留住，不会丢）。"
+      : "你是管理员：这里只有「账号与操作日志」——可以重置普通成员的密码、查看全科操作记录；项目与人员名单由开发者维护。";
+    if(!dev){
+      const b = $("#setpane-base"), d = $("#setpane-data"), a = $("#setpane-acct");
+      if(b) b.hidden = true; if(d) d.hidden = true; if(a) a.hidden = false;
+      setSegKind = "acct";
+    }
+    const lc = $("#logClear"); if(lc) lc.hidden = !dev;      /* 日志只有开发者能清 */
+  }
   function renderSetting(){
     /* 记住正在打字的那一格，重绘后把焦点和光标放回去（后台同步会重绘整页） */
     const ae = document.activeElement;
@@ -4338,6 +4356,7 @@
                s: ae.selectionStart, e: ae.selectionEnd };
     }
     cfgSnap = { people: state.people.slice(), groups: state.groups.slice() };
+    applySetRoleUI();
     const pj = state.projects;
     const groupOpts = function(cur){
       const gs = (state.groups||[]).slice();
@@ -4584,8 +4603,10 @@
   const LOG_PAGE = 10;
   function logDayOf(l){ return isoOf(new Date(Number(l && l.ts) || 0)); }
   function renderUsers(){
-    const u = me(), dev = isDev();
-    const list = (state.users||[]).slice().sort((a,b)=>(a.created||0)-(b.created||0));
+    const u = me(), dev = isDev(), admin = isAdmin();
+    let list = (state.users||[]).slice().sort((a,b)=>(a.created||0)-(b.created||0));
+    /* 管理员只看得到普通成员；开发者看全部 */
+    if(!dev) list = list.filter(x=> x.role === "user");
     const tb = $("#setUsers"); if(!tb) return;
     tb.innerHTML = list.length ? list.map((x,i)=>
       '<tr'+(x.off?' class="offrow"':'')+'><td class="idx">'+(i+1)+'</td>'+
@@ -4593,11 +4614,11 @@
       '<td>'+roleName(x.role)+'</td>'+
       '<td class="num">'+tsFull(x.created)+'</td>'+
       '<td class="ops">'+
-        (dev && !x.off ? '<button class="btn mini" data-uact="pin" data-uid="'+esc(x.id)+'">重置密码</button>' : '')+
+        (admin && !x.off && (u && x.name!==u.name) ? '<button class="btn mini" data-uact="pin" data-uid="'+esc(x.id)+'">重置密码</button>' : '')+
         (dev && u && x.name!==u.name && x.role!=="dev" ? '<button class="btn mini" data-uact="'+(x.role==="admin"?"user":"admin")+'" data-uid="'+esc(x.id)+'">'+(x.role==="admin"?"降为普通":"设为管理员")+'</button>' : '')+
         (dev && u && x.name!==u.name && x.role!=="dev" ? '<button class="btn mini danger" data-uact="'+(x.off?"on":"off")+'" data-uid="'+esc(x.id)+'">'+(x.off?"启用":"停用")+'</button>' : '')+
       '</td></tr>'
-    ).join("") : '<tr><td class="empty" colspan="5">还没有人注册。点右上角「登录 / 注册」先建自己的账号（第一个是开发者）。</td></tr>';
+    ).join("") : '<tr><td class="empty" colspan="5">'+(dev ? '还没有人注册。点右上角「登录 / 注册」先建自己的账号（第一个是开发者）。' : '还没有普通成员注册。管理员与开发者的密码不能在这里重置。')+'</td></tr>';
 
     /* 操作日志：可按日期查；默认先列最近 50 条，「显示更多」一批批往下放，全部记录始终保留 */
     const allLog = (state.log||[]).slice().sort((a,b)=>(b.ts||0)-(a.ts||0));
@@ -4646,9 +4667,16 @@
   function findUser(id){ return (state.users||[]).find(x=>x.id===id); }
   $("#setUsers").addEventListener("click", async function(e){
     const b = e.target.closest("button[data-uact]"); if(!b) return;
-    if(!isDev()){ await notice("只有开发者能管理账号。", "提示"); return; }
+    if(!isAdmin()){ await notice("只有管理员和开发者能管理账号。", "提示"); return; }
     const x = findUser(b.dataset.uid); if(!x) return;
-    const act = b.dataset.uact;
+    const act = b.dataset.uact, dev = isDev();
+    const meName = (me() && me().name) || "";
+    if(!dev && (act !== "pin" || x.role !== "user" || (meName && x.name === meName))){
+      await notice(meName && x.name === meName
+        ? "自己的密码请用顶栏「改密码」（要输旧密码）。"
+        : "管理员只能重置普通成员的密码；改角色、停用账号仍由开发者操作。", "提示");
+      return;
+    }
     if(act === "pin"){
       const pin = await askInput({title:"重置密码",
         text:"给「"+x.name+"」设置新的密码（4–20 位，字母/数字/符号都行）。",
@@ -5201,6 +5229,7 @@
   });
   /* 清除操作记录：只清这份流水，不动任何数据 */
   $("#logClear").addEventListener("click", async function(){
+    if(!isDev()){ await notice("操作记录只有开发者能清。", "提示"); return; }
     const n = (state.log||[]).length;
     if(!n){ notice("现在没有操作记录可清。", "提示"); return; }
     const ok = await askConfirm({
