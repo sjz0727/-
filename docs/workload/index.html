@@ -3860,6 +3860,8 @@
     const ps = colsFor(recs);
     /* “只看我”时整张表都不出现姓名列，省得每行重复一个名字 */
     const withPerson = (scope !== "mine");
+    /* “只看我”＋只看了一天：行末的总人次/总分值与上方小结的两块数字完全重复，这两列直接不出 */
+    const hideSum = (scope === "mine" && set.length === 1);
 
     if(!people.length || !ps.length){
       $("#dayHead").innerHTML = '<th class="sticky1" style="width:130px">日期</th>';
@@ -3876,7 +3878,7 @@
     if(withPerson) head += '<th class="sticky2" style="width:88px">人员</th>';
     ps.forEach(p=> head += '<th class="projth" title="'+esc(p.name)+"（"+scoreOf(p)+' 分/人次）"><span class="ptn">'+esc(p.name)+'</span><span class="sc">'+scoreOf(p)+'分</span></th>');
     /* 行末两列：这一行（某天 · 某人）的人次合计、分值合计 */
-    head += '<th class="sumth" style="width:76px"><span class="ptn">总人次</span></th><th class="sumth" style="width:76px"><span class="ptn">总分值</span></th>';
+    if(!hideSum) head += '<th class="sumth" style="width:76px"><span class="ptn">总人次</span></th><th class="sumth" style="width:76px"><span class="ptn">总分值</span></th>';
     $("#dayHead").innerHTML = head;
 
     /* 把所选日期的记录压成“哪天 · 谁 · 哪个项目 = 几次数” */
@@ -3909,7 +3911,7 @@
         const c = perCell[ds+"|"+pn] || {n:0, sc:0};
         if(!(c.n || c.sc)){
           parts.push('<tr><td class="sticky1 dcell">'+dlab+'</td>'+
-            '<td class="nodata" colspan="'+(ps.length+2)+'">这天没有记录</td></tr>');
+            '<td class="nodata" colspan="'+(ps.length + (hideSum ? 1 : 3))+'">这天没有记录</td></tr>');
           return;
         }
         const cells = ps.map((p,pi)=>{
@@ -3918,7 +3920,7 @@
           return '<td class="num proj">'+(v ? fmt(v) : "")+'</td>';
         }).join("");
         parts.push('<tr><td class="sticky1 dcell">'+dlab+'</td>'+cells+
-          '<td class="num sumtd">'+fmt(c.n)+'</td><td class="num sumtd">'+fmt(r2(c.sc))+'</td></tr>');
+          (hideSum ? '' : '<td class="num sumtd">'+fmt(c.n)+'</td><td class="num sumtd">'+fmt(r2(c.sc))+'</td>')+'</tr>');
         grandCnt += c.n; grandSc += c.sc;
         return;
       }
