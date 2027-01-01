@@ -1482,6 +1482,18 @@
     state.records.forEach(r=>{ if(r.person && set.indexOf(r.person)<0) set.push(r.person); });
     return set;
   }
+  /* 全科表的行序：登录的人排第一，其余按姓氏（拼音）排，这期间没有数据的人排到最后。
+     cntOf(姓名) 返回这个人在当前统计口径下的人次，>0 才算“有数据”。 */
+  function orderPeople(list, cntOf){
+    const meName = (me() && me().name) || "";
+    return list.slice().sort(function(a,b){
+      const za = (cntOf(a) > 0) ? 0 : 1, zb = (cntOf(b) > 0) ? 0 : 1;
+      if(za !== zb) return za - zb;                 /* 空白数据的排最后 */
+      if(a === meName) return -1;                   /* 同为有数据（或同为空白）时，自己排第一 */
+      if(b === meName) return 1;
+      return String(a).localeCompare(String(b), "zh-Hans-CN", {sensitivity:"base"});
+    });
+  }
   function scoreOf(p){ const s=Number(p.score); return isNaN(s)?0:s; }
   function recCount(r){ let n=0; const c=r.counts||{}; scoringProjects().forEach(p=>{n+=Number(c[p.id])||0;}); return n; }
   function recScore(r){ let n=0; const c=r.counts||{}; scoringProjects().forEach(p=>{n+=(Number(c[p.id])||0)*scoreOf(p);}); return Math.round(n*100)/100; }
@@ -3627,9 +3639,15 @@
     if(y === now.getFullYear() && m > now.getMonth()+1) m = now.getMonth()+1;   /* 也不翻到下个月 */
     const scope = uiScope("monScope");
     const meNow = me();
-    const people = scope === "mine" ? (meNow ? [meNow.name] : []) : personList();
+    let people = scope === "mine" ? (meNow ? [meNow.name] : []) : personList();
     const recs = state.records.filter(r=> inMonth(r.date,y,m) && (scope !== "mine" || people.indexOf(r.person) >= 0));
     const ps = colsFor(recs);
+    /* 全科：自己第一、其余按姓氏、这月没数据的排最后 */
+    if(scope !== "mine"){
+      const cntByPerson = {};
+      recs.forEach(r=>{ cntByPerson[r.person] = (cntByPerson[r.person]||0) + recCount(r); });
+      people = orderPeople(people, n=> cntByPerson[n] || 0);
+    }
     const rows = people.map((person,idx)=>{
       const mine = recs.filter(r=>r.person===person);
       const perProj = ps.map(p=> mine.reduce((s,r)=> s+(Number((r.counts||{})[p.id])||0),0));
@@ -3830,7 +3848,7 @@
     const todayStr = isoOf(now);
     const scope = dayScope();
     const meNow = me();
-    const people = scope === "mine" ? [meNow.name] : personList();
+    let people = scope === "mine" ? [meNow.name] : personList();
 
     /* 已选日期：可任意增减、不要求连续，也可以跨月；从没设置过就默认今天 */
     let set = Array.isArray(state.ui.daySet) ? state.ui.daySet.filter(s=>/^\d{4}-\d{2}-\d{2}$/.test(String(s)) && String(s) <= todayStr) : [todayStr];
@@ -3895,6 +3913,16 @@
       perCell[k].n += recCount(r);
       perCell[k].sc += recScore(r);
     });
+
+    /* 全科：自己第一、其余按姓氏、所选这几天里没数据的排最后 */
+    if(scope !== "mine"){
+      const cntByPerson = {};
+      Object.keys(perCell).forEach(k=>{
+        const nm = k.slice(k.indexOf("|")+1);
+        cntByPerson[nm] = (cntByPerson[nm]||0) + perCell[k].n;
+      });
+      people = orderPeople(people, n=> cntByPerson[n] || 0);
+    }
 
     const projTot = ps.map(()=>0);
     let grandCnt = 0, grandSc = 0;
@@ -4046,9 +4074,15 @@
     if(y > now.getFullYear()) y = now.getFullYear();      /* 不留在“明年”那种空白年份 */
     const scope = uiScope("yrScope");
     const meNow = me();
-    const people = scope === "mine" ? (meNow ? [meNow.name] : []) : personList();
+    let people = scope === "mine" ? (meNow ? [meNow.name] : []) : personList();
     const recs = state.records.filter(r=> inYear(r.date,y) && (scope !== "mine" || people.indexOf(r.person) >= 0));
     const ps = colsFor(recs);
+    /* 全科：自己第一、其余按姓氏、这年没数据的排最后 */
+    if(scope !== "mine"){
+      const cntByPerson = {};
+      recs.forEach(r=>{ cntByPerson[r.person] = (cntByPerson[r.person]||0) + recCount(r); });
+      people = orderPeople(people, n=> cntByPerson[n] || 0);
+    }
     const mScore = people.map(()=> new Array(12).fill(0));
     const mCnt = people.map(()=> new Array(12).fill(0));
     const perProj = people.map(()=> ps.map(()=>0));
