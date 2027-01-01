@@ -2721,6 +2721,10 @@
       const v = String(x.name||"").trim();
       if(v && out.indexOf(v) < 0) out.push(v);
     });
+    /* 录入页的行序：只把自己提到第一位，其余仍按设置里人员名单的顺序 */
+    const myName = (me() && me().name) || "";
+    const i = myName ? out.indexOf(myName) : -1;
+    if(i > 0){ out.splice(i,1); out.unshift(myName); }
     return out;
   }
   function fillAllRows(day){
