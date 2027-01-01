@@ -1162,11 +1162,11 @@
             <button class="btn mini" id="addPerson">＋ 新增人员</button></div>
           <div class="tablewrap">
             <table class="setting-table">
-              <thead><tr><th style="width:44px">序号</th><th>姓名</th><th style="width:110px">操作</th></tr></thead>
+              <thead><tr><th style="width:44px">序号</th><th>姓名</th><th style="width:168px">操作</th></tr></thead>
               <tbody id="setPeople"></tbody>
             </table>
           </div>
-          <div class="sfoot">只有名单里的姓名能注册账号；从名单删掉会同时停用他的登录（加回来即自动启用）。</div>
+          <div class="sfoot">只有名单里的姓名能注册账号；从名单删掉会同时停用他的登录（加回来即自动启用）。名单的先后顺序＝每日录入页「＋ 全科」的行序（你自己始终排第一）。</div>
         </div>
         <div class="card">
           <div class="card-h"><h2>分类</h2><div class="grow"></div>
@@ -4362,6 +4362,8 @@
       '<tr><td class="idx">'+(i+1)+'</td>'+
       '<td><input class="name" data-i="'+i+'" data-k="person" value="'+esc(n)+'" placeholder="未启用"></td>'+
       '<td class="ops">'+
+        '<button class="btn mini mv" data-act="up" data-i="'+i+'"'+(i===0?' disabled':'')+' title="上移一位（名单顺序＝录入页行序）">↑</button>'+
+        '<button class="btn mini mv" data-act="down" data-i="'+i+'"'+(i===state.people.length-1?' disabled':'')+' title="下移一位">↓</button>'+
         (function(){
           /* 名字已注册过才给「停用 / 启用」；和下面账号表的那颗按钮是同一件事 */
           const nm = String(n||"").trim(), ac = nm ? userByName(nm) : null;
@@ -4829,8 +4831,17 @@
       touchDoc(); renderSetting(); renderAcct(); return;
     }
     const b = e.target.closest("button[data-act]"); if(!b) return;
-    if(b.dataset.act !== "delPerson") return;
-    const i = Number(b.dataset.i);
+    const act = b.dataset.act, i = Number(b.dataset.i);
+    if(act === "up" || act === "down"){
+      const j = (act === "up") ? i-1 : i+1;
+      if(j < 0 || j >= state.people.length) return;
+      const t = state.people[i];
+      state.people[i] = state.people[j];
+      state.people[j] = t;
+      savePeople(); renderSetting(); renderCurrent();
+      return;
+    }
+    if(act !== "delPerson") return;
     const name = (state.people[i]||"").trim();
     const used = name ? state.records.filter(r=>r.person===name).length : 0;
     const uu = userByName(name);
