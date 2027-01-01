@@ -687,6 +687,8 @@
   footer{text-align:center;color:var(--muted);font-size:12px;margin-top:auto;padding-top:22px;line-height:1.7}
   /* 每日录入只有一张表，太高的大窗口里把页脚收到卡片下面，别让页面中间挂一大块空 */
   #view-entry:not([hidden]) ~ footer{margin-top:18px;padding-top:0}
+  /* 页脚版本号：刷新后看不到新功能时，先看这里是不是最新版 */
+  footer .vtag{display:inline-block;margin-left:6px;color:#aab7c1;font-size:11.5px}
 
   .netbar{margin-top:12px;border-radius:12px;padding:11px 14px;font-size:13px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;line-height:1.55}
   .netbar.warn{background:#fff8e6;border:1px solid #f0d79a;color:#7a5200}
@@ -1249,6 +1251,7 @@
   <footer>
     门诊治疗工作量统计 · 单文件网页，手机 / 平板 / 电脑浏览器均可使用<br>
     <span id="footMode">本机模式：数据存在本机浏览器，建议每周导出备份</span>
+    <span class="vtag" id="footVer">· 第110版</span>
   </footer>
 </div>
 
