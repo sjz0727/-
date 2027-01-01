@@ -336,7 +336,7 @@
   .dk-card.zero b{color:#cbd8d5}
   .dk-card.zero u{color:#aab7bf}
   /* 全科模式下的「我的占比」小卡：独立一块卡片，左右两个圆环（人次 / 分值），不用 KPI 那套大数字 */
-  .sharewrap{padding:12px 16px 14px;background:#fbfdfd;border-bottom:1px solid var(--line)}
+  .sharewrap{padding:12px 16px 14px;background:#fbfdfd;border-top:1px solid var(--line)}
   .sharecard{margin-top:12px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px 14px 13px}
   .sharewrap .sharecard{margin-top:0}
   .sharecard .sc-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:6px}
@@ -1014,6 +1014,8 @@
         <select id="detailPerson"></select>
         <button class="btn mini" id="detailCsv">导出明细 Excel</button>
       </div>
+      <!-- 全科模式下的「我的占比」：独立一张小卡，放在明细表下面 -->
+      <div class="sharewrap" id="monShare" hidden></div>
     </div>
 
     <!-- 本月每日：从日汇总挪到月汇总（跟着选中的年月走） -->
@@ -1061,8 +1063,6 @@
           <div class="stats inline" id="dayStats"></div>
         </div>
       </div>
-      <!-- 全科模式下的「我的占比」：独立一张小卡，压在日历+小结下面、明细表上面 -->
-      <div class="sharewrap" id="dayShare" hidden></div>
       <div class="tablewrap">
         <table id="dayTable">
           <thead><tr id="dayHead"></tr></thead>
@@ -1070,6 +1070,8 @@
           <tfoot><tr id="dayFoot"></tr></tfoot>
         </table>
       </div>
+      <!-- 全科模式下的「我的占比」：独立一张小卡，放在明细表下面 -->
+      <div class="sharewrap" id="dayShare" hidden></div>
     </div>
 
     <!-- 最近 7 天：从每日录入挪到日汇总（跟着正在看的这一天走） -->
@@ -1110,6 +1112,8 @@
           <tfoot><tr id="yrFoot"></tr></tfoot>
         </table>
       </div>
+      <!-- 全科模式下的「我的占比」：独立一张小卡，放在明细表下面 -->
+      <div class="sharewrap" id="yrShare" hidden></div>
     </div>
 
     <div class="card">
@@ -1279,7 +1283,7 @@
   <footer>
     门诊治疗工作量统计 · 单文件网页，手机 / 平板 / 电脑浏览器均可使用<br>
     <span id="footMode">本机模式：数据存在本机浏览器，建议每周导出备份</span>
-    <span class="vtag" id="footVer">· 第117版</span>
+    <span class="vtag" id="footVer">· 第118版</span>
   </footer>
 </div>
 
@@ -2971,6 +2975,8 @@
   /* 月汇总页顶部：跟日汇总同一套「本月小结」双卡（人次 / 分值），数字是唯一主角 */
   function renderMonthStats(M){
     const box = $("#monStats"); if(!box) return;
+    const shBox = $("#monShare");
+    const putShare = html=>{ if(!shBox) return; if(html){ shBox.innerHTML = html; shBox.hidden = false; } else { shBox.innerHTML = ""; shBox.hidden = true; } };
     const mine = uiScope("monScope") === "mine";
     let sc = 0, cnt = 0;
     M.rows.forEach(r=>{ sc += r.sc; cnt += r.cnt; });
@@ -2985,6 +2991,7 @@
       box.innerHTML = '<div class="daykpi">'+
         '<div class="dk-top"><span class="dk-t">本月小结</span><span class="dk-m">'+meta.join('　·　')+'</span></div>'+
         '<div class="daytab-empty" style="min-height:110px">'+M.y+'年'+M.m+'月 还没有记录</div></div>';
+      putShare("");
       return;
     }
     box.innerHTML =
@@ -2997,10 +3004,9 @@
           '<div class="dk-card s'+(sc?'':' zero')+'"><b>'+fmt(sc)+'</b><u>分值</u>'+
             (days ? '<i>日均 '+fmt(Math.round(sc/days*10)/10)+' 分</i>' : '')+'</div>'+
         '</div>'+
-      '</div>'+
-      (!mine ? (function(){ const m = me(); const r = m ? M.rows.filter(x=>x.person===m.name)[0] : null;
-        const mt = M.y+'年'+M.m+'月 · 全科';
-        return shareCardHtml(mt, r ? r.cnt : 0, r ? r.sc : 0, cnt, sc); })() : '');
+      '</div>';
+    putShare((!mine ? (function(){ const m = me(); const r = m ? M.rows.filter(x=>x.person===m.name)[0] : null;
+      return shareCardHtml(M.y+'年'+M.m+'月 · 全科', r ? r.cnt : 0, r ? r.sc : 0, cnt, sc); })() : ""));
   }
   /* 表下「当天合计」：只算已保存的记录，还没点「保存」的输入不计入 */
   function entrySavedStats(){
@@ -4200,11 +4206,14 @@
           '<div class="dk-card s'+(Y.totSc?'':' zero')+'"><b>'+fmt(Y.totSc)+'</b><u>分值</u>'+
             (am ? '<i title="按有记录的 '+am+' 个月平均（全年共 '+fmt(Y.totSc)+' 分）">月均 '+fmt(Math.round(Y.totSc/am*10)/10)+' 分</i>' : '')+'</div>'+
         '</div>'+
-      '</div>'+
-      (uiScope("yrScope") !== "mine" ? (function(){
+      '</div>';
+    const shY = $("#yrShare");
+    if(shY){
+      const html = (uiScope("yrScope") !== "mine" ? (function(){
         const m = me(); const r = m ? Y.rows.filter(x=>x.person===m.name)[0] : null;
-        return shareCardHtml(Y.y+'年 · 全科',
-          r ? r.cnt : 0, r ? r.sc : 0, Y.totCnt, Y.totSc); })() : '');
+        return shareCardHtml(Y.y+'年 · 全科', r ? r.cnt : 0, r ? r.sc : 0, Y.totCnt, Y.totSc); })() : "");
+      shY.innerHTML = html; shY.hidden = !html;
+    }
 
     /* 年表只有一种读法：每个人一行 + 每个项目一列，格内是这个人这一年这个项目的人次，
        表样跟月汇总保持一致，只是把「一个月」换成「一整年」；不再按月份铺表 */
