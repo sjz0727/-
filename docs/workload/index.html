@@ -1181,6 +1181,13 @@
 
     <!-- ③ 账号与日志 -->
     <section class="setpane" id="setpane-acct" hidden>
+    <div class="card" id="cardMyPass">
+      <div class="card-h"><h2>我的密码</h2><div class="grow"></div>
+        <span class="muted" id="myPassWho">未登录</span></div>
+      <div class="rowbtns">
+        <button class="btn primary" id="btnMyPass">修改我的密码</button>
+      </div>
+    </div>
     <div class="card" id="cardUsers">
       <div class="card-h"><h2>账号与操作日志</h2><div class="grow"></div>
         <span class="muted" id="userState">未登录</span>
@@ -1204,7 +1211,6 @@
           <tbody id="setLog"></tbody>
         </table>
       </div>
-      <div class="sfoot">成员能在顶栏「改密码」自助改；忘记密码时，管理员或开发者在这里点「重置密码」给他设一个新的（管理员只能重置普通成员，改角色和停用账号仍归开发者）。</div>
     </div>
     </section>
 
@@ -1251,7 +1257,7 @@
   <footer>
     门诊治疗工作量统计 · 单文件网页，手机 / 平板 / 电脑浏览器均可使用<br>
     <span id="footMode">本机模式：数据存在本机浏览器，建议每周导出备份</span>
-    <span class="vtag" id="footVer">· 第112版</span>
+    <span class="vtag" id="footVer">· 第113版</span>
   </footer>
 </div>
 
@@ -1821,9 +1827,7 @@
     if(box){
       if(u){
         box.innerHTML = '<span class="who" title="当前登录的账号">👤 <b>'+esc(u.name)+'</b>'+(u.role==="dev"?' · 开发者':(u.role==="admin"?' · 管理员':''))+'</span>'+
-          '<button class="btn tiny" id="acctPwd" title="修改我自己的密码">改密码</button>'+
           '<button class="btn tiny" id="acctOut">退出</button>';
-        const bp = $("#acctPwd"); if(bp) bp.onclick = openPwd;
         const b = $("#acctOut"); if(b) b.onclick = doLogout;
       }else{
         box.innerHTML = '<span class="who">未登录</span><button class="btn tiny" id="acctIn">登录 / 注册</button>';
@@ -2507,11 +2511,12 @@
   /* ---------- 视图切换 ---------- */
   const views = {entry:"#view-entry", day:"#view-day", month:"#view-month", year:"#view-year", setting:"#view-setting"};
   function applyRoleUI(){
-    const admin = isAdmin();                   /* 设置页：开发者看全部，管理员只看到「账号与操作日志」那一块 */
-    const dev = isDev();
+    /* 设置页现在人人都能进：普通成员进去只有一张「我的密码」卡；
+       管理员多一张「账号与操作日志」；开发者仍是三段全开 */
+    const logged = !!me();
     const btn = $$("#tabs button[data-tab]").find(b=>b.dataset.tab === "setting");
-    if(btn) btn.hidden = !admin;
-    if(!admin && state.ui.tab === "setting"){
+    if(btn) btn.hidden = !logged;
+    if(!logged && state.ui.tab === "setting"){
       state.ui.tab = "entry";
       Object.keys(views).forEach(k=>{ $(views[k]).hidden = (k!=="entry"); });
       $$("#tabs button[data-tab]").forEach(b=> b.classList.toggle("active", b.dataset.tab==="entry"));
@@ -2540,7 +2545,7 @@
       if(me()){ state.ui.dayScope = "mine"; state.ui.monScope = "mine"; state.ui.yrScope = "mine"; }
     }
     let tab = state.ui.tab||"entry";
-    if(tab==="setting" && !isAdmin()) tab = state.ui.tab = "entry";
+    if(tab==="setting" && !me()) tab = state.ui.tab = "entry";
     if(!views[tab]) tab = state.ui.tab = "entry";
     Object.keys(views).forEach(k=>{ $(views[k]).hidden = (k!==tab); });
     paintNav(tab);
@@ -2555,12 +2560,6 @@
   }
   function switchTab(tab){
     if(!me()){ openAuth("login"); return; }
-    if(tab === "setting" && !isAdmin()){
-      if(!me()) openAuth("login");
-      else notice("设置页只有管理员和开发者能进：管理员可以重置普通成员的密码、看全科操作记录；项目与人员仍由开发者维护。");
-      if(state.ui.tab === "setting") return;
-      tab = "entry";
-    }
     /* 每次点开日汇总，若没有选过日期或刚清空过，默认就给今天 */
     if(tab === "day" && !(state.ui.daySet||[]).length){
       state.ui.daySet = [isoOf(new Date())];
@@ -4330,21 +4329,26 @@
     return {times, rows};
   }
   let cfgSnap = {people:[], groups:[]};
-  /* 设置页按角色分层：开发者=三段全开；管理员=只留「账号与操作日志」一张卡，分段条和保存按钮都不出现 */
+  /* 设置页按角色分层：开发者=三段全开；管理员=「我的密码」+「账号与操作日志」；普通成员=只有「我的密码」 */
   function applySetRoleUI(){
-    const dev = isDev();
+    const dev = isDev(), admin = isAdmin();
     const sb = $("#setSaveBtn"); if(sb) sb.hidden = !dev;
     const st = $("#setState"); if(st) st.hidden = !dev;
     const seg = $("#setSeg"); if(seg) seg.hidden = !dev;
+    const bar = document.querySelector("#view-setting .setbar"); if(bar) bar.hidden = !dev;   /* 非开发者没有「保存设置」，整条工具栏一起收掉，别留空条 */
     const hint = document.querySelector("#view-setting .setbar .muted");
-    if(hint) hint.textContent = dev
-      ? "改完点右边「保存设置」才算确认（改的过程中我先把字留住，不会丢）。"
-      : "你是管理员：这里只有「账号与操作日志」——可以重置普通成员的密码、查看全科操作记录；项目与人员名单由开发者维护。";
+    if(hint) hint.hidden = !dev;
+    const mp = $("#cardMyPass"), cu = $("#cardUsers");
+    if(mp) mp.hidden = false;
+    const who = $("#myPassWho");
+    const u = me();
+    if(who) who.textContent = u ? (u.name + (u.role==="dev" ? "（开发者）" : u.role==="admin" ? "（管理员）" : "")) : "未登录";
     if(!dev){
       const b = $("#setpane-base"), d = $("#setpane-data"), a = $("#setpane-acct");
       if(b) b.hidden = true; if(d) d.hidden = true; if(a) a.hidden = false;
       setSegKind = "acct";
-    }
+      if(cu) cu.hidden = !admin;           /* 普通成员看不到账号表与全科日志 */
+    }else if(cu){ cu.hidden = false; }
     const lc = $("#logClear"); if(lc) lc.hidden = !dev;      /* 日志只有开发者能清 */
   }
   function renderSetting(){
@@ -4618,7 +4622,7 @@
         (dev && u && x.name!==u.name && x.role!=="dev" ? '<button class="btn mini" data-uact="'+(x.role==="admin"?"user":"admin")+'" data-uid="'+esc(x.id)+'">'+(x.role==="admin"?"降为普通":"设为管理员")+'</button>' : '')+
         (dev && u && x.name!==u.name && x.role!=="dev" ? '<button class="btn mini danger" data-uact="'+(x.off?"on":"off")+'" data-uid="'+esc(x.id)+'">'+(x.off?"启用":"停用")+'</button>' : '')+
       '</td></tr>'
-    ).join("") : '<tr><td class="empty" colspan="5">'+(dev ? '还没有人注册。点右上角「登录 / 注册」先建自己的账号（第一个是开发者）。' : '还没有普通成员注册。管理员与开发者的密码不能在这里重置。')+'</td></tr>';
+    ).join("") : '<tr><td class="empty" colspan="5">'+(dev ? '还没有人注册。点右上角「登录 / 注册」先建自己的账号（第一个是开发者）。' : '还没有普通成员注册。')+'</td></tr>';
 
     /* 操作日志：可按日期查；默认先列最近 50 条，「显示更多」一批批往下放，全部记录始终保留 */
     const allLog = (state.log||[]).slice().sort((a,b)=>(b.ts||0)-(a.ts||0));
@@ -4673,7 +4677,7 @@
     const meName = (me() && me().name) || "";
     if(!dev && (act !== "pin" || x.role !== "user" || (meName && x.name === meName))){
       await notice(meName && x.name === meName
-        ? "自己的密码请用顶栏「改密码」（要输旧密码）。"
+        ? "自己的密码请用设置里的「修改我的密码」（要输旧密码）。"
         : "管理员只能重置普通成员的密码；改角色、停用账号仍由开发者操作。", "提示");
       return;
     }
@@ -4703,6 +4707,7 @@
       touchDoc(); renderUsers(); renderAcct(); return;
     }
   });
+  if($("#btnMyPass")) $("#btnMyPass").addEventListener("click", openPwd);
   $("#logCsv").addEventListener("click", function(){
     const cell = v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"';
     const src = (state.log||[]).filter(l=> !logDay || logDayOf(l) === logDay).sort((a,b)=>(a.ts||0)-(b.ts||0));
