@@ -896,7 +896,7 @@
     </div>
     <div class="acct" id="acct"></div>
     <nav class="tabs" id="tabs">
-      <button type="button" class="logbtn" id="myLogNav"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.6 2.4h5.3l3.5 3.5v7.7H3.6z"/><path d="M8.6 2.6v3.4h3.4"/><path d="M5.6 8.1h4.2M5.6 10.5h4.2"/></svg>操作记录</button>
+      <button type="button" class="logbtn" id="myLogNav" title="只列我自己的操作记录（全科的记录在「设置 → 账号与全科操作记录」里）"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.6 2.4h5.3l3.5 3.5v7.7H3.6z"/><path d="M8.6 2.6v3.4h3.4"/><path d="M5.6 8.1h4.2M5.6 10.5h4.2"/></svg>我的记录</button>
       <button data-tab="entry" class="active">每日录入</button>
       <span class="tabgroup" id="sumGroup">
         <button type="button" class="sumnav" id="sumNav" aria-haspopup="true" aria-expanded="false"><span id="sumNavTxt">汇总</span><svg viewBox="0 0 10 6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 1.4 5 4.6 9 1.4"/></svg></button>
@@ -1189,10 +1189,10 @@
       </div>
     </div>
     <div class="card" id="cardUsers">
-      <div class="card-h"><h2>账号与操作日志</h2><div class="grow"></div>
+      <div class="card-h"><h2>账号与全科操作记录</h2><div class="grow"></div>
         <span class="muted" id="userState">未登录</span>
         <button class="btn mini" id="btnAuth">登录 / 注册</button>
-        <button class="btn mini" id="logCsv">导出日志 CSV</button>
+        <button class="btn mini" id="logCsv">导出全科记录 CSV</button>
       </div>
       <div class="tablewrap">
         <table class="setting-table">
@@ -1200,11 +1200,11 @@
           <tbody id="setUsers"></tbody>
         </table>
       </div>
-      <div class="subbar"><h3>操作记录</h3><div class="grow"></div>
-        <select id="logDay" title="按日期查操作记录"><option value="">全部日期</option></select>
+      <div class="subbar"><h3>全科操作记录</h3><div class="grow"></div>
+        <select id="logDay" title="按日期查全科操作记录"><option value="">全部日期</option></select>
         <span class="muted" id="logCount"></span>
         <span class="pager" id="logPager"></span>
-        <button class="btn mini danger" id="logClear">清除操作记录</button></div>
+        <button class="btn mini danger" id="logClear">清除全科记录</button></div>
       <div class="tablewrap" style="max-height:none">
         <table class="mltable tpl">
           <thead><tr><th>日期</th><th>时间</th><th>谁</th><th>类型</th><th>内容</th></tr></thead>
@@ -1257,7 +1257,7 @@
   <footer>
     门诊治疗工作量统计 · 单文件网页，手机 / 平板 / 电脑浏览器均可使用<br>
     <span id="footMode">本机模式：数据存在本机浏览器，建议每周导出备份</span>
-    <span class="vtag" id="footVer">· 第113版</span>
+    <span class="vtag" id="footVer">· 第114版</span>
   </footer>
 </div>
 
@@ -1355,11 +1355,11 @@
 <!-- 「操作记录」：只列登录人自己的操作流水 -->
 <div class="mask" id="mlMask" hidden>
   <div class="modal mylog" role="dialog" aria-modal="true" aria-labelledby="mlTitle">
-    <div class="modal-h"><h3 id="mlTitle">操作记录</h3><span class="mlyou" id="mlSub"></span><button class="x" id="mlClose" title="关闭">×</button></div>
+    <div class="modal-h"><h3 id="mlTitle">我的记录</h3><span class="mlyou" id="mlSub"></span><button class="x" id="mlClose" title="关闭">×</button></div>
     <div class="mlbar">
       <select id="mlMonth" title="按月份查我自己的操作记录"></select>
       <div class="mlchips" id="mlType"></div>
-      <button class="btn mini" id="mlCsv">导出记录</button>
+      <button class="btn mini" id="mlCsv">导出我的记录</button>
     </div>
     <div class="mlbody" id="mlBody"></div>
     <div class="mlfoot" id="mlFoot"></div>
@@ -4566,7 +4566,7 @@
     const all = mlPick().slice().sort((a,b)=>(a.ts||0)-(b.ts||0));
     const pad = n=>String(n).padStart(2,"0");
     const rows = [];
-    rows.push([{v:"操作记录", b:2}]);                        /* 第一行大标题 */
+    rows.push([{v:"我的记录", b:2}]);                        /* 第一行大标题 */
     rows.push([{v:"统计人员", b:1}, {v:u.name}]);
     rows.push([{v:"统计范围", b:1}, {v:(mlMonth ? monthLabel(mlMonth) : "全部月份")+" · "+(mlType === "全部" ? "全部类型" : mlType)}]);
     rows.push([{v:"导出时间", b:1}, {v:tsFull(Date.now())}]);
@@ -4578,7 +4578,7 @@
     });
     rows.push([]);
     rows.push([{v:"共 "+all.length+" 条", b:1}]);
-    saveXlsx("操作记录_"+(mlMonth || "全部")+".xlsx", "操作记录", rows, [12,7,7,70], {0:true});
+    saveXlsx("我的记录_"+u.name+"_"+(mlMonth || "全部")+".xlsx", "我的记录", rows, [12,7,7,70], {0:true});
   }
   if($("#mlMask")){
     $("#mlClose").addEventListener("click", closeMyLog);
@@ -4655,7 +4655,7 @@
         '<td class="ty cy '+cls+'"><b>'+esc(act)+'</b></td>'+
         '<td class="ct">'+esc(p.text)+'</td></tr>';
     }).join("") : '<tr><td class="empty" colspan="5">'+
-        (logDay ? esc(logDay)+' 这天没有操作记录。' : '还没有操作记录。保存一次数据就会留下一条。')+'</td></tr>';
+        (logDay ? esc(logDay)+' 这天全科没有操作记录。' : '全科还没有操作记录。保存一次数据就会留下一条。')+'</td></tr>';
     const lc = $("#logCount");
     if(lc) lc.textContent = logDay
       ? (logDay + '：' + filt.length + ' 条')
@@ -4714,7 +4714,7 @@
     const rows = [["时间","谁","动作","内容"]].concat(
       src.map(l=>[tsFull(l.ts), l.user||"", l.act||"", l.text||""])
     );
-    download("门诊工作量操作日志_"+(logDay || new Date().toISOString().slice(0,10))+".csv",
+    download("全科操作记录_"+(logDay || new Date().toISOString().slice(0,10))+".csv",
       "\ufeff"+rows.map(r=>r.map(cell).join(",")).join("\r\n"), "text/csv;charset=utf-8");
   });
   if($("#logDay")) $("#logDay").addEventListener("change", function(){ logDay = this.value || ""; logPage = 1; renderUsers(); });
@@ -5234,12 +5234,12 @@
   });
   /* 清除操作记录：只清这份流水，不动任何数据 */
   $("#logClear").addEventListener("click", async function(){
-    if(!isDev()){ await notice("操作记录只有开发者能清。", "提示"); return; }
+    if(!isDev()){ await notice("全科操作记录只有开发者能清。", "提示"); return; }
     const n = (state.log||[]).length;
-    if(!n){ notice("现在没有操作记录可清。", "提示"); return; }
+    if(!n){ notice("现在没有全科操作记录可清。", "提示"); return; }
     const ok = await askConfirm({
-      title: "清除操作记录",
-      text: "将清空全部 " + n + " 条操作记录。",
+      title: "清除全科操作记录",
+      text: "将清空全部 " + n + " 条全科操作记录（每个人的记录都在里面）。",
       sub: "只清这份流水，记录、项目、人员、账号都不动。",
       okText: "清空记录", cancelText: "取消", danger: true
     });
@@ -5249,7 +5249,7 @@
     saveLocal();
     if(MODE === "git") gitQueue();
     renderUsers();
-    showToast("已清除操作记录");
+    showToast("已清除全科操作记录");
   });
 
   /* ---------- 联网同步按钮 ---------- */
