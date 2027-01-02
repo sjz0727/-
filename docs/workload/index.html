@@ -1410,7 +1410,7 @@
   <footer>
     门诊治疗工作量统计 · 单文件网页，手机 / 平板 / 电脑浏览器均可使用<br>
     <span id="footMode">本机模式：数据存在本机浏览器，建议每周导出备份</span>
-    <span class="vtag" id="footVer">· 第122版</span>
+    <span class="vtag" id="footVer">· 第123版</span>
   </footer>
 </div>
 
@@ -1487,11 +1487,11 @@
         <button class="seg" data-seg="reg">注册新账号</button>
       </div>
       <div class="field"><label>姓名</label>
-        <input type="text" id="authName" list="authNames">
-        <datalist id="authNames"></datalist>
+        <input type="text" id="authName" autocomplete="off" autocapitalize="off" spellcheck="false">
       </div>
+      <!-- 不挂 datalist：下拉列出名单里的姓名等于把科室人员名单暴露给任何打开这个链接的人 -->
       <div class="field"><label>密码</label>
-        <input type="password" id="authPin" maxlength="20">
+        <input type="password" id="authPin" maxlength="20" autocomplete="off">
       </div>
       <div class="field" id="authPin2Wrap" hidden><label>再输一次密码</label>
         <input type="password" id="authPin2" maxlength="20">
@@ -2067,8 +2067,6 @@
 
   function openAuth(mode){
     authMode = mode || "login";
-    const names = Array.from(new Set([].concat(state.people||[], (state.users||[]).map(x=>x.name)).filter(Boolean)));
-    $("#authNames").innerHTML = names.map(n=>'<option value="'+esc(n)+'"></option>').join("");
     const u = me();
     $("#authName").value = u ? u.name : "";
     $("#authPin").value = ""; $("#authPin2").value = "";
@@ -2092,7 +2090,7 @@
     $$("#authMask .seg").forEach(b=> b.classList.toggle("on", b.dataset.seg === authMode));
     $("#authHint").innerHTML = reg
       ? "忘记密码可联系管理人员重置"
-      : "没注册过就先点上面的“注册新账号”。";
+      : "注册过的直接登录：换手机、换浏览器也用同一个姓名和密码，不用重新注册。";
   }
   async function doAuth(){
     const name = ($("#authName").value||"").trim();
