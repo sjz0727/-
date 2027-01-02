@@ -868,6 +868,99 @@
     .tip{margin:8px 10px;font-size:11.5px}
   }
 
+  /* ===== 手机竖屏（≤600）：以手机为主的第二遍重排 =====
+     顶栏不再占三行、保存吸到底部、表格容器横滑且首列钉住、占比竖排、设置页表格不再被压扁 */
+  @media (max-width:600px){
+    .app{padding:8px 8px calc(86px + env(safe-area-inset-bottom))}
+    .topbar{padding:9px 11px 8px;gap:8px;border-radius:14px;align-items:center;
+      display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"brand acct" "tabs tabs"}
+    .brand{grid-area:brand;min-width:0;flex:1 1 auto;gap:8px}
+    .brand h1{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .brand p,.modeline{display:none}
+    .logo{width:32px;height:32px;border-radius:9px;font-size:16px}
+    .acct{grid-area:acct;justify-self:end;width:auto;order:0;margin:0;flex:0 0 auto;gap:6px}
+    .acct .who{font-size:11.5px;padding:4px 8px;max-width:132px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .acct button{font-size:12px;padding:6px 10px;min-height:32px}
+    .tabs{grid-area:tabs;width:100%;margin:0;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;gap:5px;
+      padding:0 0 3px;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+    .tabs::-webkit-scrollbar{display:none}
+    .tabs button{flex:0 0 auto;padding:8px 12px;font-size:12.5px;white-space:nowrap;min-height:38px}
+    .tabs button.logbtn{margin-right:6px;padding:8px 10px}
+    .tabs .sumseg{flex:0 0 auto}
+    .tabs .sumseg button{padding:8px 10px;font-size:12px;min-height:38px}
+
+    /* 保存 / 撤回：固定在底部，单手录入时拇指够得到 */
+    #view-entry .card-h .toolbar{position:fixed;left:0;right:0;bottom:0;z-index:60;margin:0;
+      padding:9px 12px calc(9px + env(safe-area-inset-bottom));background:#fff;
+      border-top:1px solid var(--line);box-shadow:0 -8px 22px rgba(9,52,50,.12);gap:10px}
+    #view-entry .card-h .toolbar button{flex:1 1 0;height:46px;font-size:15.5px;border-radius:12px}
+
+    .btn{min-height:38px}
+    button.mini{min-height:34px;padding:6px 10px}
+    .card-h{padding:9px 11px;gap:8px}
+    .card-h h2{font-size:14.5px}
+    .dfield{padding-left:9px;margin-left:2px}
+    .dfield input[type="date"]{width:132px;height:36px}
+    .toolbar{gap:7px}
+
+    /* 表格：容器里横滑，日期/姓名列钉在左边，项目列不再被压扁 */
+    .tablewrap{overflow-x:auto;overscroll-behavior-x:contain}
+    #entryTable{min-width:620px}
+    #entryTable th.sticky1,#entryTable td.sticky1{width:56px}
+    #entryTable th.sticky2,#entryTable td.sticky2{left:56px;width:80px}
+    #entryTable input.qty{width:54px;height:38px;font-size:16px}
+    #entryTable tbody td{height:54px}
+    #dayTable{min-width:660px}
+    #dayTable th.sticky1,#dayTable td.sticky1{width:92px}
+    #dayTable th.sticky2,#dayTable td.sticky2{left:92px}
+    #monthTable,#yearTable{min-width:660px}
+
+    /* 设置页两张表：给最小宽度并固定列宽，内容列不会缩成一字一行 */
+    #setUsers{min-width:480px;table-layout:fixed}
+    #setLog{min-width:560px;table-layout:fixed}
+    #setLog th:nth-child(1){width:96px}
+    #setLog th:nth-child(2){width:64px}
+    #setLog th:nth-child(3){width:84px}
+    #setLog th:nth-child(4){width:66px}
+    .mltable{min-width:520px}
+    .mltable.tpl th:nth-child(1){width:96px}
+    .mltable.tpl th:nth-child(2){width:60px}
+    .mltable.tpl th:nth-child(3){width:80px}
+    .mltable.tpl th:nth-child(4){width:64px}
+
+    /* 我的占比：两条竖排，环缩到 64px，不再并排挤字 */
+    .sharewrap{padding:10px 11px 12px}
+    .sharecard .sc-row{flex-direction:column;align-items:stretch;gap:0}
+    .sharecard .sc-item{flex:1 1 auto;justify-content:flex-start;padding:6px 2px}
+    .sharecard .sc-item + .sc-item{border-left:0;border-top:1px dashed #e5eeec;padding-top:12px}
+    .sharecard .sc-lbl{font-size:13px;line-height:1.55}
+    .sharewrap .sharecard{margin-top:8px}
+
+    /* 图卡：单栏、留白收紧 */
+    .chartbody{padding:10px 8px 12px;gap:12px}
+    .chartbody .mb-top{min-height:172px}
+    .chartbody .mb-days span,.mb-days span{font-size:9px}
+    .mb-top .mb-top-side{font-size:11px}
+
+    /* 设置页工具条：手机上横排会把“设置”两字挤竖，改成说明一行、按钮一行 */
+    .setbar{flex-wrap:wrap;gap:8px;padding:10px 11px;margin-top:10px}
+    .setbar b{flex:0 0 auto}
+    .setbar .muted{flex:1 1 100%;order:3;font-size:12px;line-height:1.55}
+    .setbar .grow{display:none}
+    .setbar .setstate{margin-left:auto;font-size:12px}
+    .setting-table{min-width:520px}
+    .setseg{gap:4px;margin-top:10px}
+    .setseg button{flex:1 1 0;padding:9px 4px;font-size:12.5px}
+
+    footer{font-size:11px;padding:14px 8px calc(92px + env(safe-area-inset-bottom))}
+    /* 空态行原来在整张表的中间居中，横滑时会被切在可视区外，改成左对齐贴着首列读 */
+    #view-entry tbody td[colspan]{text-align:left;padding-left:74px}
+    #view-day tbody td[colspan],#view-month tbody td[colspan],#view-year tbody td[colspan]{text-align:left;padding-left:12px}
+    .emptystart{padding:20px 14px;text-align:left}
+    .emptystart .es-acts{justify-content:flex-start}
+    .ydonut svg{max-width:200px;margin:0 auto}
+  }
+
   @media print{
     @page{size:A4 landscape;margin:10mm}
     body{background:#fff}
@@ -1283,7 +1376,7 @@
   <footer>
     门诊治疗工作量统计 · 单文件网页，手机 / 平板 / 电脑浏览器均可使用<br>
     <span id="footMode">本机模式：数据存在本机浏览器，建议每周导出备份</span>
-    <span class="vtag" id="footVer">· 第119版</span>
+    <span class="vtag" id="footVer">· 第120版</span>
   </footer>
 </div>
 
