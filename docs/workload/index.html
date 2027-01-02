@@ -1410,7 +1410,7 @@
   <footer>
     门诊治疗工作量统计 · 单文件网页，手机 / 平板 / 电脑浏览器均可使用<br>
     <span id="footMode">本机模式：数据存在本机浏览器，建议每周导出备份</span>
-    <span class="vtag" id="footVer">· 第121版</span>
+    <span class="vtag" id="footVer">· 第122版</span>
   </footer>
 </div>
 
@@ -1496,7 +1496,7 @@
       <div class="field" id="authPin2Wrap" hidden><label>再输一次密码</label>
         <input type="password" id="authPin2" maxlength="20">
       </div>
-      <div class="muted" id="authHint">第一次用先点“注册新账号”；注册过的直接登录。</div>
+      <div class="muted" id="authHint">注册过的直接登录——换手机、换浏览器也是用同一个姓名和密码，不用重新注册；第一次用才点“注册新账号”。</div>
     </div>
     <div class="modal-f">
       <button class="btn" id="authCancel">取消</button>
@@ -1554,6 +1554,7 @@
   let lastServerJSON = "";
   let PUB = null;          // 无令牌时的只读数据源（仓库位置）
   let PUB_OK = false;      // 只读拉取是否成功
+  let DATA_READY = false;  // 是否已经从共享仓库成功拿到过一份数据（没拿到之前，本机不自己认开发者）
   let pubTimer = null;
 
   function loadLocal(){
@@ -1590,13 +1591,16 @@
       if(!u.created) u.created = Date.now();
       if(!u.u) u.u = u.created;
     });
-    /* 老数据升级：以前“第一个注册的人就是管理员”，现在分的三级里改成开发者——没有任何开发者时，把最早注册的管理员提上来 */
-    if(state.users.length && !state.users.some(u=>u.role === "dev")){
-      const cand = state.users.slice().sort((a,b)=>(a.created||0)-(b.created||0)).filter(u=>u.role === "admin")[0];
+    /* 老数据升级 + 自愈：没有任何开发者时，把最早注册的管理员（没有管理员就取最早注册的人）提为开发者。
+       只在整份数据里确实一个开发者都没有时才动——仓库里已有开发者（比如你自己）时，新注册的人不会被顶上去 */
+    if(state.users.length && !state.users.some(u=>u.role === "dev") && (!sharedOn() || DATA_READY)){
+      const cands = state.users.slice().sort((a,b)=>(a.created||0)-(b.created||0));
+      const cand = cands.filter(u=>u.role === "admin")[0] || cands[0];
       if(cand){ cand.role = "dev"; cand.u = Date.now(); }
     }
     /* 同名账号（不同浏览器/不同域名各注册过一次）并成一条，避免账号表里出现两个同名管理员 */
     if(state.users.length > 1) state.users = dedupeUsersByName(state.users);
+    normalizeRoles(state.users);
     state.log.forEach(l=>{ if(!l.id) l.id = "l"+uid(); if(!l.u) l.u = l.ts||Date.now(); });
     state.projects.forEach(p=>{
       if(p.group==null) p.group = "";
@@ -1693,6 +1697,24 @@
   function isAdmin(){ const u = me(); return !!(u && (u.role === "admin" || u.role === "dev")); }
   function roleRank(r){ return r === "dev" ? 2 : (r === "admin" ? 1 : 0); }
   function roleName(r){ return r === "dev" ? "开发者" : (r === "admin" ? "管理员" : "普通"); }
+  /* 这个页面是不是连着共享仓库（带钥匙链接 / 已配令牌 / 同目录 config.json）。
+     连着的就说明“账号的权威版本在仓库里”，本机不该自作主张封开发者 */
+  function sharedOn(){
+    if(GIT || PUB || ONLINE || MODE === "git") return true;
+    try{ if(localStorage.getItem("zjk_git")) return true; }catch(e){}
+    if(/#git=/.test(location.hash)) return true;
+    if(FOUND && FOUND.owner && FOUND.repo) return true;
+    return false;
+  }
+  /* 全科只有一个开发者：注册得最早的那个。多出来的（比如某台设备在还没拉到共享数据时注册、
+     被旧逻辑误判成“第一个注册者”）一律降为管理员——管理员照样能全科代录，只是看不到设置页。
+     这一步在两处跑：本机数据规范化时、以及打包要推给仓库的文档时，历史和未来的误升都会被纠正。 */
+  function normalizeRoles(list){
+    const arr = list || [];
+    const devs = arr.filter(u=>u && u.role === "dev").sort((a,b)=>(a.created||0)-(b.created||0));
+    if(devs.length > 1) devs.slice(1).forEach(u=>{ u.role = "admin"; u.u = Date.now(); });
+    return arr;
+  }
   function loadSess(){
     try{
       const r = JSON.parse(localStorage.getItem(LS_SESS)||"null");
@@ -2088,14 +2110,20 @@
       const pin2 = ($("#authPin2").value||"").trim();
       if(pin !== pin2){ await authNotice("两次密码不一样，请重输。", "#authPin2"); return; }
       if(userByName(name)){ await authNotice("「"+name+"」已经注册过了，直接登录；忘记密码可联系管理人员重置。", "#authPin"); return; }
-      const first = !(state.users||[]).length;
+      /* 谁是开发者不再看“本机是不是一份空白数据”：只要这个页面连着共享仓库（带令牌/GitHub 模式），
+         新注册的人一律普通成员——否则每台新手机第一次注册的人都会变成开发者，把真正的开发者顶掉。
+         纯本机（还没配仓库、也没有共享链接）时，第一个注册的人仍然是开发者，否则没人能进设置页。 */
+      const shared = sharedOn();
+      const first = !(state.users||[]).length && !shared;
       state.users.push({id:"u"+uid()+uid(), name, pin: await pinHash(pin), role: first ? "dev" : "user", off:false, created:Date.now(), u:Date.now()});
       if(!state.people.includes(name)) state.people.push(name);
+      normalize();                       /* 数据里一个开发者都没有时，这里会把最早注册的人提上来 */
+      const iAmDev = !!((userByName(name)||{}).role === "dev");
       ME = {name}; saveSess();
-      addLog("注册", "注册账号" + (first ? "（第一位注册者，自动成为开发者）" : ""));
+      addLog("注册", "注册账号" + (iAmDev ? "（第一位注册者，自动成为开发者）" : ""));
       touchDoc();
       closeAuth(); afterAuthChange();
-      await notice("注册成功，已用「"+name+"」登录。" + (first ? "\n你是第一位注册的人，自动成为开发者（设置页只有开发者能进）。" : ""));
+      await notice("注册成功，已用「"+name+"」登录。" + (iAmDev ? "\n你是第一位注册的人，自动成为开发者（设置页只有开发者能进）。" : ""));
     }else{
       const u = userByName(name);
       if(!u){ await authNotice("「"+name+"」还没注册，先点上面的“注册新账号”。", "#authName"); return; }
@@ -2258,7 +2286,7 @@
     });
     const logCut = Math.max(state.logCut||0, (remote && remote.logCut) || 0);
     const doc = { v:1, projects: state.projects, people: state.people, groups: state.groups, records: out, dels: dels,
-      users: mergeUsers(state.users, remote && remote.users), log: mergeLog(state.log, remote && remote.log, logCut), logCut: logCut, updated: Date.now() };
+      users: normalizeRoles(mergeUsers(state.users, remote && remote.users)), log: mergeLog(state.log, remote && remote.log, logCut), logCut: logCut, updated: Date.now() };
     if(!cfgDirty && remote){
       if(Array.isArray(remote.projects) && remote.projects.length) doc.projects = mergeCfgList(state.projects, remote.projects, keyProj, nameProj);
       if(Array.isArray(remote.people) && remote.people.length) doc.people = mergeCfgList(state.people, remote.people, keySelf);
@@ -2305,6 +2333,7 @@
   }
   function applyDoc(doc){
     if(!doc) return;
+    DATA_READY = true;                       /* 拿到仓库里的真实账号了，从这里开始“谁是开发者”以仓库为准 */
     state.dels = Object.assign({}, state.dels || {}, doc.dels || {});
     const rem = {}, loc = {};
     (doc.records || []).forEach(r=>{ rem[r.id] = r; });
@@ -2380,7 +2409,7 @@
         if(d && typeof d.rev === "number") serverRev = d.rev;
       }catch(e){ setMode("local"); }
     },
-    apply(d){ state.projects = d.projects; state.people = d.people; if(Array.isArray(d.groups) && d.groups.length) state.groups = d.groups; state.records = d.records; normalize(); serverRev = d.rev||0; },
+    apply(d){ DATA_READY = true; state.projects = d.projects; state.people = d.people; if(Array.isArray(d.groups) && d.groups.length) state.groups = d.groups; state.records = d.records; normalize(); serverRev = d.rev||0; },
     async gitInit(){
       let cur;
       try{ cur = await ghGet(); }catch(e){ throw new Error(prettyGitErr(e.message)); }
@@ -2600,7 +2629,7 @@
       if(ON_PREVIEW_HOST && !FOUND && !SYNC_ERR){ location.href = APP_HOME; return; }
       if(PUB && !me()){ openAuth("login"); return; }
       if(PUB && me() && !isAdmin()){ notice("请用「门诊工作量统计-在线入口」里那条很长的收藏链接打开本页（链接里带着令牌），或者让开发者登录后在设置里填一次令牌。"); return; }
-      if(!isDev()){ notice("连接设置只有开发者能改：请用开发者账号登录（第一个注册的人自动是开发者）。"); if(!me()) openAuth("login"); return; }
+      if(!isDev()){ notice("连接设置只有开发者能改：请用开发者账号登录（开发者是全科最早注册的那一位，不是每台设备第一个注册的人）。"); if(!me()) openAuth("login"); return; }
       switchTab("setting");
       if(FOUND) prefillGit(FOUND);
       const t = $("#gitToken");
