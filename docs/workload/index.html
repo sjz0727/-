@@ -106,6 +106,38 @@
   button.btn.locked{opacity:.5}
 
   .tablewrap{overflow:auto}
+
+  /* ---- 手机录入：项目清单（竖向） ----
+     一屏看完所有项目，每个数字右边配 −／＋，不用横向滑表格找列 */
+  #entryList{padding:0}
+  #entryList[hidden]{display:none}
+  .mlrow{border-bottom:1px solid #eef4f4;background:#fff}
+  .mlrow:last-child{border-bottom:0}
+  .mlrow.unsaved{background:#fffdf3}
+  .ml-head{display:flex;align-items:center;gap:8px;padding:10px 12px 7px}
+  .ml-name{font-size:15.5px;font-weight:700;color:#0a3a37}
+  .ml-date{font-size:12px;color:var(--muted)}
+  .ml-sum{flex:0 0 auto;font-size:11.5px;color:#4a6b70;background:#f2f7f7;border:1px solid #e3eeee;
+    border-radius:6px;padding:1px 6px;margin-left:auto;white-space:nowrap}
+  .ml-caret{flex:0 0 auto;color:#8aa3a8;font-size:11px;line-height:1}
+  .mlrow.collapsible .ml-head{cursor:pointer}
+  .mlrow.collapsed .ml-item{display:none}
+  .mlrow.collapsible .ml-head .rowdel{margin-left:6px}
+  .ml-head .rowdel{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;
+    width:34px;height:34px;border-radius:9px;border:1px solid #f0dcd9;background:#fdf8f7;color:#c0625c;font-size:17px}
+  .ml-head .rowdel:hover{background:#fbeae8;color:#b42318}
+  .ml-item{display:flex;align-items:center;gap:8px;padding:7px 12px;border-top:1px dashed #f0f6f6}
+  .ml-pn{flex:1 1 auto;min-width:0;font-size:14.5px;font-weight:600;color:#17282e;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ml-sc{flex:0 0 auto;font-size:11.5px;color:#0f7b6c;background:#eef7f5;border:1px solid #d9ece7;
+    border-radius:6px;padding:1px 6px;white-space:nowrap}
+  .mstep{flex:0 0 auto;width:34px;height:34px;border-radius:9px;border:1px solid var(--line);
+    background:#f7fafb;color:#0f7b6c;font-size:18px;line-height:1;display:grid;place-items:center;padding:0}
+  .mstep:hover{background:#eaf4f2;border-color:#c9e2da}
+  .mstep:disabled{opacity:.4;background:#f7fafb}
+  .ml-item input.qty{flex:0 0 auto;width:58px;height:34px;padding:0;text-align:center;
+    font-size:16px;font-weight:700;color:#0a3a37;border:1px solid var(--line);border-radius:9px;background:#fff}
+  .ml-item input.qty:disabled{background:#f6f9f9;color:#9fb0b5;border-style:dashed}
   /* 年汇总：项目汇总（左）与分类汇总（右）合成一张卡，两栏 1:1 */
   .yrduo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;padding:10px 14px 16px;align-items:stretch}
   .yrcol{min-width:0;display:flex;flex-direction:column;gap:7px}
@@ -1055,12 +1087,14 @@
           <button class="btn primary" id="saveBtn" disabled>保存</button>
         </div>
       </div>
-      <div class="tablewrap">
+      <div class="tablewrap" id="entryTableWrap">
         <table id="entryTable">
           <thead><tr id="entryHead"></tr></thead>
           <tbody id="entryBody"></tbody>
         </table>
       </div>
+      <!-- 手机上改用「项目清单」录入：一屏看完所有项目，每个数字配 −／＋，不再横向滑列 -->
+      <div id="entryList" hidden></div>
       <div class="esum" id="entrySum"></div>
       <div class="tip small" id="entryTip" hidden></div>
     </div>
@@ -1376,7 +1410,7 @@
   <footer>
     门诊治疗工作量统计 · 单文件网页，手机 / 平板 / 电脑浏览器均可使用<br>
     <span id="footMode">本机模式：数据存在本机浏览器，建议每周导出备份</span>
-    <span class="vtag" id="footVer">· 第120版</span>
+    <span class="vtag" id="footVer">· 第121版</span>
   </footer>
 </div>
 
@@ -1803,7 +1837,7 @@
     if(inputUndo.length > 200) inputUndo = inputUndo.slice(inputUndo.length-200);
   }
   function undoCellOf(recId, field){
-    const tr = document.querySelector('#entryBody tr[data-id="'+recId+'"]');
+    const tr = entryRowEl(recId);
     if(!tr) return null;
     return field.indexOf("qty:") === 0 ? tr.querySelector('input.qty[data-pid="'+field.slice(4)+'"]') : tr.querySelector("input.note");
   }
@@ -1819,11 +1853,19 @@
       d.note = String(val||"");
     }
     const inp = undoCellOf(recId, field);
-    if(inp) inp.value = String(val==null?"":val);
+    if(inp){
+      inp.value = String(val==null?"":val);
+      /* 列表块与表格行是同一格的两套壳，一起改，免得切到宽屏时看到旧数字 */
+      const tw = inp.closest(".mlrow")
+        ? document.querySelector('#entryBody tr[data-id="'+recId+'"] input[data-pid="'+(field.indexOf("qty:")===0?field.slice(4):"")+'"]')
+        : document.querySelector('#entryList .mlrow[data-id="'+recId+'"] input[data-pid="'+(field.indexOf("qty:")===0?field.slice(4):"")+'"]');
+      if(tw && tw !== inp) tw.value = inp.value;
+    }
     lastVals[recId+"|"+field] = String(val==null?"":val);
-    const tr = document.querySelector('#entryBody tr[data-id="'+recId+'"]');
+    const tr = entryRowEl(recId);
     if(tr){
       markDirty(tr);
+      if(typeof refreshRowSum === "function") refreshRowSum(tr);
       /* 撤回后如果和已保存的值一模一样，就当“没改动”：清掉草稿，别让后面一直被拦“未保存” */
       if(sameSnap({date:rec.date, note:rec.note||"", counts:rec.counts||{}}, d)){
         delete draft[recId];
@@ -2407,7 +2449,7 @@
             if(!cur.doc || !cur.sha || cur.sha === gitSha) return;
             gitSha = cur.sha;
             const active = document.activeElement;
-            const typing = active && (active.tagName==="INPUT"||active.tagName==="SELECT") && active.closest("#entryBody,#setProjects,#setPeople");
+            const typing = active && (active.tagName==="INPUT"||active.tagName==="SELECT") && active.closest("#entryBody,#entryList,#setProjects,#setPeople");
             if(typing){ pendingRefresh = true; return; }
             if(gitSaving) return;
             const ui = state.ui; applyDoc(cur.doc); state.ui = ui; renderCurrent();
@@ -2420,7 +2462,7 @@
             if(sig === lastServerJSON) return;
             lastServerJSON = sig;
             const active = document.activeElement;
-            const typing = active && (active.tagName==="INPUT"||active.tagName==="SELECT") && active.closest("#entryBody,#setProjects,#setPeople");
+            const typing = active && (active.tagName==="INPUT"||active.tagName==="SELECT") && active.closest("#entryBody,#entryList,#setProjects,#setPeople");
             if(typing){ pendingRefresh = true; return; }
             const ui = state.ui; sync.apply(d); state.ui = ui; renderCurrent();
           }
@@ -2473,7 +2515,7 @@
       const d = await publicPull();
       if(!d) return;
       const active = document.activeElement;
-      if(active && active.closest && active.closest("#entryBody") && draftCount()) return;
+      if(active && active.closest && active.closest("#entryBody,#entryList") && draftCount()) return;
       const ui = state.ui;
       applyDoc(d); state.ui = ui; PUB_OK = true;
       renderCurrent();
@@ -2980,30 +3022,92 @@
     }
 
     const body = $("#entryBody");
+    const listBox = $("#entryList"), tw = $("#entryTableWrap");
+    const isM = isMob();
+    if(tw) tw.hidden = isM;              /* 手机上表格让位给下面的项目清单 */
+    if(listBox) listBox.hidden = !isM;
     if(!ps.length){
-      body.innerHTML = '<tr><td class="empty" colspan="'+(ps.length+3)+'">还没有启用的治疗项目，请先到【设置】里填写项目名称与分值。</td></tr>';
+      const noPs = '还没有启用的治疗项目，请先到【设置】里填写项目名称与分值。';
+      body.innerHTML = '<tr><td class="empty" colspan="'+(ps.length+3)+'">'+noPs+'</td></tr>';
+      if(listBox && isM) listBox.innerHTML = '<div class="emptystart"><div class="es-t">'+noPs+'</div></div>';
     }else if(!rows.length){
-      body.innerHTML = '<tr><td colspan="'+(ps.length+3)+'" style="padding:0"><div class="emptystart">'+
-        '<div class="es-t">'+(adminAll ? '全科 '+dayLabel(day)+' 还没有任何人的记录'
-                                        : (meNow? esc(meNow.name)+"，"+dayLabel(day)+"还没有你的记录" : "这里只显示你自己的录入，登录后才能填写"))+'</div>'+
-        '<div class="es-acts">'+
-          (adminAll
-            ? '<button class="btn primary" data-empty="all">＋ 列出全科人员（'+dayLabel(day)+'）</button>'
-            : (meNow
-                ? (vw
-                    ? '<button class="btn primary" data-empty="view">补录数据（'+dayLabel(day)+'）</button>'
-                    : '<button class="btn primary" data-empty="mine">＋ 记一笔（'+dayLabel(day)+'）</button>')
-                : '<button class="btn primary" data-empty="login">先登录再录入</button>'))+
-        '</div></div></td></tr>';
+      const empty = entryEmptyHtml(adminAll, meNow, vw, day);
+      body.innerHTML = '<tr><td colspan="'+(ps.length+3)+'" style="padding:0">'+empty+'</td></tr>';
+      if(listBox && isM) listBox.innerHTML = empty;
     }else{
       body.innerHTML = rows.map(r=>rowHtml(r,ps,people,meNow,ro)).join("");
+      if(listBox && isM) listBox.innerHTML = rows.map(r=>mRowHtml(r,ps,meNow,ro,adminAll)).join("");
     }
     renderEntrySummary(); renderEntryWeek(); refreshLastVals(); syncSaveBtn();
+  }
+
+  /* ---- 手机端的项目清单 ----
+     每一行＝「项目名 · 分值 · − 数字 ＋」；每个数字仍是原来的 input.qty[data-pid]，
+     所以填数、撤回、未保存提示、保存入账全部沿用表格那套逻辑，只是换了个壳 */
+  function isMob(){
+    try{ return window.matchMedia("(max-width:600px)").matches; }
+    catch(e){ return window.innerWidth <= 600; }
+  }
+  /* 全科模式下一个人的数字区可以折起来：先只看姓名＋已录人次/分值，点开再填 */
+  let mOpen = {};
+  function mRowHtml(r, ps, meNow, roFlag, collapsible){
+    const d = draft[r.id] || null;
+    const src = d || r;
+    const c = src.counts || {};
+    const ro = (roFlag !== undefined) ? (roFlag || !meNow) : !meNow;
+    const dstr = String(src.date || r.date || "");
+    const dShort = /^\d{4}-\d{2}-\d{2}$/.test(dstr) ? (Number(dstr.slice(5,7))+"/"+Number(dstr.slice(8,10))) : dstr;
+    let items = "";
+    ps.forEach(p=>{
+      const val = c[p.id];
+      items += '<div class="ml-item">'+
+        '<span class="ml-pn">'+esc(p.name)+'</span>'+
+        '<span class="ml-sc">'+scoreOf(p)+' 分</span>'+
+        '<button type="button" class="mstep" data-step="-1" tabindex="-1"'+(ro?" disabled":"")+'>−</button>'+
+        '<input class="qty" inputmode="numeric" placeholder="'+(ro?"":"0")+'" data-pid="'+esc(p.id)+'" value="'+(val==null?"":esc(val))+'"'+(ro?" disabled":"")+'>'+
+        '<button type="button" class="mstep" data-step="1" tabindex="-1"'+(ro?" disabled":"")+'>＋</button>'+
+      '</div>';
+    });
+    const stt = countsStat(c);
+    const meObj = me();
+    const self = meObj && (src.person === meObj.name);
+    const open = !collapsible || mOpen[r.id] || self;   /* 全科模式：自己那行默认展开，别人的先折起来 */
+    const sumTxt = stt.n ? ('已录 '+fmt(stt.n)+' 人次 · '+fmt(stt.s)+' 分') : '未填';
+    return '<div class="mlrow'+(d?" unsaved":"")+(ro?" readonly":"")+(collapsible?" collapsible":"")+(collapsible && !open?" collapsed":"")+'" data-id="'+r.id+'">'+
+      '<div class="ml-head">'+
+        (d?'<span class="dotw" title="有改动未保存"></span>':'')+
+        '<span class="ml-name">'+esc(src.person || r.person)+'</span>'+
+        '<span class="ml-date">'+esc(dShort)+' '+esc(wdOf(dstr))+'</span>'+
+        (collapsible?'<span class="ml-caret">'+(open?'−':'＋')+'</span><span class="ml-sum">'+sumTxt+'</span>':'')+
+        (ro?'':'<button class="rowdel" title="删除这一行">×</button>')+
+      '</div>'+ items + '</div>';
+  }
+  /* 空态（表格和手机清单共用一份，避免两处文案走散） */
+  function entryEmptyHtml(adminAll, meNow, vw, day){
+    return '<div class="emptystart">'+
+      '<div class="es-t">'+(adminAll ? '全科 '+dayLabel(day)+' 还没有任何人的记录'
+                                      : (meNow? esc(meNow.name)+"，"+dayLabel(day)+"还没有你的记录" : "这里只显示你自己的录入，登录后才能填写"))+'</div>'+
+      '<div class="es-acts">'+
+        (adminAll
+          ? '<button class="btn primary" data-empty="all">＋ 列出全科人员（'+dayLabel(day)+'）</button>'
+          : (meNow
+              ? (vw
+                  ? '<button class="btn primary" data-empty="view">补录数据（'+dayLabel(day)+'）</button>'
+                  : '<button class="btn primary" data-empty="mine">＋ 记一笔（'+dayLabel(day)+'）</button>')
+              : '<button class="btn primary" data-empty="login">先登录再录入</button>'))+
+      '</div></div>';
+  }
+  /* 定位到某条记录在屏幕上的那一块（手机是清单块，宽屏是表格行），优先返回当前可见的那一个 */
+  function entryRowEl(id){
+    const box = $("#entryList"), listOn = box && !box.hidden;
+    const list = listOn ? box.querySelector('.mlrow[data-id="'+id+'"]') : null;
+    return list || document.querySelector('#entryBody tr[data-id="'+id+'"]') ||
+           document.querySelector('#entryList .mlrow[data-id="'+id+'"]');
   }
   /* 重新渲染后记一遍每个格子当前的值，撤回时据此逐格往回退 */
   function refreshLastVals(){
     lastVals = {};
-    document.querySelectorAll('#entryBody tr[data-id]').forEach(tr=>{
+    document.querySelectorAll('#entryBody tr[data-id], #entryList .mlrow[data-id]').forEach(tr=>{
       const id = tr.dataset.id;
       tr.querySelectorAll('input.qty').forEach(i=>{ lastVals[id+"|qty:"+i.dataset.pid] = i.value; });
       const n = tr.querySelector('input.note'); if(n) lastVals[id+"|note"] = n.value;
@@ -3117,8 +3221,9 @@
         byName[p.name] = (byName[p.name]||0) + v;
       });
     });
-    const trs = $$('#entryBody tr[data-id]');
-    return {n:n, s:Math.round(s*100)/100, filled:filled, rows:Math.max(trs.length, filled), byName:byName};
+    const trs = $$('#entryBody tr[data-id], #entryList .mlrow[data-id]');
+    const rowIds = {}; trs.forEach(t=>{ rowIds[t.dataset.id] = 1; });   /* 表格与手机清单是同一批记录的两套壳，按 id 去重 */
+    return {n:n, s:Math.round(s*100)/100, filled:filled, rows:Math.max(Object.keys(rowIds).length, filled), byName:byName};
   }
   /* 表下的「当天合计」：人次 / 分值 两个浅绿底大数字块是视觉重心，后面接「比最近 7 天日均」与项目小胶囊 */
   function renderEntrySummary(){
@@ -3386,6 +3491,18 @@
     clearTimeout(guideRszT);
     guideRszT = setTimeout(function(){ fitGuides(document); }, 200);
   });
+  /* 手机竖屏与宽屏切换（如横屏、平板）时，录入页要在「表格」和「项目清单」之间重新挑一个壳 */
+  let mobRszT = null, mobWas = null;
+  window.addEventListener("resize", function(){
+    clearTimeout(mobRszT);
+    mobRszT = setTimeout(function(){
+      const now = isMob();
+      if(now === mobWas){ return; }
+      mobWas = now;
+      try{ if($("#view-entry") && !$("#view-entry").hidden) renderEntry(); }catch(e){}
+    }, 180);
+  });
+  try{ mobWas = isMob(); }catch(e){}
   /* 把某个月的记录压成「每天分值/人次」+「各项目人次」+「各项目分值」 */
   function monthAgg(ym, scope){
     const u = me();
@@ -3522,8 +3639,9 @@
   function findRec(tr){ return state.records.find(r=>r.id===tr.dataset.id); }
   function pushRecord(rec){ if(ONLINE) sync.send("PUT","api/record",rec); else saveLocal(); }
 
-  $("#entryBody").addEventListener("input", function(e){
-    const tr = e.target.closest("tr"); if(!tr) return;
+  /* 填数：表格行和手机清单块共用这一套（块上都是 data-id，输入都是 input.qty[data-pid]） */
+  $("#view-entry").addEventListener("input", function(e){
+    const tr = e.target.closest("tr[data-id], .mlrow[data-id]"); if(!tr) return;
     const rec = findRec(tr); if(!rec) return;
     const u = me();
     if(!u){ e.target.value = ""; return; }           // 未登录不给填
@@ -3536,7 +3654,14 @@
       pushInputUndo(rec.id, "qty:"+pid, before, v);
       lastVals[key] = v;
       if(v==="") delete d.counts[pid]; else d.counts[pid] = Number(v)||0;
+      /* 表格与手机清单是同一格的两套壳，保持两边数字一致（撤回、合计都读得到） */
+      const twin = tr.tagName === "TR"
+        ? document.querySelector('#entryList .mlrow[data-id="'+rec.id+'"] input.qty[data-pid="'+pid+'"]')
+        : document.querySelector('#entryBody tr[data-id="'+rec.id+'"] input.qty[data-pid="'+pid+'"]');
+      if(twin && twin !== e.target) twin.value = e.target.value;
       markDirty(tr);
+      const sumEl = tr.querySelector(".ml-sum");
+      if(sumEl) refreshRowSum(tr);
     }else if(e.target.classList.contains("note")){
       const key = rec.id+"|note";
       const before = (key in lastVals) ? lastVals[key] : "";
@@ -3547,18 +3672,52 @@
     renderEntrySummary(); renderEntryWeek();
     syncSaveBtn();
   });
+  /* 全科模式折叠时，头部那颗「已录 N 人次 · M 分」跟着草稿实时变 */
+  function refreshRowSum(tr){
+    if(!tr) return;
+    const el = tr.querySelector(".ml-sum"); if(!el) return;
+    const d = draft[tr.dataset.id];
+    const ss = countsStat((d && d.counts) || {});
+    el.textContent = ss.n ? ('已录 '+fmt(ss.n)+' 人次 · '+fmt(ss.s)+' 分') : '未填';
+  }
   /* 行内日期是只读的：换日子只有「补录」一个入口，避免把当天数据改到别的日期上 */
   function markDirty(tr){
     if(!tr.classList.contains("unsaved")){
       tr.classList.add("unsaved");
-      const cell = tr.querySelector("td.sticky2");
+      const cell = tr.querySelector("td.sticky2") || tr.querySelector(".ml-head");
       if(cell && !cell.querySelector(".dotw")) cell.insertAdjacentHTML("afterbegin", '<span class="dotw" title="有改动未保存"></span>');
     }
   }
-  $("#entryBody").addEventListener("click", async function(e){
+  $("#view-entry").addEventListener("click", async function(e){
+    /* 全科模式下点头部＝展开/收起这个人的数字区（先看一眼谁没填） */
+    const head = e.target.closest(".ml-head");
+    if(head && !e.target.classList.contains("rowdel")){
+      const row = head.parentElement;
+      if(row && row.classList.contains("collapsible")){
+        const opened = !row.classList.contains("collapsed");
+        row.classList.toggle("collapsed", opened);
+        row.classList.toggle("open", !opened);
+        mOpen[row.dataset.id] = !opened;
+        const car = head.querySelector(".ml-caret"); if(car) car.textContent = opened ? "＋" : "−";
+        return;
+      }
+    }
+    /* 手机清单里的 −／＋：改相邻数字框，再走一遍正常的 input 逻辑 */
+    const st = e.target.closest("button.mstep");
+    if(st && !st.disabled){
+      const box = st.parentElement.querySelector("input.qty");
+      if(box && !box.disabled){
+        const cur = String(box.value||"").trim();
+        const n = (cur === "" ? 0 : (Number(cur)||0)) + Number(st.dataset.step||0);
+        box.value = n <= 0 ? "" : String(n);
+        box.dispatchEvent(new Event("input", {bubbles:true}));
+        if(n <= 0) box.blur();
+      }
+      return;
+    }
     if(!e.target.classList.contains("rowdel")) return;
     const u = me(); if(!u){ notice("请先登录。"); return; }
-    const tr = e.target.closest("tr");
+    const tr = e.target.closest("tr[data-id], .mlrow[data-id]");
     const rec = findRec(tr); if(!rec) return;
     const other = rec.person !== u.name;
     if(other && !(ALLM && isAdmin())){ notice("只能删除你自己的记录。"); return; }
@@ -3684,7 +3843,7 @@
       state.ui.entryDay = d;
       if(!ONLINE) saveLocal();
       renderEntry();
-      const tr = document.querySelector('#entryBody tr[data-id="'+had.id+'"]');
+      const tr = entryRowEl(had.id);
       const first = tr && tr.querySelector('input.qty');
       if(first){ first.focus(); first.select && first.select(); }
       return;
@@ -3695,7 +3854,7 @@
     state.ui.entryDay = d;
     pushRecord(rec); renderEntry();
   }
-  $("#entryBody").addEventListener("click", function(e){
+  $("#view-entry").addEventListener("click", function(e){
     const b = e.target.closest("button[data-empty]"); if(!b) return;
     if(b.dataset.empty === "login"){ openAuth("login"); return; }
     if(b.dataset.empty === "all"){
